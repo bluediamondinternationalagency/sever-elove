@@ -9,3 +9,57 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+model User {
+  id String @id @default(cuid()) @db.VarChar()
+
+  email    String @unique() @db.VarChar()
+  phoneNum String @unique() @map("phone_num") @db.VarChar()
+
+  pin               String?   @db.VarChar()
+  dob               DateTime?
+  preferredAgeRange String?   @map("preferred_age_range") @db.VarChar()
+  gender            Gender?
+  password          String?   @db.VarChar()
+  uploads           String[]  @db.VarChar()
+
+  materialPoints   MaterialPoint?
+  ReceivedGestures Gesture[]      @relation(name: "recipient")
+  SentGestures     Gesture[]      @relation(name: "sender")
+
+  @@map("users")
+}
+
+model MaterialPoint {
+  id     String @id @default(cuid()) @db.VarChar()
+  userId String @unique @map("user_id") @db.VarChar()
+
+  user User @relation(fields: [userId], references: [id])
+
+  total Int @default(0)
+
+  @@map("material_points")
+}
+
+model Gesture {
+  id          String  @id @default(cuid()) @db.VarChar()
+  senderId    String? @unique @map("sender_id") @db.VarChar()
+  recipientId String? @unique @map("recipient_id") @db.VarChar()
+
+  type      GestureType
+  sender    User?       @relation(name: "sender", fields: [senderId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  recipient User?       @relation(name: "recipient", fields: [recipientId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+
+  @@map("gestures")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum GestureType {
+  ROSE
+  RUBY
+  HEART
+}
