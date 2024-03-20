@@ -13,23 +13,46 @@ datasource db {
 model User {
   id String @id @default(cuid()) @db.VarChar()
 
-  email    String @unique() @db.VarChar()
-  phoneNum String @unique() @map("phone_num") @db.VarChar()
-
-  pin               String?   @db.VarChar()
-  dob               DateTime?
-  preferredAgeRange String?   @map("preferred_age_range") @db.VarChar()
-  gender            Gender?
-  password          String?   @db.VarChar()
-  uploads           String[]  @db.VarChar()
+  email             String  @unique() @db.VarChar()
+  phoneNumber       String  @unique() @map("phone_number") @db.VarChar()
+  name              String  @db.VarChar()
+  gender            Gender
+  pin               String?
+  profileVisibility Int     @default(10) @map("profile_visibility")
+  plan              Plan    @default(FREE)
+  password          String? @db.VarChar()
 
   materialPoints   MaterialPoint?
-  ReceivedGestures Gesture[]      @relation(name: "recipient")
-  SentGestures     Gesture[]      @relation(name: "sender")
+  receivedGestures Gesture[]      @relation(name: "recipient")
+  sentGestures     Gesture[]      @relation(name: "sender")
+  userDetails      UserDetails?
 
   @@map("users")
 }
 
+model UserDetails {
+  id     String @id @default(cuid()) @db.VarChar()
+  userId String @unique @map("user_id") @db.VarChar()
+
+  profession              String?
+  dob                     DateTime?
+  location                Int?
+  preferredAgeRange       String?         @map("preferred_age_range") @db.VarChar()
+  preferredLocationRadius Int?            @map("preferred_location_radius")
+  visibleAgeRange         String?         @map("visible_age_range") @db.VarChar()
+  visibleLocationRadius   Int?            @map("visible_location_radius")
+  uploads                 String[]        @default([]) @db.VarChar()
+  profileAudio            String?         @map("profile_audio") @db.VarChar()
+  prospect                Prospect?
+  religion                Religion?
+  takeOnReligion          TakeOnReligion? @map("take_on_religion")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("user_details")
+}
+
+// TODO: Enumerate different segmentations of material points
 model MaterialPoint {
   id     String @id @default(cuid()) @db.VarChar()
   userId String @unique @map("user_id") @db.VarChar()
@@ -54,12 +77,40 @@ model Gesture {
 }
 
 enum Gender {
-  MALE
-  FEMALE
+  MALE   @map("male")
+  FEMALE @map("female")
+}
+
+enum Plan {
+  FREE    @map("free")
+  PREMIUM @map("premium")
 }
 
 enum GestureType {
-  ROSE
-  RUBY
-  HEART
+  ROSE  @map("rose")
+  WAVE  @map("wave")
+  RUBY  @map("ruby")
+  HEART @map("heart")
+}
+
+enum Prospect {
+  MARRIAGE               @map("marriage")
+  COMMITTED_RELATIONSHIP @map("committed_relationship")
+  DATE                   @map("date")
+  UNSURE                 @map("unsure")
+}
+
+enum TakeOnReligion {
+  VERY_IMPORTANT @map("very_important")
+  DONT_MIND      @map("dont_mind")
+  UNSURE         @map("unsure")
+}
+
+enum Religion {
+  CHRISTIAN         @map("christian")
+  CATHOLIC          @map("catholic")
+  MUSLIM            @map("muslim")
+  ATHEIST           @map("atheist")
+  OTHERS            @map("others")
+  PREFER_NOT_TO_SAY @map("prefer_not_to_say")
 }

@@ -4,9 +4,11 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { GesturesModule } from './modules/gestures/gestures.module';
-import { UsersModule } from './modules/users/users.module';
-import { RedisService } from './modules/redis/redis.service';
 import { RedisModule } from './modules/redis/redis.module';
+import { RedisService } from './modules/redis/redis.service';
+import { SmsModule } from './modules/sms/sms.module';
+import { UploadModule } from './modules/upload/upload.module';
+import { UsersModule } from './modules/users/users.module';
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { RedisModule } from './modules/redis/redis.module';
     GesturesModule,
     UsersModule,
     RedisModule,
+    UploadModule,
+    SmsModule,
   ],
   controllers: [AppController],
   providers: [AppService, RedisService],

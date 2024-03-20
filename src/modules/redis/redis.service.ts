@@ -4,41 +4,40 @@ import { Redis } from 'ioredis';
 @Injectable()
 export class RedisService {
   constructor(@Inject('REDIS_PROVIDER') private readonly redisClient: Redis) {}
+
   /**
-   * Saves OTP for the given phone number in redis with an expiration time of 10 minutes.
+   * Save data to Redis with an optional expiration time.
    *
-   * @param {string} phoneNumber - the phone number to add OTP for
-   * @param {string} otp - the OTP to be added
-   * @return {Promise<void>} a Promise that resolves when the OTP is added
+   * @param {string} key - the key to save the data under
+   * @param {string | number} value - the data to save
+   * @param {number} expiration - optional expiration time in seconds
+   * @return {Promise<void>} a Promise that resolves when the data is saved
    */
-  async addOTP(phoneNumber: string, otp: string): Promise<void> {
-    const key = `${phoneNumber}:${otp}`;
-    const ttl = 600; // 10 minutes in seconds
-    await this.redisClient.setex(key, ttl, otp);
+  async save(
+    key: string,
+    value?: string | number,
+    expiration?: number,
+  ): Promise<void> {
+    await this.redisClient.set(key, value, 'EX', expiration);
   }
 
   /**
-   * Checks the OTP for the given phone number.
+   * Check if the given key exists in the Redis client.
    *
-   * @param {string} phoneNumber - the phone number to check OTP for
-   * @param {string} otp - the OTP to check
-   * @return {Promise<boolean>} true if the OTP is valid, false otherwise
+   * @param {string} key - the key to check existence for
+   * @return {Promise<boolean>} a boolean indicating if the key exists
    */
-  async checkOTP(phoneNumber: string, otp: string): Promise<boolean> {
-    const key = `${phoneNumber}:${otp}`;
-    const storedOTP = await this.redisClient.get(key);
-    return storedOTP !== null;
+  async checkExists(key: string): Promise<boolean> {
+    return (await this.redisClient.get(key)) !== null;
   }
 
   /**
-   * Deletes the OTP associated with the given phone number.
+   * Deletes a key from the storage.
    *
-   * @param {string} phoneNumber - the phone number associated with the OTP
-   * @param {string} otp - the OTP to be deleted
-   * @return {Promise<void>} a Promise that resolves when the OTP is successfully deleted
+   * @param {string} key - the key to be deleted
+   * @return {Promise<void>} a Promise that resolves when the key is successfully deleted
    */
-  async deleteOTP(phoneNumber: string, otp: string): Promise<void> {
-    const key = `${phoneNumber}:${otp}`;
+  async delete(key: string): Promise<void> {
     await this.redisClient.del(key);
   }
 }
