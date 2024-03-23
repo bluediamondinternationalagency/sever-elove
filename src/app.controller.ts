@@ -7,7 +7,7 @@ export class AppController {
   constructor(private readonly appService: AppService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Health checks' })
+  @ApiOperation({ summary: 'Used for health checkss' })
   getHello(): { message: string } {
     return this.appService.getHello();
   }

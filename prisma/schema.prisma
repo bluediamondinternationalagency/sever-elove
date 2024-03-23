@@ -22,9 +22,11 @@ model User {
   plan              Plan    @default(FREE)
   password          String? @db.VarChar()
 
-  materialPoints   MaterialPoint?
-  receivedGestures Gesture[]      @relation(name: "recipient")
-  sentGestures     Gesture[]      @relation(name: "sender")
+  materialPointId String? @db.VarChar()
+
+  receivedGestures Gesture[]          @relation(name: "recipient")
+  sentGestures     Gesture[]          @relation(name: "sender")
+  materialPoints   UserMaterialPoint?
   userDetails      UserDetails?
 
   @@map("users")
@@ -52,14 +54,22 @@ model UserDetails {
   @@map("user_details")
 }
 
-// TODO: Enumerate different segmentations of material points
-model MaterialPoint {
-  id     String @id @default(cuid()) @db.VarChar()
-  userId String @unique @map("user_id") @db.VarChar()
+model UserMaterialPoint {
+  id        String @id @default(cuid()) @db.VarChar()
+  userId    String @unique @map("user_id") @db.VarChar()
+  breakdown Json // Breakdown of user's material points in the format {material_point_id: total,...}
 
   user User @relation(fields: [userId], references: [id])
 
   total Int @default(0)
+
+  @@map("user_material_points")
+}
+
+model MaterialPoint {
+  id          String  @id @default(cuid()) @db.VarChar()
+  name        String  @unique @db.VarChar()
+  description String? @db.VarChar()
 
   @@map("material_points")
 }

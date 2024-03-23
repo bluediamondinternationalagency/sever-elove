@@ -85,7 +85,7 @@ export class UploadController {
   }
 
   @Delete('image/:id')
-  @ApiOperation({ summary: 'Delete image by its id' })
+  @ApiOperation({ summary: 'Delete an image by its id' })
   @ApiNoContentResponse({
     description: 'Image deleted successfully',
   })
