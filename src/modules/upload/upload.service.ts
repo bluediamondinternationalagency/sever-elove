@@ -1,14 +1,28 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import cloudinary from 'src/lib/cloudinary';
 
 @Injectable()
 export class UploadService {
+  private readonly UPLOAD_PATH = 'uploads';
+
   async uploadImage(
     image: Express.Multer.File,
   ): Promise<{ public_url: string; id: string }> {
     if (!image) throw new BadRequestException('Image is required');
 
-    const uploadResult = await cloudinary.uploader.upload(image.path);
+    if (!image.mimetype.includes('image'))
+      throw new BadRequestException('Invalid image provided');
+
+    const imagePath = `uploads/${Date.now()}_${image.filename}`;
+
+    const uploadResult = await cloudinary.uploader.upload(image.path, {
+      folder: this.UPLOAD_PATH,
+      filename_override: imagePath,
+    });
     return { public_url: uploadResult.secure_url, id: uploadResult.public_id };
   }
 
@@ -17,18 +31,28 @@ export class UploadService {
   ): Promise<{ [index: number]: { public_url: string; id: string } }> {
     if (!images) throw new BadRequestException('Images not provided');
 
-    const results: { [index: number]: { public_url: string; id: string } } = {};
-    for (let index = 0; index < images.length; index++) {
-      const uploadResult = await cloudinary.uploader.upload(images[index].path);
-      results[index] = {
-        public_url: uploadResult.secure_url,
-        id: uploadResult.public_id,
-      };
-    }
-    return results;
+    const imagePromises = images.map(async (image) => {
+      if (!image.mimetype.includes('image'))
+        throw new BadRequestException('Invalid image provided');
+
+      return this.uploadImage(image);
+    });
+
+    const results = await Promise.all(imagePromises);
+    return results.reduce((acc, result, index) => {
+      acc[index] = result;
+      return acc;
+    }, {});
   }
 
-  async deleteImage(public_id: string): Promise<any> {
-    return cloudinary.uploader.destroy(public_id);
+  async delete(public_id: string): Promise<any> {
+    const response = await cloudinary.uploader.destroy(public_id, {
+      invalidate: true,
+    });
+    if (response && response.result === 'not found') {
+      throw new NotFoundException('Resource not found');
+    }
+
+    return response;
   }
 }

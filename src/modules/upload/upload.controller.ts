@@ -2,6 +2,8 @@ import {
   Controller,
   Delete,
   FileTypeValidator,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseFilePipe,
   Post,
@@ -84,12 +86,13 @@ export class UploadController {
     return this.uploadService.uploadImages(images);
   }
 
-  @Delete('image/:id')
-  @ApiOperation({ summary: 'Delete an image by its id' })
+  @Delete('/:folderName/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Delete a resource by its id' })
   @ApiNoContentResponse({
-    description: 'Image deleted successfully',
+    description: 'Resource deleted successfully',
   })
-  deleteImage(@Param('id') id: string) {
-    return this.uploadService.deleteImage(id);
+  deleteImage(@Param() id: { folderName: string; id: string }) {
+    return this.uploadService.delete(Object.values(id).join('/'));
   }
 }
