@@ -18,7 +18,7 @@ async function bootstrap() {
   );
 
   const config = new DocumentBuilder()
-    .setTitle('Prashal API Documentation')
+    .setTitle('R4M API Documentation')
     .setDescription(
       'This documentation shows all the endpoints available for consumption',
     )

@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { compare, hash } from 'src/lib/bcrypt';
 import { generateRandomNumString } from 'src/utils/misc';
@@ -44,7 +40,7 @@ export class AuthService {
     await this.redisService.delete(otpKey);
 
     return {
-      otpToken: this.generateOtpToken(phoneNumber),
+      otpToken: await this.generateOtpToken(phoneNumber),
     };
   }
 
@@ -53,13 +49,15 @@ export class AuthService {
     if (!this.verifyOtpToken(dto.otpToken))
       throw new BadRequestException('Otp Token has expired');
 
+    dto.pin = await hash(dto.pin);
+
     await this.prismaService.user.create({
       data: {
         phoneNumber: dto.phoneNumber,
         email: dto.email,
         name: dto.name,
         gender: dto.gender,
-        pin: await hash(dto.pin.toString()),
+        pin: dto.pin,
       },
     });
 
@@ -75,9 +73,9 @@ export class AuthService {
       },
     });
 
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new BadRequestException('Invalid phone number');
     if (!(await compare(pin, user.pin)))
-      throw new BadRequestException('Invalid pin');
+      throw new BadRequestException('Invalid phone number or pin');
 
     // omit sensitive information
     delete user.pin;
@@ -85,7 +83,7 @@ export class AuthService {
 
     return {
       user,
-      token: this.generateAuthToken(user.id),
+      token: await this.jwtService.signAsync({ id: user.id }),
     };
   }
 
@@ -93,18 +91,8 @@ export class AuthService {
     return `${phoneNumber}:${otp}`;
   }
 
-  private generateAuthToken(id: string): string {
-    return this.jwtService.sign(
-      { id },
-      {
-        secret: process.env.JWT_AUTH_TOKEN_SECRET,
-        expiresIn: '30d',
-      },
-    );
-  }
-
-  private generateOtpToken(phoneNumber: string): string {
-    return this.jwtService.sign(
+  private async generateOtpToken(phoneNumber: string): Promise<string> {
+    return this.jwtService.signAsync(
       { phoneNumber },
       {
         secret: process.env.JWT_OTP_TOKEN_SECRET,
@@ -115,7 +103,7 @@ export class AuthService {
 
   private async verifyOtpToken(token: string): Promise<boolean> {
     try {
-      await this.jwtService.verify(token, {
+      await this.jwtService.verifyAsync(token, {
         secret: process.env.JWT_OTP_TOKEN_SECRET,
       });
       return true;

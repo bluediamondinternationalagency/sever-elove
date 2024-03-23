@@ -2,28 +2,30 @@ import {
   BadRequestException,
   Body,
   Controller,
+  HttpCode,
   HttpStatus,
   NotImplementedException,
+  Param,
   Post,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBody,
+  ApiCreatedResponse,
   ApiInternalServerErrorResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { validate } from 'class-validator';
+import { isPhoneNumber } from 'class-validator';
 import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
 } from 'src/modules/core/core.entity';
 import {
-  LoginDto,
+  LoginWithPasswordDto,
   LoginWithPinDto,
-  RequestOtpDto,
-  SignupDto,
+  SignupWithPasswordDto,
   SignupWithPinDto,
   VerifyOtpDto,
 } from './auth.dto';
@@ -40,9 +42,18 @@ import { AuthService } from './auth.service';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('request-otp')
+  @Post('request-otp/:phoneNumber')
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Request otp',
+    parameters: [
+      {
+        name: 'phoneNumber',
+        in: 'path',
+        description: 'Phone number',
+        example: '+2349056748873',
+      },
+    ],
   })
   @ApiOkResponse({
     type: RequestOtpEntity,
@@ -56,11 +67,17 @@ export class AuthController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  requestOtp(@Body() dto: RequestOtpDto) {
-    return this.authService.requestOtp(dto.phoneNumber);
+  requestOtp(@Param('phoneNumber') phoneNumber: string) {
+    // verify phone number
+    if (!isPhoneNumber(phoneNumber, 'NG')) {
+      throw new BadRequestException('Invalid phone number');
+    }
+
+    return this.authService.requestOtp(phoneNumber);
   }
 
   @Post('verify-otp')
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Verify otp',
   })
@@ -81,11 +98,32 @@ export class AuthController {
     return this.authService.verifyOtp(dto.phoneNumber, dto.otp);
   }
 
-  @Post('signup')
+  @Post('signup/pin')
   @ApiOperation({
-    summary: 'Sign up with pin or password',
+    summary: 'Sign up with pin',
   })
-  @ApiBody({ type: SignupDto || SignupWithPinDto })
+  @ApiBody({ type: SignupWithPinDto })
+  @ApiCreatedResponse({
+    type: SignupEntity,
+    description: 'Signup successful',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid or expired otp token',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async signupWithPin(@Body() dto: SignupWithPinDto) {
+    return this.authService.signupWithPin(dto);
+  }
+
+  @Post('signup/password')
+  @ApiOperation({
+    summary: 'Sign up with password',
+  })
+  @ApiBody({ type: SignupWithPinDto })
   @ApiOkResponse({
     type: SignupEntity,
     description: 'Signup successful',
@@ -98,31 +136,18 @@ export class AuthController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  async signup(@Body() dto: any) {
-    if (dto.pin) {
-      dto = new SignupWithPinDto(
-        dto.phoneNumber,
-        dto.email,
-        dto.name,
-        dto.gender,
-        dto.pin,
-      );
-      await validate(dto).then((errors) => {
-        if (errors.length > 0) {
-          throw new BadRequestException(errors);
-        }
-      });
-      return this.authService.signupWithPin(dto);
-    }
+  async signupWithPassword(@Body() dto: SignupWithPasswordDto) {
+    console.log(dto);
 
     throw new NotImplementedException();
   }
 
-  @Post('login')
+  @Post('login/pin')
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Login with pin or password',
+    summary: 'Login with pin',
   })
-  @ApiBody({ type: LoginDto && LoginWithPinDto })
+  @ApiBody({ type: LoginWithPinDto })
   @ApiOkResponse({
     type: LoginEntity,
     description: 'User Details and Authentication token',
@@ -135,16 +160,29 @@ export class AuthController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  async login(@Body() dto: any) {
-    if (dto.pin) {
-      dto = new LoginWithPinDto(dto.phoneNumber, dto.pin);
-      await validate(dto).then((errors) => {
-        if (errors.length > 0) {
-          throw new BadRequestException(errors);
-        }
-      });
-      return this.authService.loginWithPin(dto.phoneNumber, dto.pin);
-    }
+  async loginWithPin(@Body() dto: LoginWithPinDto) {
+    return this.authService.loginWithPin(dto.phoneNumber, dto.pin);
+  }
+
+  @Post('login/password')
+  @ApiOperation({
+    summary: 'Login with password',
+  })
+  @ApiBody({ type: LoginWithPasswordDto })
+  @ApiOkResponse({
+    type: LoginEntity,
+    description: 'User Details and Authentication token',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid email or password',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async loginWithPassword(@Body() dto: LoginWithPasswordDto) {
+    console.log(dto);
 
     throw new NotImplementedException();
   }

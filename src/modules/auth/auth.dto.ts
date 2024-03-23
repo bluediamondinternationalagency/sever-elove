@@ -5,10 +5,10 @@ import {
   IsEnum,
   IsJWT,
   IsNotEmpty,
-  IsNumber,
   IsNumberString,
   IsPhoneNumber,
   IsString,
+  IsStrongPassword,
   Length,
 } from 'class-validator';
 
@@ -46,7 +46,7 @@ export class VerifyOtpDto {
   otp: string;
 }
 
-export class LoginDto {
+export class LoginWithPinDto {
   @ApiProperty({
     type: String,
     description: "The user's phone number",
@@ -56,27 +56,41 @@ export class LoginDto {
   @IsString()
   @IsPhoneNumber('NG')
   phoneNumber: string;
-}
-
-export class LoginWithPinDto extends LoginDto {
-  constructor(phoneNumber: string, pin: number) {
-    super();
-    this.phoneNumber = phoneNumber;
-    this.pin = pin;
-  }
 
   @ApiProperty({
-    type: Number,
+    type: String,
     description: "The user's login pin",
     example: '3465',
   })
   @IsNotEmpty()
   @IsNumberString()
-  @Length(4, 4)
-  pin: number;
+  @Length(3, 5)
+  pin: string;
 }
 
-export class SignupDto {
+export class LoginWithPasswordDto {
+  @ApiProperty({
+    type: String,
+    description: "The user's email",
+    example: 'johndoe@gmail.com',
+  })
+  @IsNotEmpty()
+  @IsString()
+  @IsEmail()
+  email: string;
+
+  @ApiProperty({
+    type: Number,
+    description: "The user's login password",
+    example: 'John@123',
+  })
+  @IsNotEmpty()
+  @IsString()
+  @IsStrongPassword() // TODO: Enforce strong password
+  password: string;
+}
+
+class SignupDto {
   @ApiProperty({
     type: String,
     description: "The user's phone number",
@@ -123,36 +137,30 @@ export class SignupDto {
   })
   @IsNotEmpty()
   @IsString()
-  @IsJWT({ message: 'Invalid or expired otp token' })
+  @IsJWT({ message: 'Invalid otp token' })
   otpToken: string;
 }
 
 export class SignupWithPinDto extends SignupDto {
-  constructor(
-    phoneNumber: string,
-    email: string,
-    name: string,
-    gender: Gender,
-    pin: number,
-  ) {
-    super();
-    this.phoneNumber = phoneNumber;
-    this.email = email;
-    this.name = name;
-    this.gender = gender;
-    this.pin = pin;
-  }
-
   @ApiProperty({
-    type: Number,
+    type: String,
     description: "The user's login pin",
     example: '3465',
   })
   @IsNotEmpty()
   @IsNumberString()
-  @Length(4, 4)
+  @Length(3, 5)
+  pin: string;
+}
+
+export class SignupWithPasswordDto extends SignupDto {
+  @ApiProperty({
+    type: Number,
+    description: "The user's login password",
+    example: 'John@123',
+  })
   @IsNotEmpty()
-  @IsNumber()
-  @Length(4, 4)
-  pin: number;
+  @IsString()
+  @IsStrongPassword() // TODO: Enforce strong password
+  password: string;
 }
