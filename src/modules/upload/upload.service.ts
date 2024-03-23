@@ -3,12 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { unlink } from 'fs/promises';
 import cloudinary from 'src/lib/cloudinary';
+import constants from 'src/utils/constants';
 
 @Injectable()
 export class UploadService {
-  private readonly UPLOAD_PATH = 'uploads';
-
   async uploadImage(
     image: Express.Multer.File,
   ): Promise<{ public_url: string; id: string }> {
@@ -20,9 +20,15 @@ export class UploadService {
     const imagePath = `uploads/${Date.now()}_${image.filename}`;
 
     const uploadResult = await cloudinary.uploader.upload(image.path, {
-      folder: this.UPLOAD_PATH,
+      folder: constants.UPLOAD_PATH,
       filename_override: imagePath,
     });
+
+    // delete image after upload
+    await unlink(image.path).catch((err) => {
+      console.log('Unable to delete image after upload', err);
+    });
+
     return { public_url: uploadResult.secure_url, id: uploadResult.public_id };
   }
 

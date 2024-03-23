@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';
+import constants from 'src/utils/constants';
 import { UploadController } from './upload.controller';
 import { UploadService } from './upload.service';
 
@@ -8,7 +9,7 @@ import { UploadService } from './upload.service';
   controllers: [UploadController],
   imports: [
     MulterModule.register({
-      dest: './upload',
+      dest: `./${constants.UPLOAD_PATH}`,
     }),
   ],
 })
