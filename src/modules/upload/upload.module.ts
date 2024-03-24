@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';
-import constants from 'src/utils/constants';
+
 import { UploadController } from './upload.controller';
 import { UploadService } from './upload.service';
+
+import constants from 'src/utils/constants';
 
 @Module({
   providers: [UploadService],

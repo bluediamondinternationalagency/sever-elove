@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { CourierClient } from '@trycourier/courier';
 
 @Injectable()
 export class SmsService {
   private readonly courier: CourierClient;
 
-  constructor() {
+  constructor(private readonly configService: ConfigService) {
     this.courier = new CourierClient({
-      authorizationToken: process.env.COURIER_API_KEY,
+      authorizationToken: this.configService.getOrThrow('COURIER_API_KEY'),
     });
   }
 

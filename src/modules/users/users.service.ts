@@ -9,19 +9,35 @@ export class UsersService {
   getMatches() {}
 
   async updateProfile(id: string, dto: UpdateProfileDto) {
-    let user = await this.prismaService.user.findUnique({
+    const user = await this.prismaService.user.findUnique({
       where: {
         id,
+      },
+      include: {
+        profile: true,
+        materialPoints: true,
       },
     });
     if (!user) throw new NotFoundException('User not found');
 
-    user = await this.prismaService.user.update({
-      where: {
-        id,
-      },
-      data: dto,
-    });
+    let profile = user.profile;
+
+    if (!profile)
+      profile = await this.prismaService.profile.create({
+        data: {
+          ...dto,
+          userId: id,
+        },
+      });
+    else
+      profile = await this.prismaService.profile.update({
+        where: {
+          userId: id,
+        },
+        data: dto,
+      });
+
+    user.profile = profile;
 
     return user;
   }

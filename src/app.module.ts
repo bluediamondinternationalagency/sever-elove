@@ -4,7 +4,9 @@ import { JwtModule } from '@nestjs/jwt';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './modules/auth/auth.module';
+import { EmailModule } from './modules/email/email.module';
 import { GesturesModule } from './modules/gestures/gestures.module';
+import { RecommendationsModule } from './modules/recommendations/recommendations.module';
 import { RedisModule } from './modules/redis/redis.module';
 import { RedisService } from './modules/redis/redis.service';
 import { SmsModule } from './modules/sms/sms.module';
@@ -30,6 +32,8 @@ import { UsersModule } from './modules/users/users.module';
     RedisModule,
     UploadModule,
     SmsModule,
+    EmailModule,
+    RecommendationsModule,
   ],
   controllers: [AppController],
   providers: [AppService, RedisService],

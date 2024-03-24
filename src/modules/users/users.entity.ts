@@ -7,7 +7,7 @@ import {
   TakeOnReligion,
 } from '@prisma/client';
 
-class UserDetailsEntity {
+class ProfileEntity {
   id: string;
   userId: string;
   profession?: string;
@@ -83,5 +83,5 @@ export class UserEntity {
   @ApiPropertyOptional({
     description: 'Secondary details about the user',
   })
-  userDetails?: UserDetailsEntity;
+  profile?: ProfileEntity;
 }

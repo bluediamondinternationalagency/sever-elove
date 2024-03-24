@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { compare, hash } from 'src/lib/bcrypt';
 import { generateRandomNumString } from 'src/utils/misc';
+import { EmailService } from '../email/email.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { SmsService } from '../sms/sms.service';
@@ -10,7 +12,9 @@ import { SignupWithPinDto } from './auth.dto';
 @Injectable()
 export class AuthService {
   constructor(
+    private readonly configService: ConfigService,
     private readonly smsService: SmsService,
+    private readonly emailService: EmailService,
     private readonly redisService: RedisService,
     private readonly prismaService: PrismaService,
     private readonly jwtService: JwtService,
@@ -61,6 +65,17 @@ export class AuthService {
       },
     });
 
+    this.emailService
+      .sendEmail({
+        subject: 'Welcome to R4M - Find Your Forever Love!',
+        templateId: this.configService.getOrThrow('WELCOME_TEMPLATE_ID'),
+        variables: {
+          name: dto.name,
+        },
+        recipient: dto.email,
+      })
+      .catch((err) => console.log(err));
+
     return {
       message: 'Signup successful',
     };
@@ -70,6 +85,10 @@ export class AuthService {
     const user = await this.prismaService.user.findUnique({
       where: {
         phoneNumber,
+      },
+      include: {
+        profile: true,
+        materialPoints: true,
       },
     });
 
@@ -95,7 +114,7 @@ export class AuthService {
     return this.jwtService.signAsync(
       { phoneNumber },
       {
-        secret: process.env.JWT_OTP_TOKEN_SECRET,
+        secret: this.configService.getOrThrow('JWT_OTP_TOKEN_SECRET'),
         expiresIn: '1d',
       },
     );
@@ -104,7 +123,7 @@ export class AuthService {
   private async verifyOtpToken(token: string): Promise<boolean> {
     try {
       await this.jwtService.verifyAsync(token, {
-        secret: process.env.JWT_OTP_TOKEN_SECRET,
+        secret: this.configService.getOrThrow('JWT_OTP_TOKEN_SECRET'),
       });
       return true;
     } catch {

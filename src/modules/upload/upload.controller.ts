@@ -14,6 +14,8 @@ import {
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
+  ApiBody,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiInternalServerErrorResponse,
   ApiNoContentResponse,
@@ -34,6 +36,12 @@ export class UploadController {
 
   @Post('image')
   @ApiOperation({ summary: 'Upload single image' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    required: true,
+    description: 'The image to be uploaded',
+    type: File,
+  })
   @ApiCreatedResponse({
     type: UploadImageEntity,
     description: 'Image uploaded successfully',
@@ -60,7 +68,16 @@ export class UploadController {
   }
 
   @Post('images')
-  @ApiOperation({ summary: 'Upload multiple images' })
+  @ApiOperation({
+    summary: 'Upload multiple images',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    isArray: true,
+    required: true,
+    description: 'An array of images to be uploaded',
+    type: File,
+  })
   @ApiCreatedResponse({
     type: UploadImagesEntity,
     description: 'Images uploaded successfully',
