@@ -19,6 +19,7 @@ export class AuthService {
     private readonly prismaService: PrismaService,
     private readonly jwtService: JwtService,
   ) {}
+
   async requestOtp(phoneNumber: string) {
     const otp = generateRandomNumString(6);
     await this.redisService.save(
@@ -27,7 +28,6 @@ export class AuthService {
       600,
     );
 
-    console.log(`Otp sent successfully to ${phoneNumber}`);
     await this.smsService.sendOtp(phoneNumber, otp);
 
     return {
@@ -74,7 +74,7 @@ export class AuthService {
         },
         recipient: dto.email,
       })
-      .catch((err) => console.log(err));
+      .catch((err) => console.error('Error sending welcome email', err));
 
     return {
       message: 'Signup successful',
