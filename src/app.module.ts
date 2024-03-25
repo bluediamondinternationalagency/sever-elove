@@ -12,6 +12,7 @@ import { RedisService } from './modules/redis/redis.service';
 import { SmsModule } from './modules/sms/sms.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { UsersModule } from './modules/users/users.module';
+import { ChatModule } from './modules/chat/chat.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { UsersModule } from './modules/users/users.module';
     SmsModule,
     EmailModule,
     RecommendationsModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [AppService, RedisService],

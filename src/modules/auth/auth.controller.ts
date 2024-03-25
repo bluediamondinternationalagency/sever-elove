@@ -34,13 +34,6 @@ import {
   SignupWithPinDto,
   VerifyOtpDto,
 } from './auth.dto';
-import {
-  CheckPhoneNumExistsEntity,
-  LoginEntity,
-  RequestOtpEntity,
-  SignupEntity,
-  VerifyOtpEntity,
-} from './auth.entity';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 
@@ -62,7 +55,11 @@ export class AuthController {
     ],
   })
   @ApiOkResponse({
-    type: CheckPhoneNumExistsEntity,
+    schema: {
+      example: {
+        exists: true,
+      },
+    },
     description:
       'True or false indicating whether a phone number exists or not',
   })
@@ -71,6 +68,11 @@ export class AuthController {
     description: 'Internal server error',
   })
   checkPhoneNumberExists(@Param('phoneNumber') phoneNumber: string) {
+    // verify phone number
+    if (!isPhoneNumber(phoneNumber, 'NG')) {
+      throw new BadRequestException('Invalid phone number');
+    }
+
     return this.authService.checkPhoneNumberExists(phoneNumber);
   }
 
@@ -88,7 +90,11 @@ export class AuthController {
     ],
   })
   @ApiOkResponse({
-    type: RequestOtpEntity,
+    schema: {
+      example: {
+        message: 'OTP sent successfully',
+      },
+    },
     description: 'Otp Sent Successfully',
   })
   @ApiBadRequestResponse({
@@ -114,8 +120,12 @@ export class AuthController {
     summary: 'Verify otp',
   })
   @ApiOkResponse({
-    status: HttpStatus.OK,
-    type: VerifyOtpEntity,
+    schema: {
+      example: {
+        otpToken:
+          'eyJyZWZlcnJlciI6Imh0dHBzOi8vY2xvdWRpbmFyeS5jb20vIiwidXRtX21lZGl1bSI6ImRpcmVjdCIsInV0bV9zb3VyY2UiOiJjbG91ZGluYXJ5IiwiTGFzdF9MYW5kaW5nX1BhZ2UiOiJodHRwczovL2Nsb3VkaW5hcnkuY29tL3VzZXJzL3JlZ2lzdGVyX2ZyZWUiLCJnaWQiOiIxMDk5MjMyNjU4LjE3MTA2NzI2NDYifQ==',
+      },
+    },
     description: 'Otp token',
   })
   @ApiBadRequestResponse({
@@ -134,9 +144,12 @@ export class AuthController {
   @ApiOperation({
     summary: 'Sign up with pin',
   })
-  @ApiBody({ type: SignupWithPinDto })
   @ApiCreatedResponse({
-    type: SignupEntity,
+    schema: {
+      example: {
+        message: 'Signup successful',
+      },
+    },
     description: 'Signup successful',
   })
   @ApiBadRequestResponse({
@@ -155,9 +168,12 @@ export class AuthController {
   @ApiOperation({
     summary: 'Sign up with password',
   })
-  @ApiBody({ type: SignupWithPinDto })
   @ApiOkResponse({
-    type: SignupEntity,
+    schema: {
+      example: {
+        message: 'Signup successful',
+      },
+    },
     description: 'Signup successful',
   })
   @ApiBadRequestResponse({
@@ -181,7 +197,13 @@ export class AuthController {
   })
   @ApiBody({ type: LoginWithPinDto })
   @ApiOkResponse({
-    type: LoginEntity,
+    schema: {
+      example: {
+        user: UserEntity,
+        token:
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+      },
+    },
     description: 'User Details and Authentication token',
   })
   @ApiBadRequestResponse({
@@ -202,7 +224,13 @@ export class AuthController {
   })
   @ApiBody({ type: LoginWithPasswordDto })
   @ApiOkResponse({
-    type: LoginEntity,
+    schema: {
+      example: {
+        user: UserEntity,
+        token:
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+      },
+    },
     description: 'User Details and Authentication token',
   })
   @ApiBadRequestResponse({

@@ -26,7 +26,6 @@ import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
 } from '../core/core.entity';
-import { UploadImageEntity, UploadImagesEntity } from './upload.entity';
 import { UploadService } from './upload.service';
 
 @ApiTags('upload')
@@ -43,7 +42,12 @@ export class UploadController {
     type: File,
   })
   @ApiCreatedResponse({
-    type: UploadImageEntity,
+    schema: {
+      example: {
+        public_url: 'https://res.cloudinary.com/.../image.jpeg',
+        id: 'image.jpeg',
+      },
+    },
     description: 'Image uploaded successfully',
   })
   @ApiBadRequestResponse({
@@ -79,7 +83,23 @@ export class UploadController {
     type: File,
   })
   @ApiCreatedResponse({
-    type: UploadImagesEntity,
+    schema: {
+      type: 'object',
+      example: {
+        1: {
+          public_url: 'https://res.cloudinary.com/.../image.jpeg',
+          id: 'image.jpeg',
+        },
+        2: {
+          public_url: 'https://res.cloudinary.com/.../image.png',
+          id: 'image.png',
+        },
+        3: {
+          public_url: 'https://res.cloudinary.com/.../image.svg',
+          id: 'image.svg',
+        },
+      },
+    },
     description: 'Images uploaded successfully',
   })
   @ApiBadRequestResponse({

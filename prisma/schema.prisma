@@ -32,6 +32,8 @@ model User {
   profile          Profile?
   receivedGestures Gesture[]          @relation(name: "recipient")
   sentGestures     Gesture[]          @relation(name: "sender")
+  matches          Match[]            @relation()
+  initiatedMatches Match[]            @relation(name: "initiator")
 
   @@map("users")
 }
@@ -97,13 +99,18 @@ model MaterialPoint {
   @@map("material_points")
 }
 
-model Matches {
-  id      String @id @default(cuid()) @db.VarChar()
-  userId  String @map("user_id") @db.VarChar()
-  matchId String @map("match_id") @db.VarChar()
+model Match {
+  id          String @id @default(cuid()) @db.VarChar()
+  initiatorId String @map("initiator_id") @db.VarChar()
+  matchId     String @map("match_id") @db.VarChar()
+
+  initiator User @relation(fields: [initiatorId], references: [id], name: "initiator")
+  match     User @relation(fields: [matchId], references: [id])
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
+
+  @@map("matches")
 }
 
 model Gesture {
