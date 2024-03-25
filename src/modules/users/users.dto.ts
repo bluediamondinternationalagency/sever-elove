@@ -1,13 +1,13 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsOptional,
-  IsString,
+  IsDate,
   IsEmail,
   IsNumberString,
-  Length,
-  IsDateString,
-  Matches,
+  IsOptional,
+  IsString,
   IsStrongPassword,
+  Length,
+  Matches,
 } from 'class-validator';
 
 export class UpdateProfileDto {
@@ -34,10 +34,10 @@ export class UpdateProfileDto {
   @ApiPropertyOptional({
     type: Date,
     description: "User's date of birth",
-    example: '02-03-1998',
+    example: '1998-03-25T20:40:43.900Z',
   })
   @IsOptional()
-  @IsDateString()
+  @IsDate()
   dob?: Date;
 
   @ApiPropertyOptional({

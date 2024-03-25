@@ -21,6 +21,12 @@ export class UsersService {
     });
     if (!user) throw new NotFoundException('User not found');
 
+    // if dob was provided in dto, ensure user is up to 18
+    if (dto.dob) {
+      const age = new Date().getFullYear() - new Date(dto.dob).getFullYear();
+      if (age < 18) throw new NotFoundException('User must be 18 or older');
+    }
+
     let profile = user.profile;
 
     if (!profile)
