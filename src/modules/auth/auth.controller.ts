@@ -65,7 +65,7 @@ export class AuthController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  checkPhoneNumberExists(phoneNumber: string) {
+  checkPhoneNumberExists(@Param('phoneNumber') phoneNumber: string) {
     return this.authService.checkPhoneNumberExists(phoneNumber);
   }
 

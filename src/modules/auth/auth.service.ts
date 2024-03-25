@@ -21,13 +21,14 @@ export class AuthService {
   ) {}
 
   async checkPhoneNumberExists(phoneNumber: string) {
+    const count = await this.prismaService.user.count({
+      where: {
+        phoneNumber,
+      },
+    });
+
     return {
-      exists:
-        (await this.prismaService.user.count({
-          where: {
-            phoneNumber,
-          },
-        })) > 0,
+      exists: count !== 0,
     };
   }
 
