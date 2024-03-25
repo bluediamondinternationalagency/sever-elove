@@ -44,7 +44,7 @@ import { AuthService } from './auth.service';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Get('check-phone-number-exists/:phoneNumber')
+  @Get('/phones/:phoneNumber/exists')
   @ApiOperation({
     summary: 'Check if a phone number exists in database',
     parameters: [
@@ -69,7 +69,7 @@ export class AuthController {
     return this.authService.checkPhoneNumberExists(phoneNumber);
   }
 
-  @Post('request-otp/:phoneNumber')
+  @Post('/phones/:phoneNumber/request-otp')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Request otp',

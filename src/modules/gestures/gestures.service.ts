@@ -1,4 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
-export class GesturesService {}
+export class GesturesService {
+  constructor(private readonly prismaService: PrismaService) {}
+}

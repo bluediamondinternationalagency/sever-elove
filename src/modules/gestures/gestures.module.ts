@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
-import { GesturesService } from './gestures.service';
+import { PrismaModule } from '../prisma/prisma.module';
 import { GesturesController } from './gestures.controller';
+import { GesturesService } from './gestures.service';
 
 @Module({
   providers: [GesturesService],
-  controllers: [GesturesController]
+  controllers: [GesturesController],
+  imports: [PrismaModule],
 })
 export class GesturesModule {}
