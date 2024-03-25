@@ -24,6 +24,13 @@ class ProfileEntity {
   takeOnReligion?: TakeOnReligion;
 }
 
+class UserGestureEntity {
+  id: string;
+  userId: string;
+  breakdown: JSON;
+  total: number;
+}
+
 class MaterialPointsEntity {
   id: string;
   userId: string;
@@ -74,6 +81,11 @@ export class UserEntity {
     example: 'PREMIUM',
   })
   plan: Plan;
+
+  @ApiProperty({
+    description: 'Overview of gesture points the user has',
+  })
+  gestureOverview: UserGestureEntity;
 
   @ApiPropertyOptional({
     description: "Overview of user's material points",

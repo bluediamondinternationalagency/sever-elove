@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { GestureType } from '@prisma/client';
 import { compare, hash } from 'src/lib/bcrypt';
 import { generateRandomNumString } from 'src/utils/misc';
 import { EmailService } from '../email/email.service';
@@ -61,9 +62,12 @@ export class AuthService {
   }
 
   async signupWithPin(dto: SignupWithPinDto) {
+    const otpPayload = await this.verifyOtpToken(dto.otpToken);
     // validate otp token
-    if (!this.verifyOtpToken(dto.otpToken))
-      throw new BadRequestException('Otp Token has expired');
+    if (!otpPayload) throw new BadRequestException('Otp Token has expired');
+
+    if (otpPayload.phoneNumber !== dto.phoneNumber)
+      throw new BadRequestException('Phone number does not match with otp');
 
     dto.pin = await hash(dto.pin);
 
@@ -77,7 +81,7 @@ export class AuthService {
     if (await this.prismaService.user.count({ where: { email: dto.email } }))
       throw new BadRequestException('Email already exists');
 
-    await this.prismaService.user.create({
+    const user = await this.prismaService.user.create({
       data: {
         phoneNumber: dto.phoneNumber,
         email: dto.email,
@@ -85,7 +89,32 @@ export class AuthService {
         gender: dto.gender,
         pin: dto.pin,
       },
+      select: { id: true },
     });
+
+    await this.prismaService.$transaction([
+      this.prismaService.profile.create({
+        data: {
+          userId: user.id,
+        },
+      }),
+      this.prismaService.userGesture.create({
+        data: {
+          userId: user.id,
+          breakdown: {
+            [GestureType.HEART]: 10,
+            [GestureType.WAVE]: 5,
+            [GestureType.ROSE]: 5,
+          },
+          total: 20,
+        },
+      }),
+      this.prismaService.userMaterialPoint.create({
+        data: {
+          userId: user.id,
+        },
+      }),
+    ]);
 
     this.emailService
       .sendEmail({
@@ -111,6 +140,7 @@ export class AuthService {
       include: {
         profile: true,
         materialPoints: true,
+        gestureOverview: true,
       },
     });
 
@@ -128,6 +158,19 @@ export class AuthService {
     };
   }
 
+  async getProfile(userId: string) {
+    return this.prismaService.user.findUnique({
+      where: {
+        id: userId,
+      },
+      include: {
+        profile: true,
+        materialPoints: true,
+        gestureOverview: true,
+      },
+    });
+  }
+
   private getOtpKey(phoneNumber: string, otp: string): string {
     return `${phoneNumber}:${otp}`;
   }
@@ -142,14 +185,15 @@ export class AuthService {
     );
   }
 
-  private async verifyOtpToken(token: string): Promise<boolean> {
+  private async verifyOtpToken(
+    token: string,
+  ): Promise<{ phoneNumber: string } | null> {
     try {
-      await this.jwtService.verifyAsync(token, {
+      return await this.jwtService.verifyAsync(token, {
         secret: this.configService.getOrThrow('JWT_OTP_TOKEN_SECRET'),
       });
-      return true;
     } catch {
-      return false;
+      return null;
     }
   }
 }

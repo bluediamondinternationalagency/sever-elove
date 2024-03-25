@@ -16,6 +16,7 @@ export class UsersService {
       include: {
         profile: true,
         materialPoints: true,
+        gestureOverview: true,
       },
     });
     if (!user) throw new NotFoundException('User not found');

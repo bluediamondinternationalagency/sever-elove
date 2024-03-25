@@ -27,10 +27,11 @@ model User {
 
   materialPointId String? @db.VarChar()
 
-  receivedGestures Gesture[]          @relation(name: "recipient")
-  sentGestures     Gesture[]          @relation(name: "sender")
+  gestureOverview  UserGesture?
   materialPoints   UserMaterialPoint?
   profile          Profile?
+  receivedGestures Gesture[]          @relation(name: "recipient")
+  sentGestures     Gesture[]          @relation(name: "sender")
 
   @@map("users")
 }
@@ -63,13 +64,29 @@ model Profile {
 model UserMaterialPoint {
   id        String @id @default(cuid()) @db.VarChar()
   userId    String @unique @map("user_id") @db.VarChar()
-  breakdown Json // Breakdown of user's material points in the format {material_point_id: total,...}
+  breakdown Json   @default("{}") // Breakdown of user's material points in the format {materialPointId: total,...}
+  total     Int    @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt() @map("updated_at")
 
   user User @relation(fields: [userId], references: [id])
 
-  total Int @default(0)
-
   @@map("user_material_points")
+}
+
+model UserGesture {
+  id        String @id @default(cuid()) @db.VarChar()
+  userId    String @unique @map("user_id") @db.VarChar()
+  breakdown Json   @default("{}") // Breakdown of user's material points in the format {gestureType: total,...}
+  total     Int    @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt() @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("user_gestures")
 }
 
 model MaterialPoint {
@@ -91,8 +108,8 @@ model Matches {
 
 model Gesture {
   id          String  @id @default(cuid()) @db.VarChar()
-  senderId    String? @unique @map("sender_id") @db.VarChar()
-  recipientId String? @unique @map("recipient_id") @db.VarChar()
+  senderId    String? @map("sender_id") @db.VarChar()
+  recipientId String? @map("recipient_id") @db.VarChar()
 
   type      GestureType
   sender    User?       @relation(name: "sender", fields: [senderId], references: [id], onUpdate: Cascade, onDelete: SetNull)
@@ -114,7 +131,6 @@ enum Plan {
 enum GestureType {
   ROSE  @map("rose")
   WAVE  @map("wave")
-  RUBY  @map("ruby")
   HEART @map("heart")
 }
 

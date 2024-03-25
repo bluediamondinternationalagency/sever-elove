@@ -8,6 +8,8 @@ import {
   NotImplementedException,
   Param,
   Post,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -19,10 +21,12 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { isPhoneNumber } from 'class-validator';
+import { Request } from 'express';
 import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
 } from 'src/modules/core/core.entity';
+import { UserEntity } from '../users/users.entity';
 import {
   LoginWithPasswordDto,
   LoginWithPinDto,
@@ -37,6 +41,7 @@ import {
   SignupEntity,
   VerifyOtpEntity,
 } from './auth.entity';
+import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 
 @Controller('auth')
@@ -212,5 +217,22 @@ export class AuthController {
     console.log(dto);
 
     throw new NotImplementedException();
+  }
+
+  @Get('profile')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Get user profile',
+  })
+  @ApiOkResponse({
+    type: UserEntity,
+    description: 'User Details',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async getProfile(@Req() req: Request) {
+    return this.authService.getProfile(req.user.id);
   }
 }

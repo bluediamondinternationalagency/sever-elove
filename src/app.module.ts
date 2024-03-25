@@ -6,7 +6,6 @@ import { AppService } from './app.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { EmailModule } from './modules/email/email.module';
 import { GesturesModule } from './modules/gestures/gestures.module';
-import { PrismaService } from './modules/prisma/prisma.service';
 import { RecommendationsModule } from './modules/recommendations/recommendations.module';
 import { RedisModule } from './modules/redis/redis.module';
 import { RedisService } from './modules/redis/redis.service';
