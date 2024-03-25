@@ -20,6 +20,17 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
+  async checkPhoneNumberExists(phoneNumber: string) {
+    return {
+      exists:
+        (await this.prismaService.user.count({
+          where: {
+            phoneNumber,
+          },
+        })) > 0,
+    };
+  }
+
   async requestOtp(phoneNumber: string) {
     const otp = generateRandomNumString(6);
     await this.redisService.save(
@@ -54,6 +65,16 @@ export class AuthService {
       throw new BadRequestException('Otp Token has expired');
 
     dto.pin = await hash(dto.pin);
+
+    if (
+      await this.prismaService.user.count({
+        where: { phoneNumber: dto.phoneNumber },
+      })
+    )
+      throw new BadRequestException('Phone number already exists');
+
+    if (await this.prismaService.user.count({ where: { email: dto.email } }))
+      throw new BadRequestException('Email already exists');
 
     await this.prismaService.user.create({
       data: {

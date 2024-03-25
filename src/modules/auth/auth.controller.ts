@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   NotImplementedException,
@@ -30,6 +31,7 @@ import {
   VerifyOtpDto,
 } from './auth.dto';
 import {
+  CheckPhoneNumExistsEntity,
   LoginEntity,
   RequestOtpEntity,
   SignupEntity,
@@ -41,6 +43,31 @@ import { AuthService } from './auth.service';
 @ApiTags('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Get('check-phone-number-exists/:phoneNumber')
+  @ApiOperation({
+    summary: 'Check if a phone number exists in database',
+    parameters: [
+      {
+        name: 'phoneNumber',
+        in: 'path',
+        description: 'Phone number',
+        example: '+2349056748873',
+      },
+    ],
+  })
+  @ApiOkResponse({
+    type: CheckPhoneNumExistsEntity,
+    description:
+      'True or false indicating whether a phone number exists or not',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  checkPhoneNumberExists(phoneNumber: string) {
+    return this.authService.checkPhoneNumberExists(phoneNumber);
+  }
 
   @Post('request-otp/:phoneNumber')
   @HttpCode(HttpStatus.OK)

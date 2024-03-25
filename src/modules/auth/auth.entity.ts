@@ -1,6 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { UserEntity } from '../users/users.entity';
 
+export class CheckPhoneNumExistsEntity {
+  @ApiProperty({
+    example: true,
+  })
+  exists: boolean;
+}
+
 export class RequestOtpEntity {
   @ApiProperty({
     example: 'OTP sent successfully',
