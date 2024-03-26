@@ -86,7 +86,13 @@ export class LoginWithPasswordDto {
   })
   @IsNotEmpty()
   @IsString()
-  @IsStrongPassword() // TODO: Enforce strong password
+  @IsStrongPassword({
+    minLength: 8,
+    minLowercase: 1,
+    minNumbers: 1,
+    minSymbols: 1,
+    minUppercase: 1,
+  })
   password: string;
 }
 
@@ -161,6 +167,12 @@ export class SignupWithPasswordDto extends SignupDto {
   })
   @IsNotEmpty()
   @IsString()
-  @IsStrongPassword() // TODO: Enforce strong password
+  @IsStrongPassword({
+    minLength: 8,
+    minLowercase: 1,
+    minNumbers: 1,
+    minSymbols: 1,
+    minUppercase: 1,
+  })
   password: string;
 }

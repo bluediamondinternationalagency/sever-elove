@@ -14,7 +14,7 @@ export class GesturesController {
   @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Send gesture',
-  })
+  }) // TODO: Complete documentation
   sendGesture(@Req() req: Request, @Body() dto: SendGestureDto) {
     return this.gesturesService.sendGesture(req.user.id, dto);
   }
