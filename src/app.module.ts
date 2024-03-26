@@ -13,6 +13,8 @@ import { SmsModule } from './modules/sms/sms.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { UsersModule } from './modules/users/users.module';
 import { ChatModule } from './modules/chat/chat.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { MatchesModule } from './modules/matches/matches.module';
 
 @Module({
   imports: [
@@ -36,6 +38,8 @@ import { ChatModule } from './modules/chat/chat.module';
     EmailModule,
     RecommendationsModule,
     ChatModule,
+    NotificationsModule,
+    MatchesModule,
   ],
   controllers: [AppController],
   providers: [AppService, RedisService],

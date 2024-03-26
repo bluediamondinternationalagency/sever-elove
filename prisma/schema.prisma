@@ -27,13 +27,14 @@ model User {
 
   materialPointId String? @db.VarChar()
 
-  gestureOverview  UserGesture?
-  materialPoints   UserMaterialPoint?
-  profile          Profile?
-  receivedGestures Gesture[]          @relation(name: "recipient")
-  sentGestures     Gesture[]          @relation(name: "sender")
-  matches          Match[]            @relation()
-  initiatedMatches Match[]            @relation(name: "initiator")
+  gestureOverview   UserGesture?
+  materialPoints    UserMaterialPoint?
+  profile           Profile?
+  notifications     Notification[]
+  matches           Match[]            @relation()
+  initiatedMatches  Match[]            @relation(name: "initiator")
+  matchRequests     MatchRequest[]     @relation(name: "requestee")
+  sentMatchRequests MatchRequest[]     @relation(name: "requester")
 
   @@map("users")
 }
@@ -80,7 +81,7 @@ model UserMaterialPoint {
 model UserGesture {
   id        String @id @default(cuid()) @db.VarChar()
   userId    String @unique @map("user_id") @db.VarChar()
-  breakdown Json   @default("{}") // Breakdown of user's material points in the format {gestureType: total,...}
+  breakdown Json // Breakdown of user's material points in the format {gestureType: total,...}
   total     Int    @default(0)
 
   createdAt DateTime @default(now()) @map("created_at")
@@ -100,7 +101,7 @@ model MaterialPoint {
 }
 
 model Match {
-  id          String @id @default(cuid()) @db.VarChar()
+  id          String @unique @default(cuid()) @db.VarChar()
   initiatorId String @map("initiator_id") @db.VarChar()
   matchId     String @map("match_id") @db.VarChar()
 
@@ -110,19 +111,35 @@ model Match {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
 
+  @@id([initiatorId, matchId])
   @@map("matches")
 }
 
-model Gesture {
+model MatchRequest {
+  id          String @unique() @default(cuid()) @db.VarChar()
+  requesteeId String @map("requestee_id") @db.VarChar()
+  requesterId String @map("requester_id") @db.VarChar()
+
+  requestee User @relation(fields: [requesteeId], references: [id], name: "requestee")
+  requester User @relation(fields: [requesterId], references: [id], name: "requester")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt() @map("updated_at")
+
+  @@id([requesteeId, requesterId])
+  @@map("match_requests")
+}
+
+model Notification {
   id          String  @id @default(cuid()) @db.VarChar()
   senderId    String? @map("sender_id") @db.VarChar()
-  recipientId String? @map("recipient_id") @db.VarChar()
+  recipientId String  @map("recipient_id") @db.VarChar()
+  message     String? @db.VarChar()
 
-  type      GestureType
-  sender    User?       @relation(name: "sender", fields: [senderId], references: [id], onUpdate: Cascade, onDelete: SetNull)
-  recipient User?       @relation(name: "recipient", fields: [recipientId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  type      NotificationType?
+  recipient User              @relation(fields: [recipientId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
-  @@map("gestures")
+  @@map("notifications")
 }
 
 enum Gender {
@@ -135,10 +152,11 @@ enum Plan {
   PREMIUM @map("premium")
 }
 
-enum GestureType {
-  ROSE  @map("rose")
-  WAVE  @map("wave")
-  HEART @map("heart")
+enum NotificationType {
+  SENT_GESTURE           @map("sent_gesture")
+  RECEIVED_GESTURE       @map("received_gesture")
+  MATCH_REQUEST_ACCEPTED @map("match_request_accepted")
+  MATCH                  @map("match")
 }
 
 enum Prospect {

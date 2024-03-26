@@ -1,5 +1,5 @@
-import { GestureType } from '@prisma/client';
 import { IsIn, IsNotEmpty, IsString } from 'class-validator';
+import { GestureType } from './gestures.service';
 
 export class SendGestureDto {
   @IsNotEmpty()

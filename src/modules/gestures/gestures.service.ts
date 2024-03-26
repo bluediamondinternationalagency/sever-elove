@@ -3,39 +3,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { GestureType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SendGestureDto } from './gestures.dto';
+
+export enum GestureType {
+  ROSE = 'rose',
+  WAVE = 'wave',
+  HEART = 'heart',
+}
 
 @Injectable()
 export class GesturesService {
   constructor(private readonly prismaService: PrismaService) {}
-
-  async getReceivedGestures(userId: string) {
-    return this.prismaService.gesture.findMany({
-      where: {
-        recipientId: userId,
-      },
-    });
-  }
-
-  async getSentGestures(userId: string) {
-    return this.prismaService.gesture.findMany({
-      where: {
-        senderId: userId,
-      },
-    });
-  }
-
-  async getGestureById(id: string) {
-    const gesture = await this.prismaService.gesture.findUnique({
-      where: {
-        id,
-      },
-    });
-    if (!gesture) throw new NotFoundException('Gesture not found');
-    return gesture;
-  }
 
   async sendGesture(userId: string, dto: SendGestureDto) {
     const [recipientCount, senderCount] = await Promise.all([
@@ -79,31 +58,154 @@ export class GesturesService {
         `Insufficient ${dto.type.toLowerCase()}s left`,
       );
 
-    userGestureOverview.breakdown[dto.type] -= 1;
-
-    await this.prismaService.$transaction([
-      // Send the gesture
-      this.prismaService.gesture.create({
-        data: {
-          recipientId: dto.recipientId,
-          senderId: userId,
-          type: dto.type,
-        },
-      }),
-      // Update user gesture count
-      this.prismaService.userGesture.update({
-        where: { userId },
-        data: {
-          breakdown: userGestureOverview.breakdown,
-          total: {
-            decrement: 1,
+    switch (dto.type) {
+      case GestureType.ROSE: {
+        // If both parties have matched previously, do nothing
+        const match = await this.prismaService.match.findFirst({
+          where: {
+            OR: [
+              {
+                initiatorId: userId,
+                matchId: dto.recipientId,
+              },
+              {
+                initiatorId: dto.recipientId,
+                matchId: userId,
+              },
+            ],
           },
-        },
-      }),
-    ]);
+        });
 
-    return {
-      message: `Successfully sent ${dto.type.toLowerCase()}`,
-    };
+        if (!match) {
+          // If receiver had previously sent a match request, initiate a match. Else, send a match request to receiver.
+          let matchRequest = await this.prismaService.matchRequest.findFirst({
+            where: {
+              requesterId: dto.recipientId,
+              requesteeId: userId,
+            },
+            select: {
+              id: true,
+            },
+          });
+
+          if (matchRequest) {
+            await this.prismaService.$transaction([
+              // Delete match request
+              this.prismaService.matchRequest.delete({
+                where: { id: matchRequest.id },
+              }),
+              // Initiate a match
+              this.prismaService.match.create({
+                data: {
+                  initiatorId: dto.recipientId,
+                  matchId: userId,
+                },
+              }),
+            ]);
+          } else {
+            // If user has sent match request already, do nothing
+            matchRequest = await this.prismaService.matchRequest.findFirst({
+              where: {
+                requesterId: userId,
+                requesteeId: dto.recipientId,
+              },
+              select: {
+                id: true,
+              },
+            });
+
+            if (!matchRequest) {
+              await this.prismaService.matchRequest.create({
+                data: {
+                  requesterId: userId,
+                  requesteeId: dto.recipientId,
+                },
+              });
+            }
+          }
+        }
+
+        // TODO: Send notifications to each party
+        break;
+      }
+
+      case GestureType.WAVE: {
+        // TODO: Send notifications to each party
+        break;
+      }
+
+      case GestureType.HEART:
+        // If both parties have matched previously, do nothing
+        const match = await this.prismaService.match.findFirst({
+          where: {
+            OR: [
+              {
+                initiatorId: userId,
+                matchId: dto.recipientId,
+              },
+              {
+                initiatorId: dto.recipientId,
+                matchId: userId,
+              },
+            ],
+          },
+        });
+
+        if (!match) {
+          // Initiate a match. If there's a pending match request between both parties, delete match request first.
+          const matchRequest = await this.prismaService.matchRequest.findFirst({
+            where: {
+              OR: [
+                {
+                  requesterId: userId,
+                  requesteeId: dto.recipientId,
+                },
+                {
+                  requesterId: dto.recipientId,
+                  requesteeId: userId,
+                },
+              ],
+            },
+            select: {
+              id: true,
+            },
+          });
+
+          if (matchRequest) {
+            // Delete match request
+            await this.prismaService.matchRequest.delete({
+              where: { id: matchRequest.id },
+            });
+          }
+
+          // Initiate a match
+          await this.prismaService.match.create({
+            data: {
+              initiatorId: userId,
+              matchId: dto.recipientId,
+            },
+          });
+
+          // TODO: Send notifications to each party
+          break;
+        }
+
+        // Update user gesture count
+        userGestureOverview.breakdown[dto.type] -= 1;
+
+        await this.prismaService.userGesture.update({
+          where: { userId },
+          data: {
+            breakdown: userGestureOverview.breakdown,
+            total: {
+              decrement: 1,
+            },
+          },
+        });
+
+        return {
+          message: `Successfully sent ${dto.type.toLowerCase()}`,
+        };
+    }
   }
 }
