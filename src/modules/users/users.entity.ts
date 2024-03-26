@@ -7,6 +7,7 @@ import {
   TakeOnReligion,
 } from '@prisma/client';
 
+// TODO: Update swagger documentation for these entities
 class ProfileEntity {
   id: string;
   userId: string;

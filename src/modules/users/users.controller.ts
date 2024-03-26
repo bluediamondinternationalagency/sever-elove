@@ -12,7 +12,10 @@ import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
 } from '../core/core.entity';
-import { UpdateProfileDto } from './users.dto';
+import {
+  UpdatePrimaryDetailsDto,
+  UpdateSecondaryDetailsDto,
+} from './users.dto';
 import { UserEntity } from './users.entity';
 import { UsersService } from './users.service';
 
@@ -21,13 +24,13 @@ import { UsersService } from './users.service';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Patch()
+  @Patch('')
   @ApiOperation({
-    summary: 'Update profile',
+    summary: "Update user's basic information",
   })
   @ApiOkResponse({
     type: UserEntity,
-    description: 'Profile updated successfully',
+    description: 'User updated successfully',
   })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
@@ -38,7 +41,34 @@ export class UsersController {
     description: 'Internal server error',
   })
   @UseGuards(AuthGuard)
-  updateProfile(@Body() dto: UpdateProfileDto, @Req() request: Request) {
-    return this.usersService.updateProfile(request.user.id, dto);
+  updatePrimaryDetails(
+    @Body() dto: UpdatePrimaryDetailsDto,
+    @Req() request: Request,
+  ) {
+    return this.usersService.updatePrimaryDetails(request.user.id, dto);
+  }
+
+  @Patch('/secondary')
+  @ApiOperation({
+    summary: "Update user's secondary details",
+  })
+  @ApiOkResponse({
+    type: UserEntity,
+    description: 'User updated successfully',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid parameter provided',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  @UseGuards(AuthGuard)
+  updateSecondaryDetails(
+    @Body() dto: UpdateSecondaryDetailsDto,
+    @Req() request: Request,
+  ) {
+    return this.usersService.updateSecondaryDetails(request.user.id, dto);
   }
 }

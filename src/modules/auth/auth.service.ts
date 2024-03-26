@@ -1,10 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { GestureType } from '@prisma/client';
 import { compare, hash } from 'src/lib/bcrypt';
 import { generateRandomNumString } from 'src/utils/misc';
 import { EmailService } from '../email/email.service';
+import { GestureType } from '../gestures/gestures.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { SmsService } from '../sms/sms.service';

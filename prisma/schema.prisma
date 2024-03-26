@@ -27,14 +27,14 @@ model User {
 
   materialPointId String? @db.VarChar()
 
-  gestureOverview   UserGesture?
-  materialPoints    UserMaterialPoint?
-  profile           Profile?
-  notifications     Notification[]
-  matches           Match[]            @relation()
-  initiatedMatches  Match[]            @relation(name: "initiator")
-  matchRequests     MatchRequest[]     @relation(name: "requestee")
-  sentMatchRequests MatchRequest[]     @relation(name: "requester")
+  gestureOverview       UserGesture?
+  materialPoints        UserMaterialPoint?
+  profile               Profile?
+  notifications         Notification[]
+  matches               Match[]            @relation()
+  initiatedMatches      Match[]            @relation(name: "initiator")
+  receivedMatchRequests MatchRequest[]     @relation(name: "recipient")
+  sentMatchRequests     MatchRequest[]     @relation(name: "sender")
 
   @@map("users")
 }
@@ -79,10 +79,11 @@ model UserMaterialPoint {
 }
 
 model UserGesture {
-  id        String @id @default(cuid()) @db.VarChar()
-  userId    String @unique @map("user_id") @db.VarChar()
-  breakdown Json // Breakdown of user's material points in the format {gestureType: total,...}
-  total     Int    @default(0)
+  id                String    @id @default(cuid()) @db.VarChar()
+  userId            String    @unique @map("user_id") @db.VarChar()
+  breakdown         Json // Breakdown of user's material points in the format {gestureType: total,...}
+  total             Int       @default(0)
+  lastReplenishDate DateTime? @map("last_replenish_date")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
@@ -117,24 +118,25 @@ model Match {
 
 model MatchRequest {
   id          String @unique() @default(cuid()) @db.VarChar()
-  requesteeId String @map("requestee_id") @db.VarChar()
-  requesterId String @map("requester_id") @db.VarChar()
+  recipientId String @map("recipient_id") @db.VarChar()
+  senderId    String @map("sender_id") @db.VarChar()
 
-  requestee User @relation(fields: [requesteeId], references: [id], name: "requestee")
-  requester User @relation(fields: [requesterId], references: [id], name: "requester")
+  recipient User @relation(fields: [recipientId], references: [id], name: "recipient")
+  sender    User @relation(fields: [senderId], references: [id], name: "sender")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
 
-  @@id([requesteeId, requesterId])
+  @@id([recipientId, senderId])
   @@map("match_requests")
 }
 
 model Notification {
-  id          String  @id @default(cuid()) @db.VarChar()
-  senderId    String? @map("sender_id") @db.VarChar()
+  id String @id @default(cuid()) @db.VarChar()
+
   recipientId String  @map("recipient_id") @db.VarChar()
-  message     String? @db.VarChar()
+  data        Json?
+  message     String? @db.Text()
 
   type      NotificationType?
   recipient User              @relation(fields: [recipientId], references: [id], onUpdate: Cascade, onDelete: Cascade)

@@ -1,5 +1,5 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuthGuard } from '../auth/auth.guard';
 import { SendGestureDto } from './gestures.dto';
@@ -12,6 +12,9 @@ export class GesturesController {
 
   @Post()
   @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Send gesture',
+  })
   sendGesture(@Req() req: Request, @Body() dto: SendGestureDto) {
     return this.gesturesService.sendGesture(req.user.id, dto);
   }

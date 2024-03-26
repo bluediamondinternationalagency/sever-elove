@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SendNotificationDto } from './notifications.dto';
 
 @Injectable()
 export class NotificationsService {
@@ -13,7 +14,15 @@ export class NotificationsService {
     });
   }
 
-  sendNotification() {}
+  sendNotification(data: SendNotificationDto) {
+    return this.prismaService.notification.create({
+      data,
+    });
+  }
 
-  sendNotifications() {}
+  sendNotifications(data: SendNotificationDto[]) {
+    return this.prismaService.notification.createMany({
+      data,
+    });
+  }
 }
