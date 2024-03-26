@@ -1,3 +1,4 @@
 export default {
-  UPLOAD_PATH: 'uploads',
+  IMAGE_UPLOAD_PATH: 'images',
+  AUDIO_UPLOAD_PATH: 'audio',
 };

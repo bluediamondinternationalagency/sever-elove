@@ -123,6 +123,44 @@ export class UploadController {
     return this.uploadService.uploadImages(images);
   }
 
+  @Post('audio')
+  @ApiOperation({ summary: 'Upload an audio file' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    required: true,
+    description: 'The audio to be uploaded',
+    type: File,
+  })
+  @ApiCreatedResponse({
+    schema: {
+      example: {
+        public_url: 'https://res.cloudinary.com/.../audio.wav',
+        id: 'audio09.wav',
+      },
+    },
+    description: 'Audio uploaded successfully',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Audio not provided or invalid audio provided',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  @UseInterceptors(FileInterceptor('audio'))
+  uploadAudio(
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [new FileTypeValidator({ fileType: /audio\// })],
+        fileIsRequired: true,
+      }),
+    )
+    audio: Express.Multer.File,
+  ) {
+    return this.uploadService.uploadAudio(audio);
+  }
+
   @Delete('/:folderName/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete a resource by its id' })

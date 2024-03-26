@@ -19,7 +19,7 @@ export class RecommendationsService {
         },
       }),
       this.prismaService.user.findMany({
-        // TODO: Take current logged in user's profile details into consideration in the where clause
+        // TODO: Use AI model to improve recommendations
         where: {
           gender: {
             not: user.gender,

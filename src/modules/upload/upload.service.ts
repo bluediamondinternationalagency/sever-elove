@@ -20,7 +20,7 @@ export class UploadService {
     const imagePath = `uploads/${Date.now()}_${image.filename}`;
 
     const uploadResult = await cloudinary.uploader.upload(image.path, {
-      folder: constants.UPLOAD_PATH,
+      folder: constants.IMAGE_UPLOAD_PATH,
       filename_override: imagePath,
     });
 
@@ -49,6 +49,30 @@ export class UploadService {
       acc[index] = result;
       return acc;
     }, {});
+  }
+
+  async uploadAudio(audio: Express.Multer.File) {
+    if (!audio) throw new BadRequestException('Audio is required');
+
+    if (!audio.mimetype.includes('audio'))
+      throw new BadRequestException('Invalid audio provided');
+
+    const imagePath = `${constants.IMAGE_UPLOAD_PATH}/${Date.now()}_${audio.filename}`;
+
+    const uploadResult = await cloudinary.uploader.upload(audio.path, {
+      folder: constants.IMAGE_UPLOAD_PATH,
+      filename_override: imagePath,
+    });
+
+    // delete audio after upload
+    await unlink(audio.path).catch((err) => {
+      console.log('Unable to delete audio after upload', err);
+    });
+
+    return {
+      public_url: uploadResult.secure_url,
+      id: uploadResult.public_id,
+    };
   }
 
   async delete(public_id: string): Promise<any> {
