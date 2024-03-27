@@ -59,11 +59,12 @@ export class UploadService {
     if (!audio.mimetype.includes('audio'))
       throw new BadRequestException('Invalid audio provided');
 
-    const imagePath = `${constants.IMAGE_UPLOAD_PATH}/${Date.now()}_${audio.filename}`;
+    const imagePath = `${constants.AUDIO_UPLOAD_PATH}/${Date.now()}_${audio.filename}`;
 
     const uploadResult = await cloudinary.uploader.upload(audio.path, {
       folder: constants.IMAGE_UPLOAD_PATH,
       filename_override: imagePath,
+      resource_type: 'auto',
     });
 
     // delete audio after upload
