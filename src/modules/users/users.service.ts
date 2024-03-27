@@ -126,6 +126,7 @@ export class UsersService extends BaseService {
   }
 
   async deleteUser(id: string) {
+    // TODO: Send email to user to inform them of their account deletion
     const user = await this.prismaService.user.findUnique({
       where: {
         id,

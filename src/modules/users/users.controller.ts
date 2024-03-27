@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Query,
@@ -126,9 +128,10 @@ export class UsersController {
     return this.usersService.updateSecondaryDetails(request.user.id, dto);
   }
 
-  @Delete(':id')
+  @Delete('me')
+  @HttpCode(HttpStatus.NO_CONTENT)
   @NotAccessRestricted()
-  // @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Delete user',
   })
@@ -136,7 +139,7 @@ export class UsersController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  deleteUserAccount(@Param('id') id: string) {
-    return this.usersService.deleteUser(id);
+  deleteUserAccount(@Req() req: Request) {
+    return this.usersService.deleteUser(req.user.id);
   }
 }
