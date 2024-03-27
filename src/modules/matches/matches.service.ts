@@ -92,6 +92,11 @@ export class MatchesService {
     senderId: string;
     recipientId: string;
   }) {
+    if (senderId === recipientId)
+      throw new BadRequestException(
+        'Sending match request to self is not allowed',
+      );
+
     // Ensure a match does not already exist for this pair
     const match = await this.getMatchByPair(senderId, recipientId);
     if (match) throw new BadRequestException('This pair is already matched');
@@ -121,6 +126,11 @@ export class MatchesService {
     initiatorId: string;
     matchId: string;
   }) {
+    if (matchId === initiatorId)
+      throw new BadRequestException(
+        'Initiating match with self is not allowed',
+      );
+
     // Ensure a match does not already exist for this pair
     const match = await this.getMatchByPair(initiatorId, matchId);
     if (match) throw new BadRequestException('This pair is already matched');

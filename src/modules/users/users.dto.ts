@@ -5,6 +5,8 @@ import {
   IsDate,
   IsEmail,
   IsIn,
+  IsLatitude,
+  IsLongitude,
   IsNumber,
   IsNumberString,
   IsOptional,
@@ -12,7 +14,7 @@ import {
   IsUrl,
   Length,
   Matches,
-  Min
+  Min,
 } from 'class-validator';
 
 export class UpdatePrimaryDetailsDto {
@@ -57,13 +59,31 @@ export class UpdateSecondaryDetailsDto {
   profession: string;
 
   @ApiPropertyOptional({
-    type: Number,
-    description: 'The location of the user',
-    example: 10,
+    type: String,
+    description: 'The state the user lives in',
+    example: 'Kaduna',
   })
   @IsOptional()
-  @IsNumber()
-  location: number;
+  @IsString()
+  state: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: 'The location longitude of the user',
+    example: '',
+  })
+  @IsOptional()
+  @IsLongitude()
+  longitude: number;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: 'The location longitude of the user',
+    example: '',
+  })
+  @IsOptional()
+  @IsLatitude()
+  latitude: number;
 
   @ApiPropertyOptional({
     type: String,
@@ -123,7 +143,7 @@ export class UpdateSecondaryDetailsDto {
   profileAudio?: string;
 
   @ApiPropertyOptional({
-    description: "User's relationship prospect",
+    description: `User's relationship prospect, One of ${Object.values(Religion)}`,
     example: Object.values(Prospect)[0],
   })
   @IsOptional()
@@ -131,7 +151,7 @@ export class UpdateSecondaryDetailsDto {
   prospect?: Prospect;
 
   @ApiPropertyOptional({
-    description: "User's religion",
+    description: `User's religion, One of ${Object.values(Religion)}`,
     example: Object.values(Religion)[0],
   })
   @IsOptional()
@@ -139,7 +159,7 @@ export class UpdateSecondaryDetailsDto {
   religion?: Religion;
 
   @ApiPropertyOptional({
-    description: "User's take on religion",
+    description: `User's take on religion, One of ${Object.values(Religion)}`,
     example: Object.values(TakeOnReligion)[0],
   })
   @IsOptional()

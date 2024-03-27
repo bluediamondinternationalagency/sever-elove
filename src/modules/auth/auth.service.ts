@@ -102,8 +102,8 @@ export class AuthService {
         data: {
           userId: user.id,
           breakdown: {
-            [GestureType.HEART]: 10,
             [GestureType.WAVE]: 5,
+            [GestureType.HEART]: 10,
             [GestureType.ROSE]: 5,
           },
           total: 20,

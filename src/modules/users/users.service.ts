@@ -41,6 +41,8 @@ export class UsersService {
   }
 
   async updateSecondaryDetails(id: string, dto: UpdateSecondaryDetailsDto) {
+    // TODO: Update user profile visibility
+
     const user = await this.prismaService.user.findUnique({
       where: {
         id,

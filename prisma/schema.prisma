@@ -43,9 +43,12 @@ model Profile {
   id     String @id @default(cuid()) @db.VarChar()
   userId String @unique @map("user_id") @db.VarChar()
 
-  profession              String?
+  profession              String?         @db.VarChar()
   dob                     DateTime?
-  location                Int?
+  state                   String?         @db.VarChar()
+  country                 String?         @default("Nigeria") @db.VarChar()
+  longitude               Float?
+  latitude                Float?
   preferredAgeRange       String?         @map("preferred_age_range") @db.VarChar()
   preferredLocationRadius Int?            @map("preferred_location_radius")
   visibleAgeRange         String?         @map("visible_age_range") @db.VarChar()
@@ -137,6 +140,7 @@ model Notification {
   recipientId String  @map("recipient_id") @db.VarChar()
   data        Json?
   message     String? @db.Text()
+  viewed      Boolean @default(false)
 
   type      NotificationType?
   recipient User              @relation(fields: [recipientId], references: [id], onUpdate: Cascade, onDelete: Cascade)
@@ -175,10 +179,10 @@ enum TakeOnReligion {
 }
 
 enum Religion {
-  CHRISTIAN         @map("christian")
-  CATHOLIC          @map("catholic")
-  MUSLIM            @map("muslim")
+  CHRISTIANITY      @map("christianity")
+  ISLAM             @map("islam")
   ATHEIST           @map("atheist")
+  AGNOSTIC          @map("agnostic")
   OTHERS            @map("others")
   PREFER_NOT_TO_SAY @map("prefer_not_to_say")
 }

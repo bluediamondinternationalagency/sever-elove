@@ -24,6 +24,9 @@ export class GesturesService {
   ) {}
 
   async sendGesture(userId: string, dto: SendGestureDto) {
+    if (userId === dto.recipientId)
+      throw new BadRequestException('Sending gesture to self is not allowed');
+
     // Check if recipient and sender exist
     const [recipientCount, senderCount] = await Promise.all([
       this.prismaService.user.count({
@@ -48,8 +51,8 @@ export class GesturesService {
       create: {
         userId,
         breakdown: {
-          [GestureType.HEART]: 5,
           [GestureType.WAVE]: 10,
+          [GestureType.HEART]: 5,
           [GestureType.ROSE]: 5,
         },
         total: 20,
