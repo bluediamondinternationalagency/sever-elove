@@ -67,7 +67,9 @@ export class AuthService {
     if (!otpPayload) throw new BadRequestException('Otp Token has expired');
 
     if (otpPayload.phoneNumber !== dto.phoneNumber)
-      throw new BadRequestException('Phone number does not match with otp');
+      throw new BadRequestException(
+        'Phone number does not match with otp token',
+      );
 
     dto.pin = await hash(dto.pin);
 
