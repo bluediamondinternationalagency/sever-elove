@@ -20,7 +20,6 @@ export class UsersService {
 
     // Update user details making sure to hash pin or password if it is provided
     if (dto.pin) dto.pin = await hash(dto.pin);
-    if (dto.password) dto.password = await hash(dto.password);
 
     const user = await this.prismaService.user.update({
       where: {

@@ -9,6 +9,8 @@ import constants from 'src/utils/constants';
 
 @Injectable()
 export class UploadService {
+  // TODO: Save public url's with corresponding public ID in Redis
+
   async uploadImage(
     image: Express.Multer.File,
   ): Promise<{ public_url: string; id: string }> {

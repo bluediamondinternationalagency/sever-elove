@@ -9,11 +9,10 @@ import {
   IsNumberString,
   IsOptional,
   IsString,
-  IsStrongPassword,
   IsUrl,
   Length,
   Matches,
-  Min,
+  Min
 } from 'class-validator';
 
 export class UpdatePrimaryDetailsDto {
@@ -36,22 +35,6 @@ export class UpdatePrimaryDetailsDto {
   @IsNumberString()
   @Length(4, 4)
   pin?: string;
-
-  @ApiPropertyOptional({
-    type: String,
-    description: 'Password',
-    example: 'John@123',
-  })
-  @IsOptional()
-  @IsString()
-  @IsStrongPassword({
-    minLength: 8,
-    minLowercase: 1,
-    minNumbers: 1,
-    minSymbols: 1,
-    minUppercase: 1,
-  })
-  password?: string;
 }
 
 export class UpdateSecondaryDetailsDto {
