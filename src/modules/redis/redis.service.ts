@@ -22,6 +22,16 @@ export class RedisService {
   }
 
   /**
+   * Return the value of a certain key.
+   *
+   * @param {string} key - the key to check existence for
+   * @return {Promise<string | number>} The value of the key
+   */
+  async get(key: string): Promise<string | number | null> {
+    return this.redisClient.get(key);
+  }
+
+  /**
    * Check if the given key exists in the Redis client.
    *
    * @param {string} key - the key to check existence for

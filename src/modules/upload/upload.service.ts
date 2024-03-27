@@ -6,14 +6,15 @@ import {
 import { unlink } from 'fs/promises';
 import cloudinary from 'src/lib/cloudinary';
 import constants from 'src/utils/constants';
+import { RedisService } from '../redis/redis.service';
 
 @Injectable()
 export class UploadService {
-  // TODO: Save public url's with corresponding public ID in Redis
+  constructor(private readonly redisService: RedisService) {}
 
   async uploadImage(
     image: Express.Multer.File,
-  ): Promise<{ public_url: string; id: string }> {
+  ): Promise<{ public_url: string }> {
     if (!image) throw new BadRequestException('Image is required');
 
     if (!image.mimetype.includes('image'))
@@ -31,12 +32,18 @@ export class UploadService {
       console.log('Unable to delete image after upload', err);
     });
 
-    return { public_url: uploadResult.secure_url, id: uploadResult.public_id };
+    // save public_url:id pair to redis
+    await this.redisService.save(
+      uploadResult.secure_url,
+      uploadResult.public_id,
+    );
+
+    return { public_url: uploadResult.secure_url };
   }
 
   async uploadImages(
     images: Express.Multer.File[],
-  ): Promise<{ [index: number]: { public_url: string; id: string } }> {
+  ): Promise<{ [index: number]: string }> {
     if (!images) throw new BadRequestException('Images not provided');
 
     const imagePromises = images.map(async (image) => {
@@ -48,7 +55,7 @@ export class UploadService {
 
     const results = await Promise.all(imagePromises);
     return results.reduce((acc, result, index) => {
-      acc[index] = result;
+      acc[index] = result.public_url;
       return acc;
     }, {});
   }
@@ -72,13 +79,25 @@ export class UploadService {
       console.log('Unable to delete audio after upload', err);
     });
 
+    // save public_url:id pair to redis
+    await this.redisService.save(
+      uploadResult.secure_url,
+      uploadResult.public_id,
+    );
+
     return {
       public_url: uploadResult.secure_url,
-      id: uploadResult.public_id,
     };
   }
 
-  async delete(public_id: string): Promise<any> {
+  async delete(public_url: string): Promise<any> {
+    // fetch image_id from redis
+    const public_id = await this.redisService.get(public_url);
+    if (!public_id) throw new NotFoundException('Resource not found');
+
+    if (typeof public_id !== 'string')
+      throw new BadRequestException('Invalid public id');
+
     const response = await cloudinary.uploader.destroy(public_id, {
       invalidate: true,
     });

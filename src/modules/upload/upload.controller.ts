@@ -45,7 +45,6 @@ export class UploadController {
     schema: {
       example: {
         public_url: 'https://res.cloudinary.com/.../image.jpeg',
-        id: 'image.jpeg',
       },
     },
     description: 'Image uploaded successfully',
@@ -86,18 +85,9 @@ export class UploadController {
     schema: {
       type: 'object',
       example: {
-        1: {
-          public_url: 'https://res.cloudinary.com/.../image.jpeg',
-          id: 'image.jpeg',
-        },
-        2: {
-          public_url: 'https://res.cloudinary.com/.../image.png',
-          id: 'image.png',
-        },
-        3: {
-          public_url: 'https://res.cloudinary.com/.../image.svg',
-          id: 'image.svg',
-        },
+        1: 'https://res.cloudinary.com/.../image.jpeg',
+        2: 'https://res.cloudinary.com/.../image.jpeg',
+        3: 'https://res.cloudinary.com/.../image.jpeg',
       },
     },
     description: 'Images uploaded successfully',
@@ -135,7 +125,6 @@ export class UploadController {
     schema: {
       example: {
         public_url: 'https://res.cloudinary.com/.../audio.wav',
-        id: 'audio09.wav',
       },
     },
     description: 'Audio uploaded successfully',
@@ -161,13 +150,13 @@ export class UploadController {
     return this.uploadService.uploadAudio(audio);
   }
 
-  @Delete('/:folderName/:id')
+  @Delete('/:url')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete a resource by its id' })
+  @ApiOperation({ summary: 'Delete a resource by its url' })
   @ApiNoContentResponse({
     description: 'Resource deleted successfully',
   })
-  deleteImage(@Param() id: { folderName: string; id: string }) {
-    return this.uploadService.delete(Object.values(id).join('/'));
+  deleteImage(@Param('url') url: string) {
+    return this.uploadService.delete(url);
   }
 }
