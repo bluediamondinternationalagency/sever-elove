@@ -36,8 +36,6 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get('')
-  @NotAccessRestricted()
-  @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Get users',
   })
@@ -59,8 +57,6 @@ export class UsersController {
   }
 
   @Get(':id')
-  @NotAccessRestricted()
-  @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Get user details',
   })
@@ -132,7 +128,7 @@ export class UsersController {
 
   @Delete(':id')
   @NotAccessRestricted()
-  @UseGuards(AuthGuard)
+  // @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Delete user',
   })
