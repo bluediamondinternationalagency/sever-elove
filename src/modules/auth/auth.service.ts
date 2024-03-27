@@ -104,11 +104,12 @@ export class AuthService {
         data: {
           userId: user.id,
           breakdown: {
-            [GestureType.WAVE]: 5,
-            [GestureType.HEART]: 10,
-            [GestureType.ROSE]: 5,
+            [GestureType.WAVE]: 15,
+            [GestureType.HEART]: 5,
+            [GestureType.ROSE]: 0,
           },
           total: 20,
+          lastReplenishDate: new Date(),
         },
       }),
       this.prismaService.userMaterialPoint.create({

@@ -23,6 +23,70 @@ export class GesturesService {
     private readonly matchesService: MatchesService,
   ) {}
 
+  async replenishUserGestures(userId: string) {
+    const user = await this.prismaService.user.findUnique({
+      where: {
+        id: userId,
+      },
+      select: {
+        id: true,
+        gestureOverview: true,
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    if (user.gestureOverview.lastReplenishDate) {
+      // check if user has already replenished gestures today
+      const oneDayInMilliseconds = 24 * 60 * 60 * 1000; // one day in milliseconds
+      const currentDateWithoutTime = new Date(
+        new Date().getFullYear(),
+        new Date().getMonth(),
+        new Date().getDate(),
+      );
+      const lastReplenishDateWithoutTime = new Date(
+        user.gestureOverview.lastReplenishDate.getFullYear(),
+        user.gestureOverview.lastReplenishDate.getMonth(),
+        user.gestureOverview.lastReplenishDate.getDate(),
+      );
+
+      const timeDiff =
+        lastReplenishDateWithoutTime.getTime() -
+        currentDateWithoutTime.getTime();
+
+      if (timeDiff < oneDayInMilliseconds)
+        throw new BadRequestException(
+          'You can only replenish gestures once per day',
+        );
+    }
+
+    return this.prismaService.userGesture.upsert({
+      where: { userId },
+      create: {
+        userId,
+        breakdown: {
+          [GestureType.WAVE]: 15,
+          [GestureType.HEART]: 5,
+          [GestureType.ROSE]: 0,
+        },
+        lastReplenishDate: new Date(),
+        total: 20,
+      },
+      update: {
+        breakdown: {
+          [GestureType.WAVE]:
+            user.gestureOverview.breakdown[GestureType.WAVE] + 15,
+          [GestureType.HEART]:
+            user.gestureOverview.breakdown[GestureType.HEART] + 5,
+          [GestureType.ROSE]: user.gestureOverview.breakdown[GestureType.ROSE],
+        },
+        lastReplenishDate: new Date(),
+        total: {
+          increment: 20,
+        },
+      },
+    });
+  }
+
   async sendGesture(userId: string, dto: SendGestureDto) {
     if (userId === dto.recipientId)
       throw new BadRequestException('Sending gesture to self is not allowed');
@@ -51,10 +115,11 @@ export class GesturesService {
       create: {
         userId,
         breakdown: {
-          [GestureType.WAVE]: 10,
+          [GestureType.WAVE]: 15,
           [GestureType.HEART]: 5,
-          [GestureType.ROSE]: 5,
+          [GestureType.ROSE]: 0,
         },
+        lastReplenishDate: new Date(),
         total: 20,
       },
       update: {},

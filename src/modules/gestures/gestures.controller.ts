@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuthGuard } from '../auth/auth.guard';
@@ -17,5 +17,14 @@ export class GesturesController {
   }) // TODO: Complete documentation
   sendGesture(@Req() req: Request, @Body() dto: SendGestureDto) {
     return this.gesturesService.sendGesture(req.user.id, dto);
+  }
+
+  @Patch('replenish')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Replenish user gestures',
+  })
+  replenishUserGestures(@Req() req: Request) {
+    return this.gesturesService.replenishUserGestures(req.user.id);
   }
 }

@@ -7,36 +7,192 @@ import {
   TakeOnReligion,
 } from '@prisma/client';
 
-// TODO: Update swagger documentation for these entities
 class ProfileEntity {
+  @ApiProperty({
+    description: 'The ID of this profile',
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
   id: string;
+
+  @ApiProperty({
+    description: 'The ID of the user this profile belongs to',
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
   userId: string;
+
+  @ApiPropertyOptional({
+    description: 'The profession of the user',
+    example: 'Software Engineer',
+  })
   profession?: string;
+
+  @ApiPropertyOptional({
+    description: 'The date of birth of the user',
+    example: '1990-01-01',
+  })
   dob?: string;
-  location?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's location longitude",
+    example: 38.2,
+  })
+  longitude: number;
+
+  @ApiPropertyOptional({
+    description: "The user's location latitude",
+    example: 38.2,
+  })
+  latitude: number;
+
+  @ApiPropertyOptional({
+    description: 'The state the user resides in',
+    example: 'Kaduna',
+  })
+  state?: string;
+
+  @ApiPropertyOptional({
+    description: 'The preferred age range of users to match with',
+    example: '18-25',
+  })
   preferredAgeRange?: string;
-  preferredLocationRadius?: number;
+
+  @ApiProperty({
+    description:
+      'The preferred location radius for users to match with (in meters)',
+    example: 10,
+  })
+  preferredLocationRadius: number;
+
+  @ApiPropertyOptional({
+    description: 'The visible age range of users to show in the app',
+    example: '18-25',
+  })
   visibleAgeRange?: string;
-  visibleLocationRadius?: string;
+
+  @ApiProperty({
+    description: 'The visible location radius in the app (in meters)',
+    example: 10,
+  })
+  visibleLocationRadius: number;
+
+  @ApiPropertyOptional({
+    description: 'The URLs of uploaded images of the user',
+    example: ['https://example.com/profile_picture.jpg'],
+  })
   uploads?: string[];
+
+  @ApiPropertyOptional({
+    description: 'The audio file URL of the user (e.g. voice recording)',
+    example: 'https://example.com/audio_recording.mp3',
+  })
   profileAudio?: string;
+
+  @ApiPropertyOptional({
+    description: 'The prospect of the user',
+    example: Prospect.DATE,
+  })
   prospect?: Prospect;
+
+  @ApiPropertyOptional({
+    description: 'The religion of the user',
+    example: Religion.CHRISTIANITY,
+  })
   religion?: Religion;
+
+  @ApiPropertyOptional({
+    description: 'The take on religion of the user',
+    example: TakeOnReligion.UNSURE,
+  })
   takeOnReligion?: TakeOnReligion;
 }
 
 class UserGestureEntity {
+  @ApiProperty({
+    description: 'Auto-generated user gesture id (cuid)',
+    example: 'eyJyZWZlcnJlciI6Imh0dHBzOi8vY2xvdWRpbmFyeS5jb20v',
+  })
   id: string;
+
+  @ApiProperty({
+    description: 'The user id that owns this gesture',
+    example: 'eyJyZWZlcnJlciI6Imh0dHBzOi8vY2xvdWRpbmFyeS5jb20v',
+  })
   userId: string;
+
+  @ApiProperty({
+    description: 'The breakdown of gesture types of the user',
+    example: {
+      wave: 10,
+      heart: 5,
+      rose: 5,
+    },
+  })
   breakdown: JSON;
+
+  @ApiProperty({
+    description: 'The total number of gestures the user has',
+    example: 20,
+  })
   total: number;
+
+  @ApiProperty({
+    description: "The last time the user's gestures were replenished",
+    example: new Date(),
+  })
+  lastReplenishDate: Date;
+
+  @ApiProperty({
+    description: 'User gestures creation date',
+    example: new Date(),
+  })
+  createdAt: Date;
+
+  @ApiProperty({
+    description: 'User gestures last update date',
+    example: new Date(),
+  })
+  updatedAt: Date;
 }
 
 class MaterialPointsEntity {
+  @ApiProperty({
+    description: 'Auto-generated user material points id (cuid)',
+    example: 'eyJyZWZlcnJlciI6Imh0dHBzOi8vY2xvdWRpbmFyeS5jb20v',
+  })
   id: string;
+
+  @ApiProperty({
+    description: 'The user id that owns this material points',
+    example: 'eyJyZWZlcnJlciI6Imh0dHBzOi8vY2xvdWRpbmFyeS5jb20v',
+  })
   userId: string;
+
+  @ApiProperty({
+    description: 'The breakdown of material points types of the user',
+    example: {
+      loving: 20,
+      charming: 50,
+    },
+  })
   breakdown: JSON;
+
+  @ApiProperty({
+    description: 'The total number of gestures the user has',
+    example: 20,
+  })
   total: number;
+
+  @ApiProperty({
+    description: 'Material points creation date',
+    example: new Date(),
+  })
+  createdAt: Date;
+
+  @ApiProperty({
+    description: 'Material point last update date',
+    example: new Date(),
+  })
+  updatedAt: Date;
 }
 
 export class UserEntity {

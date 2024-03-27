@@ -8,6 +8,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaClient } from '@prisma/client';
 import { Request } from 'express';
+import constants from 'src/utils/constants';
 
 const prisma = new PrismaClient();
 
@@ -61,15 +62,16 @@ export class RoleGuard implements CanActivate {
 
 @Injectable()
 export class AccessRestrictionGuard implements CanActivate {
-  // TODO: Make details like days in touring mode and minimum MaterialPoints configurable
-
   constructor(private reflector: Reflector) {}
 
   private async inTouringMode(userId: string): Promise<boolean> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
     });
-    if (new Date().getFullYear() - user.createdAt.getFullYear() > 30)
+    if (
+      new Date().getFullYear() - user.createdAt.getFullYear() >
+      constants.DAYS_IN_TOURING_MODE
+    )
       return false;
 
     return true;
@@ -86,8 +88,12 @@ export class AccessRestrictionGuard implements CanActivate {
     const { user }: Request = context.switchToHttp().getRequest();
     if (!user) return true;
 
-    // If user is not in touring mode and user material point is less than 100, prevent access.
-    if (!(await this.inTouringMode(user.id)) && user.materialPoints.total < 100)
+    // If user is not in touring mode and user material point is less than minimum material points required, prevent access.
+    if (
+      !(await this.inTouringMode(user.id)) &&
+      user.materialPoints.total <
+        constants.MIN_MATERIAL_POINTS_TO_ACCESS_FULL_FEATURES
+    )
       throw new UnauthorizedException(
         'You do not have enough material points to access this resource',
       );
