@@ -68,18 +68,16 @@ export class UpdateSecondaryDetailsDto {
   state: string;
 
   @ApiPropertyOptional({
-    type: String,
     description: 'The location longitude of the user',
-    example: '',
+    example: 34.4,
   })
   @IsOptional()
   @IsLongitude()
   longitude: number;
 
   @ApiPropertyOptional({
-    type: String,
     description: 'The location longitude of the user',
-    example: '',
+    example: 56.7,
   })
   @IsOptional()
   @IsLatitude()
