@@ -127,9 +127,9 @@ class SignupDto {
   name: string;
 
   @ApiProperty({
-    type: String,
+    enum: Gender,
     description: "The user's gender",
-    example: 'MALE',
+    example: Object.values(Gender)[0],
   })
   @IsNotEmpty()
   @IsEnum(Gender)

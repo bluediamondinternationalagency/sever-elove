@@ -4,7 +4,7 @@ import {
   IsArray,
   IsDate,
   IsEmail,
-  IsIn,
+  IsEnum,
   IsLatitude,
   IsLongitude,
   IsNumber,
@@ -85,8 +85,8 @@ export class UpdateSecondaryDetailsDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: '23-27',
-    example: "User's preferred age range",
+    description: "User's preferred age range",
+    example: '23-27',
   })
   @IsOptional()
   @IsString()
@@ -108,8 +108,8 @@ export class UpdateSecondaryDetailsDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: '23-27',
-    example: 'The age range of people the user wants to be visible to',
+    description: 'The age range of people the user wants to be visible to',
+    example: '23-27',
   })
   @IsOptional()
   @IsString()
@@ -141,27 +141,30 @@ export class UpdateSecondaryDetailsDto {
   profileAudio?: string;
 
   @ApiPropertyOptional({
-    description: `User's relationship prospect, One of ${Object.values(Religion)}`,
+    enum: Prospect,
+    description: `User's relationship prospect`,
     example: Object.values(Prospect)[0],
   })
   @IsOptional()
-  @IsIn(Object.values(Prospect))
+  @IsEnum(Prospect)
   prospect?: Prospect;
 
   @ApiPropertyOptional({
-    description: `User's religion, One of ${Object.values(Religion)}`,
+    enum: Religion,
+    description: `User's religion`,
     example: Object.values(Religion)[0],
   })
   @IsOptional()
-  @IsIn(Object.values(Religion))
+  @IsEnum(Religion)
   religion?: Religion;
 
   @ApiPropertyOptional({
-    description: `User's take on religion, One of ${Object.values(Religion)}`,
+    enum: TakeOnReligion,
+    description: `User's take on religion`,
     example: Object.values(TakeOnReligion)[0],
   })
   @IsOptional()
-  @IsIn(Object.values(TakeOnReligion))
+  @IsEnum(TakeOnReligion)
   takeOnReligion?: TakeOnReligion;
 
   @ApiPropertyOptional({

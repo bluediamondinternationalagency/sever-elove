@@ -89,19 +89,22 @@ class ProfileEntity {
 
   @ApiPropertyOptional({
     description: 'The prospect of the user',
-    example: Prospect.DATE,
+    example: Object.values(Prospect)[0],
+    enum: Prospect,
   })
   prospect?: Prospect;
 
   @ApiPropertyOptional({
     description: 'The religion of the user',
-    example: Religion.CHRISTIANITY,
+    example: Object.values(Religion)[0],
+    enum: Religion,
   })
   religion?: Religion;
 
   @ApiPropertyOptional({
     description: 'The take on religion of the user',
-    example: TakeOnReligion.UNSURE,
+    example: Object.values(TakeOnReligion)[0],
+    enum: TakeOnReligion,
   })
   takeOnReligion?: TakeOnReligion;
 }
@@ -222,7 +225,8 @@ export class UserEntity {
 
   @ApiProperty({
     description: "User's gender, can either be MALE or FEMALE",
-    example: 'MALE',
+    example: Object.values(Gender)[0],
+    enum: Gender,
   })
   gender: Gender;
 
@@ -235,7 +239,8 @@ export class UserEntity {
   @ApiProperty({
     description:
       'Usage plan user is currently on, can either be FREE or PREMIUM',
-    example: 'PREMIUM',
+    example: Object.values(Plan)[0],
+    enum: Plan,
   })
   plan: Plan;
 
