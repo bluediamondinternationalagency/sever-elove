@@ -59,7 +59,18 @@ export class UsersService extends BaseService {
     // Update user details making sure to hash pin or password if it is provided
     if (dto.pin) dto.pin = await hash(dto.pin);
 
-    const user = await this.prismaService.user.update({
+    // Ensure no other user has the same email
+    let user = await this.prismaService.user.findUnique({
+      where: {
+        email: dto.email,
+      },
+    });
+    if (user && user.id !== id)
+      throw new NotFoundException(
+        'Another account already exists under this email',
+      );
+
+    user = await this.prismaService.user.update({
       where: {
         id,
       },
