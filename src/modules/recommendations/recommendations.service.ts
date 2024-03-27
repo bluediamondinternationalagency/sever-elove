@@ -1,23 +1,19 @@
 import { Injectable } from '@nestjs/common';
+import { BaseService } from '../core/base.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
-export class RecommendationsService {
-  constructor(private readonly prismaService: PrismaService) {}
+export class RecommendationsService extends BaseService {
+  constructor(private readonly prismaService: PrismaService) {
+    super();
+  }
 
   async getRecommendations(userId: string, page = 1, limit = 10) {
     const user = await this.prismaService.user.findUnique({
       where: { id: userId },
     });
 
-    const [count, recommendations] = await this.prismaService.$transaction([
-      this.prismaService.user.count({
-        where: {
-          gender: {
-            not: user.gender,
-          },
-        },
-      }),
+    const [recommendations, total] = await this.prismaService.$transaction([
       this.prismaService.user.findMany({
         // TODO: Use AI model to improve recommendations
         where: {
@@ -35,16 +31,18 @@ export class RecommendationsService {
           profile: true,
         },
       }),
+      this.prismaService.user.count({
+        where: {
+          gender: {
+            not: user.gender,
+          },
+        },
+      }),
     ]);
 
-    const totalPages = Math.ceil(count / limit);
-
     return {
-      page,
-      limit,
-      count: recommendations.length,
-      totalPages,
       recommendations,
+      meta: this.getPagination(recommendations.length, total, page, limit),
     };
   }
 }

@@ -34,7 +34,7 @@ export class UploadService {
 
     // save public_url:id pair to redis
     await this.redisService
-      .save(uploadResult.secure_url, uploadResult.public_id)
+      .save(uploadResult.secure_url, uploadResult.public_id, 6000)
       .catch((err) => console.error('Unable to save public_id to redis', err));
 
     return { public_url: uploadResult.secure_url };

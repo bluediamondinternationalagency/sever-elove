@@ -28,26 +28,6 @@ export class RecommendationsController {
   @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Get recommendations',
-    // parameters: [
-    //   {
-    //     name: 'page',
-    //     in: 'query',
-    //     required: false,
-    //     schema: {
-    //       type: 'number',
-    //       default: 1,
-    //     },
-    //   },
-    //   {
-    //     name: 'limit',
-    //     in: 'query',
-    //     required: false,
-    //     schema: {
-    //       type: 'number',
-    //       default: 10,
-    //     },
-    //   },
-    // ],
   })
   @ApiOkResponse({
     description: 'An array of paginated recommendations',

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { hash } from 'src/lib/bcrypt';
+import { BaseService } from '../core/base.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   UpdatePrimaryDetailsDto,
@@ -7,8 +8,45 @@ import {
 } from './users.dto';
 
 @Injectable()
-export class UsersService {
-  constructor(private readonly prismaService: PrismaService) {}
+export class UsersService extends BaseService {
+  constructor(private readonly prismaService: PrismaService) {
+    super();
+  }
+
+  async getUsers(page: number, limit: number) {
+    const [users, total] = await this.prismaService.$transaction([
+      this.prismaService.user.findMany({
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          profile: true,
+          materialPoints: true,
+          gestureOverview: true,
+        },
+      }),
+      this.prismaService.user.count(),
+    ]);
+
+    return {
+      users,
+      meta: this.getPagination(users.length, total, page, limit),
+    };
+  }
+
+  async getUser(id: string) {
+    const user = await this.prismaService.user.findUnique({
+      where: {
+        id,
+      },
+      include: {
+        profile: true,
+        materialPoints: true,
+        gestureOverview: true,
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
 
   async updatePrimaryDetails(id: string, dto: UpdatePrimaryDetailsDto) {
     const userCount = await this.prismaService.user.count({
@@ -85,5 +123,20 @@ export class UsersService {
     delete user.pin;
 
     return user;
+  }
+
+  async deleteUser(id: string) {
+    const user = await this.prismaService.user.findUnique({
+      where: {
+        id,
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    return this.prismaService.user.delete({
+      where: {
+        id,
+      },
+    });
   }
 }
