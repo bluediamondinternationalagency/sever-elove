@@ -15,7 +15,7 @@ export class RedisService {
    */
   async save(
     key: string,
-    value?: string | number,
+    value: string | number,
     expiration?: number,
   ): Promise<void> {
     await this.redisClient.set(key, value, 'EX', expiration);
