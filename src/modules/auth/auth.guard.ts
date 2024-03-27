@@ -4,6 +4,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaClient } from '@prisma/client';
 import { Request } from 'express';
@@ -27,7 +28,7 @@ export class AuthGuard implements CanActivate {
 
       const user = await prisma.user.findUniqueOrThrow({
         where: { id: payload.id },
-        select: { id: true },
+        select: { id: true, materialPoints: true },
       });
 
       request['user'] = user;
@@ -44,6 +45,7 @@ export class AuthGuard implements CanActivate {
     return type === 'Bearer' ? token : undefined;
   }
 }
+
 @Injectable()
 export class RoleGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -51,6 +53,43 @@ export class RoleGuard implements CanActivate {
     if (request.user?.role !== '')
       throw new UnauthorizedException(
         'You do not have access to perform this action',
+      );
+
+    return true;
+  }
+}
+
+@Injectable()
+export class AccessRestrictionGuard implements CanActivate {
+  // TODO: Make details like days in touring mode and minimum MaterialPoints configurable
+
+  constructor(private reflector: Reflector) {}
+
+  private async inTouringMode(userId: string): Promise<boolean> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+    if (new Date().getFullYear() - user.createdAt.getFullYear() > 30)
+      return false;
+
+    return true;
+  }
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const notAccessRestricted = this.reflector.get<undefined | boolean>(
+      'notAccessRestricted',
+      context.getHandler(),
+    );
+
+    if (notAccessRestricted) return true;
+
+    const { user }: Request = context.switchToHttp().getRequest();
+    if (!user) return true;
+
+    // If user is not in touring mode and user material point is less than 100, prevent access.
+    if (!(await this.inTouringMode(user.id)) && user.materialPoints.total < 100)
+      throw new UnauthorizedException(
+        'You do not have enough material points to access this resource',
       );
 
     return true;

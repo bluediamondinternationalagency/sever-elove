@@ -27,6 +27,7 @@ import {
   InternalServerErrorResponseEntity,
 } from 'src/modules/core/core.entity';
 import { UserEntity } from '../users/users.entity';
+import { NotAccessRestricted } from './auth.decorator';
 import {
   LoginWithPasswordDto,
   LoginWithPinDto,
@@ -43,6 +44,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Get('phones/:phoneNumber/exists')
+  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Check if a phone number exists in database',
     parameters: [
@@ -77,6 +79,7 @@ export class AuthController {
   }
 
   @Post('phones/:phoneNumber/request-otp')
+  @NotAccessRestricted()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Request otp',
@@ -115,6 +118,7 @@ export class AuthController {
   }
 
   @Post('phones/verify-otp')
+  @NotAccessRestricted()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Verify otp',
@@ -141,6 +145,7 @@ export class AuthController {
   }
 
   @Post('signup/pin')
+  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Sign up with pin',
   })
@@ -165,6 +170,7 @@ export class AuthController {
   }
 
   @Post('signup/password')
+  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Sign up with password',
   })
@@ -191,6 +197,7 @@ export class AuthController {
   }
 
   @Post('login/pin')
+  @NotAccessRestricted()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Login with pin',
@@ -219,6 +226,7 @@ export class AuthController {
   }
 
   @Post('login/password')
+  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Login with password',
   })
@@ -248,6 +256,7 @@ export class AuthController {
   }
 
   @Get('profile')
+  @NotAccessRestricted()
   @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Get user profile',

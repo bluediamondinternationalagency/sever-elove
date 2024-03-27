@@ -1,4 +1,4 @@
-// import { SetMetadata } from '@nestjs/common';
-// import { Role as RoleType } from 'src/utils/common/types';
+import { SetMetadata } from '@nestjs/common';
 
-// export const Role = (role: RoleType) => SetMetadata('role', role);
+export const NotAccessRestricted = () =>
+  SetMetadata('notAccessRestricted', true);

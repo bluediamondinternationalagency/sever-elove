@@ -18,6 +18,7 @@ import {
 } from './users.dto';
 import { UserEntity } from './users.entity';
 import { UsersService } from './users.service';
+import { NotAccessRestricted } from '../auth/auth.decorator';
 
 @ApiTags('users')
 @Controller('users')
@@ -25,6 +26,8 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Patch('')
+  @NotAccessRestricted()
+  @UseGuards(AuthGuard)
   @ApiOperation({
     summary: "Update user's basic information",
   })
@@ -40,7 +43,6 @@ export class UsersController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  @UseGuards(AuthGuard)
   updatePrimaryDetails(
     @Body() dto: UpdatePrimaryDetailsDto,
     @Req() request: Request,
@@ -49,6 +51,8 @@ export class UsersController {
   }
 
   @Patch('/secondary')
+  @NotAccessRestricted()
+  @UseGuards(AuthGuard)
   @ApiOperation({
     summary: "Update user's secondary details",
   })
@@ -64,7 +68,6 @@ export class UsersController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  @UseGuards(AuthGuard)
   updateSecondaryDetails(
     @Body() dto: UpdateSecondaryDetailsDto,
     @Req() request: Request,

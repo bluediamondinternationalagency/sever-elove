@@ -7,6 +7,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { NotAccessRestricted } from '../auth/auth.decorator';
 import { AuthGuard } from '../auth/auth.guard';
 import {
   BadRequestErrorResponseEntity,
@@ -23,6 +24,7 @@ export class RecommendationsController {
   ) {}
 
   @Get()
+  @NotAccessRestricted()
   @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Get recommendations',
