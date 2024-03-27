@@ -7,12 +7,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOperation } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuthGuard } from '../auth/auth.guard';
 import { NotificationsService } from './notifications.service';
 
 @Controller('notifications')
+@ApiTags('notifications')
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
