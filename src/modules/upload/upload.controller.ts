@@ -4,9 +4,9 @@ import {
   FileTypeValidator,
   HttpCode,
   HttpStatus,
-  Param,
   ParseFilePipe,
   Post,
+  Query,
   UploadedFile,
   UploadedFiles,
   UseInterceptors,
@@ -150,13 +150,13 @@ export class UploadController {
     return this.uploadService.uploadAudio(audio);
   }
 
-  @Delete('/:url')
+  @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete a resource by its url' })
   @ApiNoContentResponse({
     description: 'Resource deleted successfully',
   })
-  deleteImage(@Param('url') url: string) {
+  deleteImage(@Query('url') url: string) {
     return this.uploadService.delete(url);
   }
 }

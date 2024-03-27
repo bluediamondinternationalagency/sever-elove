@@ -18,7 +18,8 @@ export class RedisService {
     value: string | number,
     expiration?: number,
   ): Promise<void> {
-    await this.redisClient.set(key, value, 'EX', expiration);
+    if (expiration) await this.redisClient.set(key, value, 'EX', expiration);
+    else await this.redisClient.set(key, value);
   }
 
   /**

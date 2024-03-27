@@ -34,7 +34,7 @@ export class UploadService {
 
     // save public_url:id pair to redis
     await this.redisService
-      .save(uploadResult.secure_url, uploadResult.public_id, 6000)
+      .save(uploadResult.secure_url, uploadResult.public_id)
       .catch((err) => console.error('Unable to save public_id to redis', err));
 
     return { public_url: uploadResult.secure_url };
@@ -103,6 +103,9 @@ export class UploadService {
     if (response && response.result === 'not found') {
       throw new NotFoundException('Resource not found');
     }
+
+    // delete public_url:id pair from redis
+    await this.redisService.delete(public_id);
 
     return response;
   }
