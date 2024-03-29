@@ -95,7 +95,7 @@ export class AuthService {
     });
 
     await this.prismaService.$transaction([
-      this.prismaService.profile.create({
+      this.prismaService.userBasicDetail.create({
         data: {
           userId: user.id,
         },
@@ -141,7 +141,8 @@ export class AuthService {
         phoneNumber,
       },
       include: {
-        profile: true,
+        basicDetails: true,
+        advancedDetails: true,
         materialPoints: true,
         gestureOverview: true,
       },
@@ -167,7 +168,8 @@ export class AuthService {
         id: userId,
       },
       include: {
-        profile: true,
+        basicDetails: true,
+        advancedDetails: true,
         materialPoints: true,
         gestureOverview: true,
       },

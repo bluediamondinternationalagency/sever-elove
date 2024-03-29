@@ -29,42 +29,62 @@ model User {
 
   gestureOverview       UserGesture?
   materialPoints        UserMaterialPoint?
-  profile               Profile?
+  basicDetails          UserBasicDetail?
+  advancedDetails       UserAdvancedDetail?
   notifications         Notification[]
-  matches               Match[]            @relation()
-  initiatedMatches      Match[]            @relation(name: "initiator")
-  receivedMatchRequests MatchRequest[]     @relation(name: "recipient")
-  sentMatchRequests     MatchRequest[]     @relation(name: "sender")
+  matches               Match[]             @relation()
+  initiatedMatches      Match[]             @relation(name: "initiator")
+  receivedMatchRequests MatchRequest[]      @relation(name: "recipient")
+  sentMatchRequests     MatchRequest[]      @relation(name: "sender")
 
   @@map("users")
 }
 
-model Profile {
+model UserBasicDetail {
   id     String @id @default(cuid()) @db.VarChar()
   userId String @unique @map("user_id") @db.VarChar()
 
-  profession              String?         @db.VarChar()
+  profession              String?   @db.VarChar()
   dob                     DateTime?
-  state                   String?         @db.VarChar()
-  country                 String?         @default("Nigeria") @db.VarChar()
+  state                   String?   @db.VarChar()
+  country                 String?   @default("Nigeria") @db.VarChar()
   longitude               Float?
   latitude                Float?
-  preferredAgeRange       String?         @map("preferred_age_range") @db.VarChar()
-  preferredLocationRadius Int?            @map("preferred_location_radius")
-  visibleAgeRange         String?         @map("visible_age_range") @db.VarChar()
-  visibleLocationRadius   Int?            @map("visible_location_radius")
-  uploads                 String[]        @default([]) @db.VarChar()
-  profileAudio            String?         @map("profile_audio") @db.VarChar()
-  prospect                Prospect?
-  religion                Religion?
-  takeOnReligion          TakeOnReligion? @map("take_on_religion")
+  preferredAgeRange       String?   @map("preferred_age_range") @db.VarChar()
+  preferredLocationRadius Int?      @map("preferred_location_radius")
+  visibleAgeRange         String?   @map("visible_age_range") @db.VarChar()
+  visibleLocationRadius   Int?      @map("visible_location_radius")
+  uploads                 String[]  @default([]) @db.VarChar()
+  profileAudio            String?   @map("profile_audio") @db.VarChar()
+  prospect                String?
+  religion                String?
+  takeOnReligion          String?   @map("take_on_religion")
+  completion              Int       @default(0)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
 
   user User @relation(fields: [userId], references: [id])
 
-  @@map("profiles")
+  @@map("user_basic_details")
+}
+
+model UserAdvancedDetail {
+  id                    String  @id @default(cuid()) @db.VarChar()
+  userId                String  @unique @map("user_id") @db.VarChar()
+  highestEducationLevel String? @map("highest_education_level")
+  school                String?
+  drinks                String?
+  smokes                String?
+  likesPets             String? @map("likes_pets")
+  completion            Int     @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt() @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("user_advanced_details")
 }
 
 model UserMaterialPoint {
@@ -163,26 +183,4 @@ enum NotificationType {
   RECEIVED_GESTURE       @map("received_gesture")
   MATCH_REQUEST_ACCEPTED @map("match_request_accepted")
   MATCH                  @map("match")
-}
-
-enum Prospect {
-  MARRIAGE               @map("marriage")
-  COMMITTED_RELATIONSHIP @map("committed_relationship")
-  DATE                   @map("date")
-  UNSURE                 @map("unsure")
-}
-
-enum TakeOnReligion {
-  VERY_IMPORTANT @map("very_important")
-  DONT_MIND      @map("dont_mind")
-  UNSURE         @map("unsure")
-}
-
-enum Religion {
-  CHRISTIANITY      @map("christianity")
-  ISLAM             @map("islam")
-  ATHEIST           @map("atheist")
-  AGNOSTIC          @map("agnostic")
-  OTHERS            @map("others")
-  PREFER_NOT_TO_SAY @map("prefer_not_to_say")
 }

@@ -26,8 +26,9 @@ import {
   InternalServerErrorResponseEntity,
 } from '../core/core.entity';
 import {
+  UpdateAdvancedDetailsDto,
+  UpdateBasicDetailsDto,
   UpdatePrimaryDetailsDto,
-  UpdateSecondaryDetailsDto,
 } from './users.dto';
 import { UserEntity } from './users.entity';
 import { UsersService } from './users.service';
@@ -100,14 +101,14 @@ export class UsersController {
     @Body() dto: UpdatePrimaryDetailsDto,
     @Req() request: Request,
   ) {
-    return this.usersService.updatePrimaryDetails(request.user.id, dto);
+    return this.usersService.updatePersonalInfo(request.user.id, dto);
   }
 
-  @Patch('/secondary')
+  @Patch('/basic')
   @NotAccessRestricted()
   @UseGuards(AuthGuard)
   @ApiOperation({
-    summary: "Update user's secondary details",
+    summary: "Update user's basic details",
   })
   @ApiOkResponse({
     type: UserEntity,
@@ -121,11 +122,36 @@ export class UsersController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  updateSecondaryDetails(
-    @Body() dto: UpdateSecondaryDetailsDto,
+  updateBasicDetails(
+    @Body() dto: UpdateBasicDetailsDto,
     @Req() request: Request,
   ) {
-    return this.usersService.updateSecondaryDetails(request.user.id, dto);
+    return this.usersService.updateBasicDetails(request.user.id, dto);
+  }
+
+  @Patch('/advanced')
+  @NotAccessRestricted()
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: "Update user's advanced details",
+  })
+  @ApiOkResponse({
+    type: UserEntity,
+    description: 'User updated successfully',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid parameter provided',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  updateAdvancedDetails(
+    @Body() dto: UpdateAdvancedDetailsDto,
+    @Req() request: Request,
+  ) {
+    return this.usersService.updateAdvancedDetails(request.user.id, dto);
   }
 
   @Delete('me')

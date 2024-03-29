@@ -1,5 +1,4 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Prospect, Religion, TakeOnReligion } from '@prisma/client';
 import {
   IsArray,
   IsDate,
@@ -16,6 +15,15 @@ import {
   Matches,
   Min,
 } from 'class-validator';
+import {
+  Drinks,
+  EducationLevel,
+  Prospect,
+  Religion,
+  Smokes,
+  TakeOnPets,
+  TakeOnReligion,
+} from './types';
 
 export class UpdatePrimaryDetailsDto {
   @ApiPropertyOptional({
@@ -39,7 +47,7 @@ export class UpdatePrimaryDetailsDto {
   pin?: string;
 }
 
-export class UpdateSecondaryDetailsDto {
+export class UpdateBasicDetailsDto {
   @ApiPropertyOptional({
     type: Date,
     description: "User's date of birth",
@@ -176,4 +184,54 @@ export class UpdateSecondaryDetailsDto {
   @IsArray()
   @IsUrl(undefined, { each: true })
   uploads?: string[];
+}
+
+export class UpdateAdvancedDetailsDto {
+  @ApiPropertyOptional({
+    enum: EducationLevel,
+    description: `User's highest education level`,
+    example: Object.values(EducationLevel)[0],
+  })
+  @IsOptional()
+  @IsEnum(EducationLevel)
+  highestEducationLevel?: EducationLevel;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: 'The school the user attended',
+    example: 'University of XYZ',
+  })
+  @IsOptional()
+  @IsString()
+  school?: string;
+
+  @ApiPropertyOptional({
+    enum: Drinks,
+    description: `Whether the user drinks or not`,
+    example: Object.values(Drinks)[0],
+  })
+  @IsOptional()
+  @IsString()
+  @IsEnum(Drinks)
+  drinks?: Drinks;
+
+  @ApiPropertyOptional({
+    enum: Smokes,
+    description: `Whether the user smokes or not`,
+    example: Object.values(Smokes)[0],
+  })
+  @IsOptional()
+  @IsString()
+  @IsEnum(Smokes)
+  smokes?: Smokes;
+
+  @ApiPropertyOptional({
+    enum: TakeOnPets,
+    description: `Whether the user likes pets or not`,
+    example: Object.values(TakeOnPets)[0],
+  })
+  @IsOptional()
+  @IsString()
+  @IsEnum(TakeOnPets)
+  likesPets?: TakeOnPets;
 }

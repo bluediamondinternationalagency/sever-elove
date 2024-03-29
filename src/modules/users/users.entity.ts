@@ -1,21 +1,23 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Gender, Plan } from '@prisma/client';
 import {
-  Gender,
-  Plan,
+  Drinks,
+  EducationLevel,
   Prospect,
   Religion,
+  Smokes,
+  TakeOnPets,
   TakeOnReligion,
-} from '@prisma/client';
+} from './types';
 
-class ProfileEntity {
+class BasicDetailsEntity {
   @ApiProperty({
-    description: 'The ID of this profile',
     example: 'ck2d44c5e0v730752c2r3bq0i',
   })
   id: string;
 
   @ApiProperty({
-    description: 'The ID of the user this profile belongs to',
+    description: 'The ID of the user these details belongs to',
     example: 'ck2d44c5e0v730752c2r3bq0i',
   })
   userId: string;
@@ -102,11 +104,90 @@ class ProfileEntity {
   religion?: Religion;
 
   @ApiPropertyOptional({
-    description: 'The take on religion of the user',
+    description: "The user's take on religion",
     example: Object.values(TakeOnReligion)[0],
     enum: TakeOnReligion,
   })
   takeOnReligion?: TakeOnReligion;
+
+  @ApiPropertyOptional({
+    description: "The user's basic profile completion level (in percentage)",
+    example: 50,
+  })
+  completion: number;
+
+  @ApiProperty({
+    example: new Date(),
+  })
+  createdAt: Date;
+
+  @ApiProperty({
+    example: new Date(),
+  })
+  updatedAt: Date;
+}
+
+class AdvancedDetailsEntity {
+  @ApiProperty({
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
+  id: string;
+
+  @ApiProperty({
+    description: 'The ID of the user these details belongs to',
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
+  userId: string;
+
+  @ApiPropertyOptional({
+    description: "The user's highest education level",
+    example: Object.values(EducationLevel)[0],
+    enum: EducationLevel,
+  })
+  highestEducationLevel: EducationLevel;
+
+  @ApiProperty({
+    description: 'The school the user attended',
+    example: 'University of Technology',
+  })
+  school: string;
+
+  @ApiPropertyOptional({
+    description: 'Whether or not the user drinks',
+    example: Object.values(Drinks)[0],
+    enum: Drinks,
+  })
+  drinks: Drinks;
+
+  @ApiPropertyOptional({
+    description: 'Whether or not the user smokes',
+    example: Object.values(Smokes)[0],
+    enum: Smokes,
+  })
+  smokes: Smokes;
+
+  @ApiPropertyOptional({
+    description: "The user's take on pets",
+    example: Object.values(TakeOnPets)[0],
+    enum: TakeOnPets,
+  })
+  likesPets: TakeOnPets;
+
+  @ApiPropertyOptional({
+    description: "The user's advanced profile completion level (in percentage)",
+    example: 50,
+  })
+  completion: number;
+
+  @ApiProperty({
+    example: new Date(),
+  })
+  createdAt: Date;
+
+  @ApiProperty({
+    example: new Date(),
+  })
+  updatedAt: Date;
 }
 
 class UserGestureEntity {
@@ -255,7 +336,12 @@ export class UserEntity {
   materialPoints?: MaterialPointsEntity;
 
   @ApiPropertyOptional({
-    description: 'Secondary details about the user',
+    description: 'Basic details about the user',
   })
-  profile?: ProfileEntity;
+  basicDetails?: BasicDetailsEntity;
+
+  @ApiPropertyOptional({
+    description: 'Advanced details about the user',
+  })
+  advancedDetails?: AdvancedDetailsEntity;
 }

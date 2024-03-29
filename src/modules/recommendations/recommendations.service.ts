@@ -27,8 +27,9 @@ export class RecommendationsService extends BaseService {
           createdAt: 'desc',
         },
         include: {
+          basicDetails: true,
+          advancedDetails: true,
           materialPoints: true,
-          profile: true,
         },
       }),
       this.prismaService.user.count({

@@ -14,6 +14,7 @@ export class SendGestureDto {
   @ApiProperty({
     description: 'Gesture type',
     example: Object.values(GestureType)[0],
+    enum: GestureType,
   })
   @IsNotEmpty()
   @IsString()

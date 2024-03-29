@@ -1,10 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { UserAdvancedDetail, UserBasicDetail } from '@prisma/client';
 import { hash } from 'src/lib/bcrypt';
 import { BaseService } from '../core/base.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  UpdatePrimaryDetailsDto,
-  UpdateSecondaryDetailsDto,
+  UpdateAdvancedDetailsDto,
+  UpdateBasicDetailsDto,
+  UpdatePrimaryDetailsDto as UpdatePersonalInfoDto,
 } from './users.dto';
 
 @Injectable()
@@ -19,7 +21,8 @@ export class UsersService extends BaseService {
         skip: (page - 1) * limit,
         take: limit,
         include: {
-          profile: true,
+          basicDetails: true,
+          advancedDetails: true,
           materialPoints: true,
           gestureOverview: true,
         },
@@ -39,16 +42,18 @@ export class UsersService extends BaseService {
         id,
       },
       include: {
-        profile: true,
+        basicDetails: true,
+        advancedDetails: true,
         materialPoints: true,
         gestureOverview: true,
       },
     });
+
     if (!user) throw new NotFoundException('User not found');
     return user;
   }
 
-  async updatePrimaryDetails(id: string, dto: UpdatePrimaryDetailsDto) {
+  async updatePersonalInfo(id: string, dto: UpdatePersonalInfoDto) {
     const userCount = await this.prismaService.user.count({
       where: {
         id,
@@ -76,7 +81,8 @@ export class UsersService extends BaseService {
       },
       data: dto,
       include: {
-        profile: true,
+        basicDetails: true,
+        advancedDetails: true,
         materialPoints: true,
         gestureOverview: true,
       },
@@ -89,15 +95,14 @@ export class UsersService extends BaseService {
     return user;
   }
 
-  async updateSecondaryDetails(id: string, dto: UpdateSecondaryDetailsDto) {
-    // TODO: Update user profile visibility
-
-    const user = await this.prismaService.user.findUnique({
+  async updateBasicDetails(id: string, dto: UpdateBasicDetailsDto) {
+    let user = await this.prismaService.user.findUnique({
       where: {
         id,
       },
       include: {
-        profile: true,
+        basicDetails: true,
+        advancedDetails: true,
         materialPoints: true,
         gestureOverview: true,
       },
@@ -110,24 +115,110 @@ export class UsersService extends BaseService {
       if (age < 18) throw new NotFoundException('User must be 18 or older');
     }
 
-    let profile = user.profile;
+    // Calculate how complete the user's advanced details will be with the new changes
+    const completion = await this.calculateDetailsCompletion(
+      user.basicDetails ? { ...user.basicDetails, ...dto } : dto,
+    );
 
-    if (!profile)
-      profile = await this.prismaService.profile.create({
+    let basicDetails = user.basicDetails;
+
+    if (!basicDetails)
+      basicDetails = await this.prismaService.userBasicDetail.create({
         data: {
           ...dto,
+          completion,
           userId: id,
         },
       });
     else
-      profile = await this.prismaService.profile.update({
+      basicDetails = await this.prismaService.userBasicDetail.update({
         where: {
           userId: id,
         },
-        data: dto,
+        data: { ...dto, completion },
       });
 
-    user.profile = profile;
+    // update profile visibility
+    user = await this.prismaService.user.update({
+      where: {
+        id,
+      },
+      data: {
+        profileVisibility: await this.calculateProfileVisibility(
+          basicDetails.completion,
+          user.advancedDetails.completion,
+        ),
+      },
+      include: {
+        basicDetails: true,
+        advancedDetails: true,
+        materialPoints: true,
+        gestureOverview: true,
+      },
+    });
+
+    // omit sensitive information
+    delete user.password;
+    delete user.pin;
+
+    return user;
+  }
+
+  async updateAdvancedDetails(id: string, dto: UpdateAdvancedDetailsDto) {
+    let user = await this.prismaService.user.findUnique({
+      where: {
+        id,
+      },
+      include: {
+        basicDetails: true,
+        advancedDetails: true,
+        materialPoints: true,
+        gestureOverview: true,
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    // Calculate how complete the user's advanced details will be with the new changes
+    const completion = await this.calculateDetailsCompletion(
+      user.advancedDetails ? { ...user.advancedDetails, ...dto } : dto,
+    );
+
+    let advancedDetails = user.advancedDetails;
+
+    if (!advancedDetails)
+      advancedDetails = await this.prismaService.userAdvancedDetail.create({
+        data: {
+          ...dto,
+          completion,
+          userId: id,
+        },
+      });
+    else
+      advancedDetails = await this.prismaService.userAdvancedDetail.update({
+        where: {
+          userId: id,
+        },
+        data: { ...dto, completion },
+      });
+
+    // update profile visibility
+    user = await this.prismaService.user.update({
+      where: {
+        id,
+      },
+      data: {
+        profileVisibility: await this.calculateProfileVisibility(
+          user.basicDetails.completion,
+          advancedDetails.completion,
+        ),
+      },
+      include: {
+        basicDetails: true,
+        advancedDetails: true,
+        materialPoints: true,
+        gestureOverview: true,
+      },
+    });
 
     // omit sensitive information
     delete user.password;
@@ -150,5 +241,41 @@ export class UsersService extends BaseService {
         id,
       },
     });
+  }
+
+  private async calculateDetailsCompletion(
+    details: Partial<UserBasicDetail | UserAdvancedDetail>,
+  ): Promise<number> {
+    // Remove fields that are not needed for completion calculation
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { id, userId, createdAt, updatedAt, completion, ...userInfo } =
+      details;
+
+    // Calculate percentage of completion
+    const totalFields = Object.keys(userInfo).length;
+    const completedFields = Object.keys(userInfo).filter(
+      (key) => userInfo[key] || userInfo[key] === 0,
+    );
+
+    return (completedFields.length / totalFields) * 100;
+  }
+
+  private async calculateProfileVisibility(
+    basicDetailsCompletion: number,
+    advancedDetailsCompletion: number,
+  ): Promise<number> {
+    /**
+     * The profile visibility percentage is calculated as follows:
+     *
+     * 10% (This is the default visibility without any basic/advanced details) + (45% of basic completion) + (45% of advanced completion)
+     *
+     * where the basic and advanced completion is the percentage of
+     * completion of the user's basic and advanced details respectively.
+     */
+    return (
+      10 +
+      ((45 / 100) * basicDetailsCompletion +
+        (45 / 100) * advancedDetailsCompletion)
+    );
   }
 }
