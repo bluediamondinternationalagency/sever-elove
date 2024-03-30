@@ -22,6 +22,7 @@ import { NotificationsService } from './notifications.service';
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
+  // TODO: Complete documentation and check if every other route has been properly documented
   @Get()
   @NotAccessRestricted()
   @UseGuards(AuthGuard)
