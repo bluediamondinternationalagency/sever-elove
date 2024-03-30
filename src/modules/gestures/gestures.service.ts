@@ -144,7 +144,6 @@ export class GesturesService {
       }
     }
 
-    // TODO: Use events to delegate this elsewhere for efficiency
     await this.sendGestureNotifications(userId, dto.recipientId, dto.type);
 
     return {

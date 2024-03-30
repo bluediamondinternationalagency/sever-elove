@@ -1,13 +1,17 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   NotFoundException,
   Param,
   Patch,
+  Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { isURL } from 'class-validator';
 import { Request } from 'express';
 import { NotAccessRestricted } from '../auth/auth.decorator';
 import { AuthGuard } from '../auth/auth.guard';
@@ -39,7 +43,31 @@ export class NotificationsController {
     return notification;
   }
 
-  @Patch(':id')
+  @Post('subscribe')
+  @UseGuards(AuthGuard)
+  @NotAccessRestricted()
+  async subscribeToNotifications(
+    @Req() req: Request,
+    @Query('endpoint') endpoint: string,
+  ) {
+    if (!endpoint)
+      throw new BadRequestException('Endpoint to call is required');
+    if (!isURL(endpoint)) throw new BadRequestException('Invalid endpoint');
+
+    return this.notificationsService.subscribeToNotifications(
+      req.user.id,
+      endpoint,
+    );
+  }
+
+  @Patch('unsubscribe')
+  @UseGuards(AuthGuard)
+  @NotAccessRestricted()
+  async unsubscribeFromNotifications(@Req() req: Request) {
+    return this.notificationsService.unsubscribeFromNotifications(req.user.id);
+  }
+
+  @Patch('/id/:id')
   @NotAccessRestricted()
   @UseGuards(AuthGuard)
   @ApiOperation({ summary: 'View notification' })

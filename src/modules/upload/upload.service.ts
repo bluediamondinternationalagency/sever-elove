@@ -10,6 +10,8 @@ import { RedisService } from '../redis/redis.service';
 
 @Injectable()
 export class UploadService {
+  private readonly redisKeyPrefix = 'UPLOAD';
+
   constructor(private readonly redisService: RedisService) {}
 
   async uploadImage(
@@ -34,7 +36,7 @@ export class UploadService {
 
     // save public_url:id pair to redis
     await this.redisService
-      .save(uploadResult.secure_url, uploadResult.public_id)
+      .save(`${this.redisKeyPrefix}:${imagePath}`, uploadResult.public_id)
       .catch((err) => console.error('Unable to save public_id to redis', err));
 
     return { public_url: uploadResult.secure_url };
@@ -80,7 +82,7 @@ export class UploadService {
 
     // save public_url:id pair to redis
     await this.redisService.save(
-      uploadResult.secure_url,
+      `${this.redisKeyPrefix}:${imagePath}`,
       uploadResult.public_id,
     );
 
@@ -91,7 +93,9 @@ export class UploadService {
 
   async delete(public_url: string): Promise<any> {
     // fetch image_id from redis
-    const public_id = await this.redisService.get(public_url);
+    const public_id = await this.redisService.get(
+      `${this.redisKeyPrefix}:${public_url}`,
+    );
     if (!public_id) return;
 
     if (typeof public_id !== 'string')

@@ -163,6 +163,7 @@ export class AuthService {
       });
 
       // TODO: Send email welcoming the user back
+      // this.emailService.sendEmail({});
     }
 
     // omit sensitive information
