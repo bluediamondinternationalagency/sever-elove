@@ -1,7 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { UserAdvancedDetail, UserBasicDetail } from '@prisma/client';
 import { hash } from 'src/lib/bcrypt';
 import { BaseService } from '../core/base.service';
+import { EmailService } from '../email/email.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   UpdateAdvancedDetailsDto,
@@ -11,13 +13,20 @@ import {
 
 @Injectable()
 export class UsersService extends BaseService {
-  constructor(private readonly prismaService: PrismaService) {
+  constructor(
+    private readonly prismaService: PrismaService,
+    private readonly emailService: EmailService,
+    private readonly configService: ConfigService,
+  ) {
     super();
   }
 
   async getUsers(page: number, limit: number) {
     const [users, total] = await this.prismaService.$transaction([
       this.prismaService.user.findMany({
+        where: {
+          deleted: false,
+        },
         skip: (page - 1) * limit,
         take: limit,
         include: {
@@ -27,7 +36,11 @@ export class UsersService extends BaseService {
           gestureOverview: true,
         },
       }),
-      this.prismaService.user.count(),
+      this.prismaService.user.count({
+        where: {
+          deleted: false,
+        },
+      }),
     ]);
 
     return {
@@ -37,9 +50,10 @@ export class UsersService extends BaseService {
   }
 
   async getUser(id: string) {
-    const user = await this.prismaService.user.findUnique({
+    return this.prismaService.user.findUnique({
       where: {
         id,
+        deleted: false,
       },
       include: {
         basicDetails: true,
@@ -48,29 +62,57 @@ export class UsersService extends BaseService {
         gestureOverview: true,
       },
     });
+  }
 
-    if (!user) throw new NotFoundException('User not found');
-    return user;
+  async searchUsers(query: string, page: number, limit: number) {
+    const [users, total] = await this.prismaService.$transaction([
+      this.prismaService.user.findMany({
+        where: {
+          deleted: false,
+          name: {
+            contains: query,
+            mode: 'insensitive',
+          },
+        },
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          basicDetails: true,
+          advancedDetails: true,
+          materialPoints: true,
+        },
+      }),
+      this.prismaService.user.count({
+        where: {
+          deleted: false,
+          name: {
+            contains: query,
+            mode: 'insensitive',
+          },
+        },
+      }),
+    ]);
+
+    return {
+      users,
+      meta: this.getPagination(users.length, total, page, limit),
+    };
   }
 
   async updatePersonalInfo(id: string, dto: UpdatePersonalInfoDto) {
-    const userCount = await this.prismaService.user.count({
-      where: {
-        id,
-      },
-    });
-    if (userCount === 0) throw new NotFoundException('User not found');
+    let user = await this.getUser(id);
+    if (user) throw new NotFoundException('User not found');
 
     // Update user details making sure to hash pin or password if it is provided
     if (dto.pin) dto.pin = await hash(dto.pin);
 
     // Ensure no other user has the same email
-    let user = await this.prismaService.user.findUnique({
+    const anotherUserWithSameEmail = await this.prismaService.user.findUnique({
       where: {
         email: dto.email,
       },
     });
-    if (user && user.id !== id)
+    if (anotherUserWithSameEmail && anotherUserWithSameEmail.id !== id)
       throw new NotFoundException(
         'Another account already exists under this email',
       );
@@ -96,17 +138,7 @@ export class UsersService extends BaseService {
   }
 
   async updateBasicDetails(id: string, dto: UpdateBasicDetailsDto) {
-    let user = await this.prismaService.user.findUnique({
-      where: {
-        id,
-      },
-      include: {
-        basicDetails: true,
-        advancedDetails: true,
-        materialPoints: true,
-        gestureOverview: true,
-      },
-    });
+    let user = await this.getUser(id);
     if (!user) throw new NotFoundException('User not found');
 
     // if dob was provided in dto, ensure user is up to 18
@@ -165,17 +197,7 @@ export class UsersService extends BaseService {
   }
 
   async updateAdvancedDetails(id: string, dto: UpdateAdvancedDetailsDto) {
-    let user = await this.prismaService.user.findUnique({
-      where: {
-        id,
-      },
-      include: {
-        basicDetails: true,
-        advancedDetails: true,
-        materialPoints: true,
-        gestureOverview: true,
-      },
-    });
+    let user = await this.getUser(id);
     if (!user) throw new NotFoundException('User not found');
 
     // Calculate how complete the user's advanced details will be with the new changes
@@ -228,17 +250,30 @@ export class UsersService extends BaseService {
   }
 
   async deleteUser(id: string) {
-    // TODO: Send email to user to inform them of their account deletion
-    const user = await this.prismaService.user.findUnique({
+    const user = await this.getUser(id);
+    if (!user) throw new NotFoundException('User not found');
+
+    this.emailService
+      .sendEmail({
+        subject: "We're Sorry to See You Go!",
+        templateId: this.configService.getOrThrow(
+          'ACCOUNT_DELETION_TEMPLATE_ID',
+        ),
+        variables: {
+          name: user.name,
+        },
+        recipient: user.email,
+      })
+      .catch((err) =>
+        console.error('Error sending account deletion email', err),
+      );
+
+    return this.prismaService.user.update({
       where: {
         id,
       },
-    });
-    if (!user) throw new NotFoundException('User not found');
-
-    return this.prismaService.user.delete({
-      where: {
-        id,
+      data: {
+        deleted: true,
       },
     });
   }
@@ -247,14 +282,16 @@ export class UsersService extends BaseService {
     details: Partial<UserBasicDetail | UserAdvancedDetail>,
   ): Promise<number> {
     // Remove fields that are not needed for completion calculation
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { id, userId, createdAt, updatedAt, completion, ...userInfo } =
-      details;
+    delete details.id;
+    delete details.userId;
+    delete details.createdAt;
+    delete details.updatedAt;
+    delete details.completion;
 
     // Calculate percentage of completion
-    const totalFields = Object.keys(userInfo).length;
-    const completedFields = Object.keys(userInfo).filter(
-      (key) => userInfo[key] || userInfo[key] === 0,
+    const totalFields = Object.keys(details).length;
+    const completedFields = Object.keys(details).filter(
+      (key) => details[key] || details[key] === 0,
     );
 
     return (completedFields.length / totalFields) * 100;

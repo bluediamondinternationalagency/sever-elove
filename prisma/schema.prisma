@@ -21,6 +21,7 @@ model User {
   profileVisibility Int     @default(10) @map("profile_visibility")
   plan              Plan    @default(FREE)
   password          String? @db.VarChar()
+  deleted           Boolean @default(false)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
@@ -32,6 +33,7 @@ model User {
   basicDetails          UserBasicDetail?
   advancedDetails       UserAdvancedDetail?
   notifications         Notification[]
+  crushes               Crush[]
   matches               Match[]             @relation()
   initiatedMatches      Match[]             @relation(name: "initiator")
   receivedMatchRequests MatchRequest[]      @relation(name: "recipient")
@@ -122,6 +124,20 @@ model MaterialPoint {
   description String? @db.VarChar()
 
   @@map("material_points")
+}
+
+model Crush {
+  id      String @unique @default(cuid()) @db.VarChar()
+  userId  String
+  crushId String
+
+  crush User @relation(fields: [crushId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt() @map("updated_at")
+
+  @@id([userId, crushId])
+  @@map("crushes")
 }
 
 model Match {

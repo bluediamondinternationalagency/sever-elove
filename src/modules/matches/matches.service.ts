@@ -165,4 +165,7 @@ export class MatchesService {
 
     // TODO: Send notifications to each party
   }
+
+  // TODO: Implement dissolving a match
+  // async dissolveMatch(matchId: string) {}
 }

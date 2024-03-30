@@ -152,6 +152,19 @@ export class AuthService {
     if (!(await compare(pin, user.pin)))
       throw new BadRequestException('Invalid phone number or pin');
 
+    if (user.deleted) {
+      await this.prismaService.user.update({
+        where: {
+          id: user.id,
+        },
+        data: {
+          deleted: false,
+        },
+      });
+
+      // TODO: Send email welcoming the user back
+    }
+
     // omit sensitive information
     delete user.pin;
     delete user.password;

@@ -17,6 +17,7 @@ import { RedisService } from './modules/redis/redis.service';
 import { SmsModule } from './modules/sms/sms.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { UsersModule } from './modules/users/users.module';
+import { CrushesModule } from './modules/crushes/crushes.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { UsersModule } from './modules/users/users.module';
     ChatModule,
     NotificationsModule,
     MatchesModule,
+    CrushesModule,
   ],
   controllers: [AppController],
   providers: [

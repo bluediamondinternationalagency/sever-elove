@@ -1,7 +1,18 @@
 import { Body, Controller, Patch, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiCreatedResponse,
+  ApiInternalServerErrorResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuthGuard } from '../auth/auth.guard';
+import {
+  BadRequestErrorResponseEntity,
+  InternalServerErrorResponseEntity,
+} from '../core/core.entity';
 import { SendGestureDto } from './gestures.dto';
 import { GesturesService } from './gestures.service';
 
@@ -14,7 +25,21 @@ export class GesturesController {
   @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Send gesture',
-  }) // TODO: Complete documentation
+  })
+  @ApiCreatedResponse({
+    schema: {
+      example: {
+        message: 'Successfully sent rose',
+      },
+    },
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
   sendGesture(@Req() req: Request, @Body() dto: SendGestureDto) {
     return this.gesturesService.sendGesture(req.user.id, dto);
   }
@@ -23,6 +48,26 @@ export class GesturesController {
   @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Replenish user gestures',
+  })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        id: 'eyJyZWZlcnJlciI6Imh0dHBzOi8vY2xvdWRpbmFyeS5jb20v',
+        userId: 'eyJyZWZlcnJlciI6Imh0dHBzOi8vY2xvdWRpbmFyeS5jb20v',
+        breakdown: { wave: 10, heart: 4, rose: 1 },
+        total: 15,
+        lastReplenishDate: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    },
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
   })
   replenishUserGestures(@Req() req: Request) {
     return this.gesturesService.replenishUserGestures(req.user.id);

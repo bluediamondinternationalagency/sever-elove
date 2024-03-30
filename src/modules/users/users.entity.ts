@@ -117,6 +117,12 @@ class BasicDetailsEntity {
   completion: number;
 
   @ApiProperty({
+    description: "Whether the user's account has been deleted or not",
+    example: false,
+  })
+  deleted: false;
+
+  @ApiProperty({
     example: new Date(),
   })
   createdAt: Date;

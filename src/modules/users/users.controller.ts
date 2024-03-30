@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Param,
   Patch,
   Query,
@@ -18,6 +19,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { isNotEmpty } from 'class-validator';
 import { Request } from 'express';
 import { NotAccessRestricted } from '../auth/auth.decorator';
 import { AuthGuard } from '../auth/auth.guard';
@@ -43,8 +45,7 @@ export class UsersController {
     summary: 'Get users',
   })
   @ApiOkResponse({
-    type: UserEntity,
-    isArray: true,
+    type: [UserEntity],
     description: 'Users retrieved successfully',
   })
   @ApiBadRequestResponse({
@@ -59,7 +60,7 @@ export class UsersController {
     return this.usersService.getUsers(Number(page) || 1, Number(limit) || 10);
   }
 
-  @Get(':id')
+  @Get('id/:id')
   @ApiOperation({
     summary: 'Get user details',
   })
@@ -75,8 +76,37 @@ export class UsersController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  getUser(@Param('id') id: string) {
-    return this.usersService.getUser(id);
+  async getUser(@Param('id') id: string) {
+    const user = await this.usersService.getUser(id);
+
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
+  @Get('search')
+  @ApiOperation({
+    summary: 'Search users by name',
+  })
+  @ApiOkResponse({
+    type: [UserEntity],
+    description: 'Users matching the search query',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  searchUsers(
+    @Query('query') query: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    if (!isNotEmpty(query)) throw new NotFoundException('Query is required');
+
+    return this.usersService.searchUsers(
+      query,
+      Number(page) || 1,
+      Number(limit) || 10,
+    );
   }
 
   @Patch('')

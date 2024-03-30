@@ -7,6 +7,7 @@ import { NotificationType } from '@prisma/client';
 import { MatchesService } from '../matches/matches.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { UsersService } from '../users/users.service';
 import { SendGestureDto } from './gestures.dto';
 
 export enum GestureType {
@@ -21,18 +22,11 @@ export class GesturesService {
     private readonly prismaService: PrismaService,
     private readonly notificationsService: NotificationsService,
     private readonly matchesService: MatchesService,
+    private readonly usersService: UsersService,
   ) {}
 
   async replenishUserGestures(userId: string) {
-    const user = await this.prismaService.user.findUnique({
-      where: {
-        id: userId,
-      },
-      select: {
-        id: true,
-        gestureOverview: true,
-      },
-    });
+    const user = await this.usersService.getUser(userId);
     if (!user) throw new NotFoundException('User not found');
 
     if (user.gestureOverview.lastReplenishDate) {
@@ -92,22 +86,11 @@ export class GesturesService {
       throw new BadRequestException('Sending gesture to self is not allowed');
 
     // Check if recipient and sender exist
-    const [recipientCount, senderCount] = await Promise.all([
-      this.prismaService.user.count({
-        where: {
-          id: dto.recipientId,
-        },
-      }),
-      this.prismaService.user.count({
-        where: {
-          id: userId,
-        },
-      }),
-    ]);
+    const recipient = await this.usersService.getUser(dto.recipientId);
+    if (!recipient) throw new NotFoundException('Recipient not found');
 
-    if (recipientCount === 0)
-      throw new NotFoundException('Recipient not found');
-    if (senderCount === 0) throw new NotFoundException('Sender not found');
+    const sender = await this.usersService.getUser(userId);
+    if (!sender) throw new NotFoundException('Sender not found');
 
     // Fetch or create user gesture overview
     const userGestureOverview = await this.prismaService.userGesture.upsert({
