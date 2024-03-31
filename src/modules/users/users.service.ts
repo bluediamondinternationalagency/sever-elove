@@ -178,7 +178,7 @@ export class UsersService extends BaseService {
       data: {
         profileVisibility: await this.calculateProfileVisibility(
           basicDetails.completion,
-          user.advancedDetails.completion,
+          user.advancedDetails?.completion || 0,
         ),
       },
       include: {
@@ -230,7 +230,7 @@ export class UsersService extends BaseService {
       },
       data: {
         profileVisibility: await this.calculateProfileVisibility(
-          user.basicDetails.completion,
+          user.basicDetails?.completion || 0,
           advancedDetails.completion,
         ),
       },
@@ -281,6 +281,8 @@ export class UsersService extends BaseService {
   private async calculateDetailsCompletion(
     details: Partial<UserBasicDetail | UserAdvancedDetail>,
   ): Promise<number> {
+    if (!details) return 0;
+
     // Remove fields that are not needed for completion calculation
     delete details.id;
     delete details.userId;
@@ -311,8 +313,8 @@ export class UsersService extends BaseService {
      */
     return (
       10 +
-      ((45 / 100) * basicDetailsCompletion +
-        (45 / 100) * advancedDetailsCompletion)
+      ((45 / 100) * (basicDetailsCompletion || 0) +
+        (45 / 100) * (advancedDetailsCompletion || 0))
     );
   }
 }
