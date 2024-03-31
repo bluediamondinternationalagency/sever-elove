@@ -5,6 +5,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { SendNotificationDto } from './notifications.dto';
 
+export enum NotificationType {
+  SENT_GESTURE = 'sent_gesture',
+  RECEIVED_GESTURE = 'received_gesture',
+  SENT_MATCH_REQUEST = 'sent_match_request',
+  RECEIVED_MATCH_REQUEST = 'received_match_request',
+  MATCH = 'match',
+}
+
 @Injectable()
 export class NotificationsService {
   private readonly redisKeyPrefix = 'SUBSCRIBED';

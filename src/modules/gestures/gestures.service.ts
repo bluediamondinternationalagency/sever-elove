@@ -3,9 +3,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { NotificationType } from '@prisma/client';
 import { MatchesService } from '../matches/matches.service';
-import { NotificationsService } from '../notifications/notifications.service';
+import {
+  NotificationType,
+  NotificationsService,
+} from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { SendGestureDto } from './gestures.dto';
@@ -158,7 +160,7 @@ export class GesturesService {
       recipientId,
     );
 
-    if (!match) {
+    if (!match || match.dissolved) {
       // If receiver had previously sent a match request, initiate a match. Else, send a match request to receiver.
       let matchRequest =
         await this.matchesService.getMatchRequestBySenderAndRecipient({
@@ -199,6 +201,7 @@ export class GesturesService {
             matchId: senderId,
           },
         ],
+        dissolved: false,
       },
     });
 

@@ -1,9 +1,20 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  NotificationType,
+  NotificationsService,
+} from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class MatchesService {
-  constructor(private readonly prismaService: PrismaService) {}
+  constructor(
+    private readonly prismaService: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async getAllMatches(userId: string) {
     return this.prismaService.match.findMany({
@@ -16,6 +27,15 @@ export class MatchesService {
             matchId: userId,
           },
         ],
+        dissolved: false,
+      },
+    });
+  }
+
+  async getMatchById(id: string) {
+    return this.prismaService.match.findUnique({
+      where: {
+        id,
       },
     });
   }
@@ -99,7 +119,8 @@ export class MatchesService {
 
     // Ensure a match does not already exist for this pair
     const match = await this.getMatchByPair(senderId, recipientId);
-    if (match) throw new BadRequestException('This pair is already matched');
+    if (match && !match.dissolved)
+      throw new BadRequestException('This pair is already matched');
 
     // Ensure match request does not already exist
     if (
@@ -109,14 +130,28 @@ export class MatchesService {
         'A match request already exists from this sender to this receiver',
       );
 
+    // Send notifications to each party
+    this.notificationsService.sendNotification({
+      recipientId: senderId,
+      type: NotificationType.SENT_MATCH_REQUEST,
+      data: {
+        recipientId: recipientId,
+      },
+    });
+    this.notificationsService.sendNotification({
+      recipientId: senderId,
+      type: NotificationType.RECEIVED_MATCH_REQUEST,
+      data: {
+        recipientId: recipientId,
+      },
+    });
+
     return this.prismaService.matchRequest.create({
       data: {
         senderId,
         recipientId,
       },
     });
-
-    // TODO: Send notifications to each party
   }
 
   async initiateMatch({
@@ -132,40 +167,85 @@ export class MatchesService {
       );
 
     // Ensure a match does not already exist for this pair
-    const match = await this.getMatchByPair(initiatorId, matchId);
-    if (match) throw new BadRequestException('This pair is already matched');
+    let match = await this.getMatchByPair(initiatorId, matchId);
+    if (match) {
+      if (match.dissolved) await this.undissolveMatch(match.id);
+      else throw new BadRequestException('This pair is already matched');
+    } else {
+      // Check if a match request exists for this pair
+      const matchRequest = await this.getMatchRequestByPair(
+        initiatorId,
+        matchId,
+      );
 
-    // Check if a match request exists for this pair
-    const matchRequest = await this.getMatchRequestByPair(initiatorId, matchId);
-
-    if (matchRequest) {
-      const [, match] = await this.prismaService.$transaction([
-        // Delete match request
-        this.prismaService.matchRequest.delete({
-          where: { id: matchRequest.id },
-        }),
-        // Initiate a match
-        this.prismaService.match.create({
+      if (matchRequest) {
+        [, match] = await this.prismaService.$transaction([
+          // Delete match request
+          this.prismaService.matchRequest.delete({
+            where: { id: matchRequest.id },
+          }),
+          // Initiate a match
+          this.prismaService.match.create({
+            data: {
+              initiatorId,
+              matchId,
+            },
+          }),
+        ]);
+      } else {
+        match = await this.prismaService.match.create({
           data: {
             initiatorId,
             matchId,
           },
-        }),
-      ]);
-
-      return match;
-    } else {
-      return this.prismaService.match.create({
-        data: {
-          initiatorId,
-          matchId,
-        },
-      });
+        });
+      }
     }
 
-    // TODO: Send notifications to each party
+    // Send notifications to each party
+    this.notificationsService.sendNotification({
+      recipientId: initiatorId,
+      type: NotificationType.MATCH,
+      data: {
+        matchId,
+      },
+    });
+    this.notificationsService.sendNotification({
+      recipientId: matchId,
+      type: NotificationType.MATCH,
+      data: {
+        matchId: initiatorId,
+      },
+    });
+
+    return match;
   }
 
-  // TODO: Implement dissolving a match
-  // async dissolveMatch(matchId: string) {}
+  async dissolveMatch(matchId: string) {
+    const match = await this.getMatchById(matchId);
+    if (!match) throw new NotFoundException('Match not found');
+    if (match.dissolved)
+      throw new BadRequestException('Match is already dissolved');
+
+    return this.prismaService.match.update({
+      where: { id: matchId },
+      data: {
+        dissolved: true,
+      },
+    });
+  }
+
+  async undissolveMatch(matchId: string) {
+    const match = await this.getMatchById(matchId);
+    if (!match) throw new NotFoundException('Match not found');
+    if (!match.dissolved)
+      throw new BadRequestException('Match is not dissolved');
+
+    return this.prismaService.match.update({
+      where: { id: matchId },
+      data: {
+        dissolved: false,
+      },
+    });
+  }
 }

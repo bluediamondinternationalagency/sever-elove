@@ -38,11 +38,7 @@ export class CrushesController {
   @ApiOperation({ summary: "Get user's crushes" })
   @ApiOkResponse({
     isArray: true,
-    schema: {
-      example: {
-        crush: UserEntity,
-      },
-    },
+    type: [UserEntity],
     description: 'Crushes retrieved successfully',
   })
   @ApiInternalServerErrorResponse({

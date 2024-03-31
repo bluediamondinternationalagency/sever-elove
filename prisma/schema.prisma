@@ -141,9 +141,10 @@ model Crush {
 }
 
 model Match {
-  id          String @unique @default(cuid()) @db.VarChar()
-  initiatorId String @map("initiator_id") @db.VarChar()
-  matchId     String @map("match_id") @db.VarChar()
+  id          String  @unique @default(cuid()) @db.VarChar()
+  initiatorId String  @map("initiator_id") @db.VarChar()
+  matchId     String  @map("match_id") @db.VarChar()
+  dissolved   Boolean @default(false)
 
   initiator User @relation(fields: [initiatorId], references: [id], name: "initiator")
   match     User @relation(fields: [matchId], references: [id])
@@ -178,8 +179,8 @@ model Notification {
   message     String? @db.Text()
   viewed      Boolean @default(false)
 
-  type      NotificationType?
-  recipient User              @relation(fields: [recipientId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  type      String?
+  recipient User    @relation(fields: [recipientId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
   @@map("notifications")
 }
@@ -192,11 +193,4 @@ enum Gender {
 enum Plan {
   FREE    @map("free")
   PREMIUM @map("premium")
-}
-
-enum NotificationType {
-  SENT_GESTURE           @map("sent_gesture")
-  RECEIVED_GESTURE       @map("received_gesture")
-  MATCH_REQUEST_ACCEPTED @map("match_request_accepted")
-  MATCH                  @map("match")
 }
