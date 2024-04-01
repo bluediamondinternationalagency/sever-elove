@@ -21,6 +21,9 @@ export class RecommendationsService extends BaseService {
             not: user.gender,
           },
           deleted: false,
+          basicDetails: {
+            completion: 100,
+          },
         },
         skip: (page - 1) * limit,
         take: limit,
@@ -39,6 +42,9 @@ export class RecommendationsService extends BaseService {
             not: user.gender,
           },
           deleted: false,
+          basicDetails: {
+            completion: 100,
+          },
         },
       }),
     ]);
