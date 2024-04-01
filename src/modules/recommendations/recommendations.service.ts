@@ -22,7 +22,7 @@ export class RecommendationsService extends BaseService {
           },
           deleted: false,
           basicDetails: {
-            completion: 100,
+            NOT: [{ uploads: null }, { uploads: {} }],
           },
         },
         skip: (page - 1) * limit,
@@ -43,7 +43,7 @@ export class RecommendationsService extends BaseService {
           },
           deleted: false,
           basicDetails: {
-            completion: 100,
+            NOT: [{ uploads: null }, { uploads: {} }],
           },
         },
       }),
