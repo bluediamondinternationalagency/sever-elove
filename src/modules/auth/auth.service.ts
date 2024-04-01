@@ -162,8 +162,20 @@ export class AuthService {
         },
       });
 
-      // TODO: Send email welcoming the user back
-      // this.emailService.sendEmail({});
+      this.emailService
+        .sendEmail({
+          subject: `Welcome Back to R4M, ${user.name}!`,
+          templateId: this.configService.getOrThrow(
+            'ACCOUNT_REACTIVATION_TEMPLATE_ID',
+          ),
+          variables: {
+            name: user.name,
+          },
+          recipient: user.email,
+        })
+        .catch((err) =>
+          console.error('Error sending account reactivation email', err),
+        );
     }
 
     // omit sensitive information

@@ -153,6 +153,11 @@ export class GesturesService {
     };
   }
 
+  // TODO: Implement the purchase of roses
+  async purchaseRose(userId: string) {
+    console.log(userId);
+  }
+
   private async handleSendHeart(senderId: string, recipientId: string) {
     // If both parties have matched previously, do nothing
     const match = await this.matchesService.getMatchByPair(

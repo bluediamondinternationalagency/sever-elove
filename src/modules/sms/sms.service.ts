@@ -4,6 +4,7 @@ import { CourierClient } from '@trycourier/courier';
 
 @Injectable()
 export class SmsService {
+  // TODO: Use events to delegate sending of an SMS for efficiency
   private readonly courier: CourierClient;
 
   constructor(private readonly configService: ConfigService) {

@@ -23,6 +23,8 @@ export class EmailService {
     templateId?: number;
     variables?: Record<string, string>;
   }) {
+    // TODO: Use events to delegate sending of an email for efficiency
+
     await this.seamailer.sendMail({
       from: {
         email: 'readyy4marriage@gmail.com',
