@@ -2,11 +2,13 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { MongooseModule } from '@nestjs/mongoose';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AccessRestrictionGuard } from './modules/auth/auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
 import { ChatModule } from './modules/chat/chat.module';
+import { CrushesModule } from './modules/crushes/crushes.module';
 import { EmailModule } from './modules/email/email.module';
 import { GesturesModule } from './modules/gestures/gestures.module';
 import { MatchesModule } from './modules/matches/matches.module';
@@ -17,7 +19,6 @@ import { RedisService } from './modules/redis/redis.service';
 import { SmsModule } from './modules/sms/sms.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { UsersModule } from './modules/users/users.module';
-import { CrushesModule } from './modules/crushes/crushes.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { CrushesModule } from './modules/crushes/crushes.module';
       secret: process.env.JWT_AUTH_TOKEN_SECRET,
       signOptions: { expiresIn: '30d' },
     }),
+    MongooseModule.forRoot(process.env.MONGODB_URL),
 
     // Internal Modules
     AuthModule,

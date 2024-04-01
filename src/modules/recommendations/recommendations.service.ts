@@ -21,7 +21,13 @@ export class RecommendationsService extends BaseService {
             not: user.gender,
           },
           deleted: false,
-          NOT: { basicDetails: { uploads: null } },
+          basicDetails: {
+            is: {
+              uploads: {
+                isEmpty: false,
+              },
+            },
+          },
         },
         skip: (page - 1) * limit,
         take: limit,
@@ -40,7 +46,13 @@ export class RecommendationsService extends BaseService {
             not: user.gender,
           },
           deleted: false,
-          NOT: { basicDetails: { uploads: null } },
+          basicDetails: {
+            is: {
+              uploads: {
+                isEmpty: false,
+              },
+            },
+          },
         },
       }),
     ]);

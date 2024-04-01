@@ -1,0 +1,17 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import mongoose, { Document } from 'mongoose';
+import { Message } from './message.schema';
+
+@Schema()
+export class Chat extends Document {
+  @Prop({ required: true })
+  senderId: string;
+
+  @Prop({ required: true })
+  recipientId: string;
+
+  @Prop({ type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Message' }] })
+  messages: Message[];
+}
+
+export const ChatSchema = SchemaFactory.createForClass(Chat);
