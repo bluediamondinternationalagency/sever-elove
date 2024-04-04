@@ -1,4 +1,3 @@
-import { BullModule } from '@nestjs/bull';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MatchesModule } from '../matches/matches.module';
@@ -14,17 +13,12 @@ import { UndeliveredMessagesProcessor } from './undelivered-messages.processor';
   imports: [
     UsersModule,
     MatchesModule,
-    BullModule.registerQueue({
-      name: 'undelivered-messages',
-      // limiter: {
-      //   groupKey: 'recipientId',
-      //   max: 0,
-      //   duration: 0,
-      // },
-      defaultJobOptions: {
-        removeOnComplete: true,
-      },
-    }),
+    // BullModule.registerQueue({
+    //   name: 'undelivered-messages',
+    //   defaultJobOptions: {
+    //     removeOnComplete: true,
+    //   },
+    // }),
     MongooseModule.forFeature([
       { name: Message.name, schema: MessageSchema },
       { name: Chat.name, schema: ChatSchema },

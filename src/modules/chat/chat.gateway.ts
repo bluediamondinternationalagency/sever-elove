@@ -1,4 +1,3 @@
-import { InjectQueue } from '@nestjs/bull';
 import { UseGuards } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
@@ -9,7 +8,6 @@ import {
   WebSocketServer,
   WsException,
 } from '@nestjs/websockets';
-import { Queue } from 'bull';
 import { IncomingHttpHeaders } from 'http';
 import { Server, Socket } from 'socket.io';
 import { ChatService } from './chat.service';
@@ -29,7 +27,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private readonly chatService: ChatService,
     private readonly jwtService: JwtService,
-    @InjectQueue('undelivered-messages') private readonly queue: Queue,
+    // @InjectQueue('undelivered-messages') private readonly queue: Queue,
   ) {}
 
   async handleConnection(client: Socket) {
@@ -90,11 +88,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       } else {
         console.warn('Recipient not connected, message cannot be delivered');
 
-        await this.queue.add('undelivered-message', {
-          senderId: this.connectedUsers[client.id],
-          recipientId: messageDto.recipientId,
-          messageId: message.id,
-        });
+        // await this.queue.add('undelivered-message', {
+        //   senderId: this.connectedUsers[client.id],
+        //   recipientId: messageDto.recipientId,
+        //   messageId: message.id,
+        // });
       }
     } catch (err) {
       console.error(err);

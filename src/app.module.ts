@@ -1,4 +1,3 @@
-import { BullModule } from '@nestjs/bull';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -32,13 +31,13 @@ import { UsersModule } from './modules/users/users.module';
       secret: process.env.JWT_AUTH_TOKEN_SECRET,
       signOptions: { expiresIn: '30d' },
     }),
-    BullModule.forRoot({
-      redis: {
-        host: process.env.REDIS_HOST,
-        port: Number(process.env.REDIS_PORT),
-        password: process.env.REDIS_PASSWORD,
-      },
-    }),
+    // BullModule.forRoot({
+    //   redis: {
+    //     host: process.env.REDIS_HOST,
+    //     port: Number(process.env.REDIS_PORT),
+    //     password: process.env.REDIS_PASSWORD,
+    //   },
+    // }),
     MongooseModule.forRoot(process.env.MONGODB_URL),
 
     // Internal Modules
