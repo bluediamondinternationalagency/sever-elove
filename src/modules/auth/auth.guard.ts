@@ -9,6 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaClient } from '@prisma/client';
 import { Request } from 'express';
 import constants from 'src/utils/constants';
+import { inTouringMode } from 'src/utils/misc';
 
 const prisma = new PrismaClient();
 
@@ -64,19 +65,6 @@ export class RoleGuard implements CanActivate {
 export class AccessRestrictionGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
 
-  private async inTouringMode(userId: string): Promise<boolean> {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-    });
-    if (
-      new Date().getFullYear() - user.createdAt.getFullYear() >
-      constants.DAYS_IN_TOURING_MODE
-    )
-      return false;
-
-    return true;
-  }
-
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const notAccessRestricted = this.reflector.get<undefined | boolean>(
       'notAccessRestricted',
@@ -88,9 +76,16 @@ export class AccessRestrictionGuard implements CanActivate {
     const { user }: Request = context.switchToHttp().getRequest();
     if (!user) return true;
 
+    const { createdAt } = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: {
+        createdAt: true,
+      },
+    });
+
     // If user is not in touring mode and user material point is less than minimum material points required, prevent access.
     if (
-      !(await this.inTouringMode(user.id)) &&
+      !(await inTouringMode(createdAt)) &&
       user.materialPoints.total <
         constants.MIN_MATERIAL_POINTS_TO_ACCESS_FULL_FEATURES
     )

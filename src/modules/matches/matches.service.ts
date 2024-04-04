@@ -29,6 +29,10 @@ export class MatchesService {
         ],
         dissolved: false,
       },
+      include: {
+        match: true,
+        initiator: true,
+      },
     });
   }
 

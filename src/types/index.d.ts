@@ -1,4 +1,5 @@
 import { User, UserMaterialPoint } from '@prisma/client';
+import 'socket.io';
 
 declare global {
   namespace Express {
@@ -8,5 +9,14 @@ declare global {
         'id' | 'materialPoints'
       >;
     }
+  }
+}
+
+declare module 'socket.io' {
+  interface Socket {
+    user?: Pick<
+      User & { materialPoints: UserMaterialPoint },
+      'id' | 'materialPoints'
+    >;
   }
 }

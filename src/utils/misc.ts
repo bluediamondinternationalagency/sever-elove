@@ -1,3 +1,5 @@
+import constants from './constants';
+
 export const generateRandomString = (length: number): string => {
   const characters =
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -21,4 +23,14 @@ export const generateRandomNumString = (length: number): string => {
   }
 
   return result;
+};
+
+export const inTouringMode = async (createdAt: Date): Promise<boolean> => {
+  if (
+    new Date().getFullYear() - createdAt.getFullYear() >
+    constants.DAYS_IN_TOURING_MODE
+  )
+    return false;
+
+  return true;
 };

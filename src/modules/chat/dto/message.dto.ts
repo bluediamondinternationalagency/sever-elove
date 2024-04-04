@@ -1,9 +1,7 @@
+import { z } from 'zod';
+
 export interface MessageBase {
-  received: boolean;
-  viewed: boolean;
-  senderId: string;
   recipientId: string;
-  timestamp: Date;
 }
 
 export interface TextMessageContent {
@@ -33,3 +31,23 @@ export type VideoMessageDto = MessageBase & {
 };
 
 export type MessageDto = TextMessageDto | AudioMessageDto | VideoMessageDto;
+
+export const messageDtoValidationSchema = z.object({
+  recipientId: z.string({
+    invalid_type_error: 'Invalid recipient ID',
+    required_error: 'Recipient ID is required',
+  }),
+  type: z.literal('text').or(z.literal('audio')).or(z.literal('video')),
+  content: z
+    .object({ message: z.string() })
+    .or(z.object({ url: z.string() }))
+    .or(
+      z.object(
+        { url: z.string(), caption: z.string() },
+        {
+          required_error: 'Message content is required',
+          invalid_type_error: 'Invalid content',
+        },
+      ),
+    ),
+});

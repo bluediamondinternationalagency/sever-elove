@@ -1,39 +1,67 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { WsException } from '@nestjs/websockets';
 import { Model } from 'mongoose';
-import { Chat } from './chat.schema';
-import { MessageDto } from './message.dto';
-import { Message } from './message.schema';
+import { MatchesService } from '../matches/matches.service';
+import { UsersService } from '../users/users.service';
+import { MessageDto } from './dto/message.dto';
+import { Chat } from './schema/chat.schema';
+import { Message } from './schema/message.schema';
 
 @Injectable()
 export class ChatService {
   constructor(
     @InjectModel(Chat.name) private readonly chatModel: Model<Chat>,
     @InjectModel(Message.name) private readonly messageModel: Model<Message>,
+    private readonly usersService: UsersService,
+    private readonly matchesService: MatchesService,
   ) {}
 
-  async sendMessage(messageDto: MessageDto): Promise<Chat | null> {
-    const { senderId, recipientId, ...message } = messageDto;
+  async sendMessage(
+    senderId: string,
+    messageDto: MessageDto,
+  ): Promise<Message | null> {
+    const { recipientId, ...message } = messageDto;
+
+    // ensure recipient exists
+    const recipient = await this.usersService.getUser(recipientId);
+    if (!recipient) {
+      throw new WsException('Recipient not found');
+    }
+
+    // ensure sender and recipient are matched
+    const match = await this.matchesService.getMatchByPair(
+      senderId,
+      recipientId,
+    );
+    if (!match) {
+      throw new WsException('Only matched users are allowed to chat');
+    }
+
     try {
       const existingChat = await this.chatModel.findOne({
-        senderId,
-        recipientId,
+        participants: { $all: [senderId, recipientId] },
       });
 
-      const newMessage = await this.messageModel.create(message);
+      const newMessage = await this.messageModel.create({
+        ...message,
+        senderId,
+        recipientId,
+        timestamp: new Date(),
+      });
 
       if (existingChat) {
         existingChat.messages.push(newMessage);
         await existingChat.save();
-        return existingChat;
+      } else {
+        const newChat = new this.chatModel({
+          participants: [senderId, recipientId],
+          messages: [newMessage],
+        });
+        await newChat.save();
       }
 
-      const newChat = new this.chatModel({
-        senderId,
-        recipientId,
-        messages: [message],
-      });
-      return await newChat.save();
+      return newMessage;
     } catch (error) {
       console.error('Error sending message:', error);
       return null; // Handle error appropriately (e.g., throw specific exception)
@@ -44,6 +72,12 @@ export class ChatService {
     senderId: string,
     recipientId: string,
   ): Promise<Chat | null> {
+    // ensure recipient exists
+    const recipient = await this.usersService.getUser(recipientId);
+    if (!recipient) {
+      throw new WsException('Recipient not found');
+    }
+
     return await this.chatModel.findOne({ senderId, recipientId });
   }
 
