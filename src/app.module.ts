@@ -7,7 +7,6 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AccessRestrictionGuard } from './modules/auth/auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
-import { ChatModule } from './modules/chat/chat.module';
 import { CrushesModule } from './modules/crushes/crushes.module';
 import { EmailModule } from './modules/email/email.module';
 import { GesturesModule } from './modules/gestures/gestures.module';
@@ -49,7 +48,7 @@ import { UsersModule } from './modules/users/users.module';
     SmsModule,
     EmailModule,
     RecommendationsModule,
-    ChatModule,
+    // ChatModule,
     NotificationsModule,
     MatchesModule,
     CrushesModule,
