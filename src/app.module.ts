@@ -1,3 +1,4 @@
+import { BullModule } from '@nestjs/bull';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -7,6 +8,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AccessRestrictionGuard } from './modules/auth/auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
+import { ChatModule } from './modules/chat/chat.module';
 import { CrushesModule } from './modules/crushes/crushes.module';
 import { EmailModule } from './modules/email/email.module';
 import { GesturesModule } from './modules/gestures/gestures.module';
@@ -30,13 +32,13 @@ import { UsersModule } from './modules/users/users.module';
       secret: process.env.JWT_AUTH_TOKEN_SECRET,
       signOptions: { expiresIn: '30d' },
     }),
-    // BullModule.forRoot({
-    //   redis: {
-    //     host: process.env.REDIS_HOST,
-    //     port: Number(process.env.REDIS_PORT),
-    //     password: process.env.REDIS_PASSWORD,
-    //   },
-    // }),
+    BullModule.forRoot({
+      redis: {
+        host: process.env.REDIS_HOST,
+        port: Number(process.env.REDIS_PORT),
+        password: process.env.REDIS_PASSWORD,
+      },
+    }),
     MongooseModule.forRoot(process.env.MONGODB_URL),
 
     // Internal Modules
@@ -48,7 +50,7 @@ import { UsersModule } from './modules/users/users.module';
     SmsModule,
     EmailModule,
     RecommendationsModule,
-    // ChatModule,
+    ChatModule,
     NotificationsModule,
     MatchesModule,
     CrushesModule,

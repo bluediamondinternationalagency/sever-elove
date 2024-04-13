@@ -21,6 +21,9 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
+  private readonly otpKeyPrefix = 'OTP';
+  private readonly verifiedPhoneNumKeyPrefix = 'VERIFIED_PHONE_NUM';
+
   async checkPhoneNumberExists(phoneNumber: string) {
     const count = await this.prismaService.user.count({
       where: {
@@ -36,8 +39,8 @@ export class AuthService {
   async requestOtp(phoneNumber: string) {
     const otp = generateRandomNumString(6);
     await this.redisService.save(
-      this.getOtpKey(phoneNumber, otp),
-      undefined,
+      `${this.otpKeyPrefix}:${phoneNumber}`,
+      otp,
       600,
     );
 
@@ -49,27 +52,37 @@ export class AuthService {
   }
 
   async verifyOtp(phoneNumber: string, otp: string) {
-    const otpKey = this.getOtpKey(phoneNumber, otp);
+    const otpKey = `${this.otpKeyPrefix}:${phoneNumber}`;
 
-    const otpExists = await this.redisService.checkExists(otpKey);
-    if (!otpExists) throw new BadRequestException('Invalid or expired otp');
+    const otpInStorage = await this.redisService.get(otpKey);
+    if (!otpInStorage) throw new BadRequestException('Invalid or expired otp');
+
+    if (otp !== otpInStorage)
+      throw new BadRequestException('Invalid or expired otp');
+
+    await this.redisService.save(
+      `${this.verifiedPhoneNumKeyPrefix}:${phoneNumber}`,
+      undefined,
+    );
 
     await this.redisService.delete(otpKey);
 
     return {
-      otpToken: await this.generateOtpToken(phoneNumber),
+      message: 'Phone number verified successfully',
     };
   }
 
   async signupWithPin(dto: SignupWithPinDto) {
-    const otpPayload = await this.verifyOtpToken(dto.otpToken);
-    // validate otp token
-    if (!otpPayload) throw new BadRequestException('Otp Token has expired');
+    const phoneNumVerified = await this.redisService.checkExists(
+      `${this.verifiedPhoneNumKeyPrefix}:${dto.phoneNumber}`,
+    );
 
-    if (otpPayload.phoneNumber !== dto.phoneNumber)
-      throw new BadRequestException(
-        'Phone number does not match with otp token',
-      );
+    if (!phoneNumVerified)
+      throw new BadRequestException('Phone number not verified');
+
+    await this.redisService.delete(
+      `${this.verifiedPhoneNumKeyPrefix}:${dto.phoneNumber}`,
+    );
 
     dto.pin = await hash(dto.pin);
 
@@ -200,31 +213,5 @@ export class AuthService {
         gestureOverview: true,
       },
     });
-  }
-
-  private getOtpKey(phoneNumber: string, otp: string): string {
-    return `${phoneNumber}:${otp}`;
-  }
-
-  private async generateOtpToken(phoneNumber: string): Promise<string> {
-    return this.jwtService.signAsync(
-      { phoneNumber },
-      {
-        secret: this.configService.getOrThrow('JWT_OTP_TOKEN_SECRET'),
-        expiresIn: '1d',
-      },
-    );
-  }
-
-  private async verifyOtpToken(
-    token: string,
-  ): Promise<{ phoneNumber: string } | null> {
-    try {
-      return await this.jwtService.verifyAsync(token, {
-        secret: this.configService.getOrThrow('JWT_OTP_TOKEN_SECRET'),
-      });
-    } catch {
-      return null;
-    }
   }
 }

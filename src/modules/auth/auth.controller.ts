@@ -126,11 +126,10 @@ export class AuthController {
   @ApiOkResponse({
     schema: {
       example: {
-        otpToken:
-          'eyJyZWZlcnJlciI6Imh0dHBzOi8vY2xvdWRpbmFyeS5jb20vIiwidXRtX21lZGl1bSI6ImRpcmVjdCIsInV0bV9zb3VyY2UiOiJjbG91ZGluYXJ5IiwiTGFzdF9MYW5kaW5nX1BhZ2UiOiJodHRwczovL2Nsb3VkaW5hcnkuY29tL3VzZXJzL3JlZ2lzdGVyX2ZyZWUiLCJnaWQiOiIxMDk5MjMyNjU4LjE3MTA2NzI2NDYifQ==',
+        message: 'Phone number verified successfully',
       },
     },
-    description: 'Otp token',
+    description: 'Phone number verified successfully',
   })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,

@@ -7,18 +7,19 @@ import { ChatService } from './chat.service';
 import { Chat, ChatSchema } from './schema/chat.schema';
 import { Message, MessageSchema } from './schema/message.schema';
 import { UndeliveredMessagesProcessor } from './undelivered-messages.processor';
+import { BullModule } from '@nestjs/bull';
 
 @Module({
   providers: [ChatService, ChatGateway, UndeliveredMessagesProcessor],
   imports: [
     UsersModule,
     MatchesModule,
-    // BullModule.registerQueue({
-    //   name: 'undelivered-messages',
-    //   defaultJobOptions: {
-    //     removeOnComplete: true,
-    //   },
-    // }),
+    BullModule.registerQueue({
+      name: 'undelivered-messages',
+      defaultJobOptions: {
+        removeOnComplete: true,
+      },
+    }),
     MongooseModule.forFeature([
       { name: Message.name, schema: MessageSchema },
       { name: Chat.name, schema: ChatSchema },
