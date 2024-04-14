@@ -16,8 +16,6 @@ jobs:
         
     - name: Add ssh private key and register known hosts
       run: |
-        eval `ssh-agent -s`
-        ssh-add -vvv
         ssh-keyscan ${{ secrets.SERVER_IP }} >> ~/.ssh/known_hosts
 
     - name: SSH into droplet
