@@ -11,12 +11,12 @@ jobs:
     steps:
     - name: SSH into DigitalOcean Droplet
       uses: webfactory/ssh-agent@v0.5.0
+      id: ssh-agent
       with:
         ssh-private-key: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
         
     - name: Add ssh private key and register known hosts
-      run: |
-        ssh-keyscan ${{ secrets.SERVER_IP }} >> ~/.ssh/known_hosts
+      run: ssh-keyscan ${{ secrets.SERVER_IP }} >> ~/.ssh/known_hosts
 
     - name: SSH into droplet
       run: ssh root@${{ secrets.SERVER_IP }}
