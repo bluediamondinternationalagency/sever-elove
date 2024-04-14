@@ -16,7 +16,9 @@ jobs:
         
     - name: Change to Project Directory
       run: |
-        ssh root@${{ secrets.SERVER_IP }} "cd /var/www/r4m.io"
+        mkdir -p ~/.ssh
+        echo "${{ secrets.SERVER_HOST_KEY }}" >> ~/.ssh/known_hosts
+        ssh root@${{ secrets.SERVER_IP }} "cd /var/www/mydomain.com"
         
     - name: Checkout Repository
       uses: actions/checkout@v2
