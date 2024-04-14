@@ -20,6 +20,7 @@ jobs:
         echo "${{ secrets.SERVER_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
         chmod 600 ~/.ssh/id_rsa
         ssh-add ~/.ssh/id_rsa
+        sudo mknod -m 666 /dev/tty c 5 0
       
     - name: SSH into droplet and run commands
       run: ssh -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "${{ steps.set_commands.outputs.commands }}"
