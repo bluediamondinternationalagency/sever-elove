@@ -14,9 +14,9 @@ jobs:
       
     - name: Add SSH private key to agent
       run: |
-        mkdir -p ~/.ssh
         eval `ssh-agent -s`
         ssh-keygen -R ${{ secrets.SERVER_IP }}
+        mkdir -p ~/.ssh
         echo "ssh-keyscan -H ${{ secrets.SERVER_IP }}" >> ~/.ssh/known_hosts
         echo "${{ secrets.SERVER_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
         chmod 600 ~/.ssh/id_rsa
