@@ -14,11 +14,16 @@ jobs:
       with:
         ssh-private-key: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
         
-    - name: Change to Project Directory
+    - name: Add ssh private key and register known hosts
       run: |
         ssh-keyscan ${{ secrets.SERVER_IP }} >> ~/.ssh/known_hosts
         ssh-add
-        ssh root@${{ secrets.SERVER_IP }} "cd /var/www/r4m.io"
+
+    - name: SSH into droplet
+      run: ssh root@${{ secrets.SERVER_IP }}
+
+    - name: Change directory into working directory
+      run: cd /var/www/r4m.io
         
     - name: Checkout Repository
       uses: actions/checkout@v2
