@@ -22,7 +22,7 @@ jobs:
         ssh-add ~/.ssh/id_rsa
       
     - name: SSH into droplet and run commands
-      run: ssh ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "${{ steps.set_commands.outputs.commands }}"
+      run: ssh -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "${{ steps.set_commands.outputs.commands }}"
       
     - name: Pull changes, rebuild and restart server
       id: set_commands
