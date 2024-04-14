@@ -19,12 +19,12 @@ jobs:
         echo "ssh-keyscan ${{ secrets.SERVER_IP }}" >> ~/.ssh/known_hosts
         echo "${{ secrets.SERVER_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
         echo "${{ secrets.SERVER_SSH_PUBLIC_KEY }}" > ~/.ssh/id_rsa.pub
-        echo "~/.ssh/id_rsa.pub" >> "~/.ssh/authorized_keys"
         chmod 600 ~/.ssh/id_rsa
-        ssh-add ~/.ssh/id_rsa      
+        ssh-add ~/.ssh/id_rsa
+        ssh -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "${{ steps.set_commands.outputs.commands }}"
       
-    - name: SSH into droplet and run commands
-      run: ssh -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "${{ steps.set_commands.outputs.commands }}"
+    # - name: SSH into droplet and run commands
+    #  run: ssh -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "${{ steps.set_commands.outputs.commands }}"
       
     - name: Pull changes, rebuild and restart server
       id: set_commands
