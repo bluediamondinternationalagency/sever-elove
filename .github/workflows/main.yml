@@ -1,0 +1,39 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: SSH into DigitalOcean Droplet
+      uses: webfactory/ssh-agent@v0.5.0
+      with:
+        ssh-private-key: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
+        
+    - name: Change to Project Directory
+      run: |
+        mkdir -p ~/.ssh
+        echo "${{ secrets.SERVER_HOST_KEY }}" >> ~/.ssh/known_hosts
+        ssh root@${{ secrets.SERVER_IP }} "cd /var/www/r4m.io"
+        
+    - name: Checkout Repository
+      uses: actions/checkout@v2
+      
+    - name: Pull Latest Changes
+      run: git pull
+      
+    - name: Install Dependencies
+      run: npm install
+        
+    - name: Apply Database Migrations
+      run: npx prisma db push
+        
+    - name: Rebuild Application
+      run: npm run build
+        
+    - name: Restart Server
+      run: pm2 restart 0
