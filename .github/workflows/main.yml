@@ -18,7 +18,7 @@ jobs:
       run: |
         mkdir -p ~/.ssh
         echo "${{ secrets.SERVER_HOST_KEY }}" >> ~/.ssh/known_hosts
-        ssh root@${{ secrets.SERVER_IP }} "cd /var/www/mydomain.com"
+        ssh root@${{ secrets.SERVER_IP }} "cd /var/www/r4m.io"
         
     - name: Checkout Repository
       uses: actions/checkout@v2
