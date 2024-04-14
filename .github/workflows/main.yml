@@ -9,32 +9,15 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-    - name: SSH into DigitalOcean Droplet
-      uses: webfactory/ssh-agent@v0.5.0
-      id: ssh-agent
+    - name: Restart and rebuild server on droplet
+      uses: appleboy/ssh-action@v1.0.3
       with:
-        ssh-private-key: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
-        
-    - name: Add ssh private key and register known hosts
-      run: ssh-keyscan ${{ secrets.SERVER_IP }} >> ~/.ssh/known_hosts
-
-    - name: SSH into droplet
-      run: ssh root@${{ secrets.SERVER_IP }} "cd /var/www/r4m.io"
-        
-    - name: Checkout Repository
-      uses: actions/checkout@v2
-      
-    - name: Pull Latest Changes
-      run: git pull
-      
-    - name: Install Dependencies
-      run: npm install
-        
-    - name: Apply Database Migrations
-      run: npx prisma db push
-        
-    - name: Rebuild Application
-      run: npm run build
-        
-    - name: Restart Server
-      run: pm2 restart 0
+        host: ${{ secrets.SERVER_IP }}
+        username: ${{ secrets.USERNAME }}
+        key: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
+        script: |
+          git pull
+          npm install
+          npx prisma db push
+          npm run build
+          pm2 restart 0
