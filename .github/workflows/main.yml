@@ -17,7 +17,9 @@ jobs:
         ssh-private-key: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
         
     - name: SSH into droplet
-      run: ssh root@${{ secrets.SERVER_IP }} "cd /var/www/r4m.io"
+      run: |
+        echo "${{ secrets.SERVER_HOST_KEY }}" >> ~/.ssh/known_hosts
+        ssh root@${{ secrets.SERVER_IP }} "cd /var/www/r4m.io"
         
     - name: Checkout Repository
       uses: actions/checkout@v2
