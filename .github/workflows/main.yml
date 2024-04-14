@@ -17,11 +17,10 @@ jobs:
         mkdir -p ~/.ssh
         eval `ssh-agent -s`
         echo "${{ secrets.SERVER_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
-        echo "${{ secrets.SERVER_SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
-        echo "${{ secrets.SERVER_SSH_PUBLIC_KEY }}" > ~/.ssh/id_ed25519.pub
-        chmod 600 ~/.ssh/id_ed25519
-        ssh-add ~/.ssh/id_ed25519
-        ssh -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "${{ steps.set_commands.outputs.commands }}"
+        echo "${{ secrets.SERVER_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+        echo "${{ secrets.SERVER_SSH_PUBLIC_KEY }}" > ~/.ssh/id_rsa.pub
+        chmod 600 ~/.ssh/id_rsa
+        ssh -i ~/.ssh/id_rsa -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "${{ steps.set_commands.outputs.commands }}"
       
     # - name: SSH into droplet and run commands
     #  run: ssh -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "${{ steps.set_commands.outputs.commands }}"
