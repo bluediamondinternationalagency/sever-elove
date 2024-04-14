@@ -17,9 +17,9 @@ jobs:
         mkdir -p ~/.ssh
         eval `ssh-agent -s`
         echo "ssh-keyscan -H ${{ secrets.SERVER_IP }}" >> ~/.ssh/known_hosts
-        echo "${{ secrets.SERVER_SSH_PRIVATE_KEY }}" | tr ' ' '\n' > id_rsa
-        chmod 600 id_rsa
-        ssh-add id_rsa
+        echo "${{ secrets.SERVER_SSH_PRIVATE_KEY }}" | tr ' ' '\n' > ~/.ssh/id_rsa
+        chmod 600 ~/.ssh/id_rsa
+        ssh-add ~/.ssh/id_rsa
       
     - name: SSH into droplet and run commands
       run: ssh ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "${{ steps.set_commands.outputs.commands }}"
