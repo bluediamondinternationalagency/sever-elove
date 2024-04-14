@@ -9,31 +9,25 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-    - name: SSH into DigitalOcean Droplet
-      uses: webfactory/ssh-agent@v0.5.0
-      with:
-        ssh-private-key: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
-        
-    - name: Change to Project Directory
-      run: |
-        mkdir -p ~/.ssh
-        echo "${{ secrets.SERVER_HOST_KEY }}" >> ~/.ssh/known_hosts
-        ssh root@${{ secrets.SERVER_IP }} "cd /var/www/r4m.io"
-        
-    - name: Checkout Repository
+    - name: Checkout repository
       uses: actions/checkout@v2
       
-    - name: Pull Latest Changes
-      run: git pull
+    - name: Add SSH private key to agent
+      run: |
+        mkdir -p ~/.ssh
+        eval `ssh-agent -s`
+        echo "${{ secrets.SERVER_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
+        echo "${{ secrets.SERVER_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+        echo "${{ secrets.SERVER_SSH_PUBLIC_KEY }}" > ~/.ssh/id_rsa.pub
+        chmod 600 ~/.ssh/id_rsa
       
-    - name: Install Dependencies
-      run: npm install
-        
-    - name: Apply Database Migrations
-      run: npx prisma db push
-        
-    - name: Rebuild Application
-      run: npm run build
-        
-    - name: Restart Server
-      run: pm2 restart 0
+    - name: SSH into droplet, pull changes, rebuild and restart server
+      run: |
+        ssh -i ~/.ssh/id_rsa -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+        cd /var/www/r4m.io &&
+        git pull &&
+        npm install &&
+        npx prisma db push &&
+        npm run build &&
+        pm2 restart 0
+        "
