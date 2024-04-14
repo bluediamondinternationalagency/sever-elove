@@ -19,11 +19,7 @@ jobs:
       run: ssh-keyscan ${{ secrets.SERVER_IP }} >> ~/.ssh/known_hosts
 
     - name: SSH into droplet
-      run: |
-        mkdir -p ~/.ssh
-        echo "$PRIVATE_KEY" > ~/.ssh/id_rsa
-        chmod 600 ~/.ssh/id_rsa
-        ssh -i ~/.ssh/id_rsa root@${{ secrets.SERVER_IP }} "cd /var/www/r4m.io"
+      run: ssh root@${{ secrets.SERVER_IP }} "cd /var/www/r4m.io"
         
     - name: Checkout Repository
       uses: actions/checkout@v2
