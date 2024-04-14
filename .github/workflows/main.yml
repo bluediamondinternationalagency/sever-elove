@@ -19,7 +19,7 @@ jobs:
         ssh-keyscan ${{ secrets.SERVER_IP }} >> ~/.ssh/known_hosts
         eval "$(ssh-agent)"
         ssh-add
-        ssh root@${{ secrets.SERVER_IP }} "cd /var/www/r4m.io"
+        ssh root@${{ secrets.SERVER_IP }}
         
     - name: Checkout Repository
       uses: actions/checkout@v2
