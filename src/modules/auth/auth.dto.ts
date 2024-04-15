@@ -134,17 +134,6 @@ class SignupDto {
   @IsNotEmpty()
   @IsEnum(Gender)
   gender: Gender;
-
-  @ApiProperty({
-    type: String,
-    description: 'The JWT token obtained from verifying OTP',
-    example:
-      'eyJyZWZlcnJlciI6Imh0dHBzOi8vY2xvdWRpbmFyeS5jb20vIiwidXRtX21lZGl1bSI6ImRpcmVjdCIsInV0bV9zb3VyY2UiOiJjbG91ZGluYXJ5IiwiTGFzdF9MYW5kaW5nX1BhZ2UiOiJodHRwczovL2Nsb3VkaW5hcnkuY29tL3VzZXJzL3JlZ2lzdGVyX2ZyZWUiLCJnaWQiOiIxMDk5MjMyNjU4LjE3MTA2NzI2NDYifQ==',
-  })
-  @IsNotEmpty()
-  @IsString()
-  @IsJWT({ message: 'Invalid otp token' })
-  otpToken: string;
 }
 
 export class SignupWithPinDto extends SignupDto {
