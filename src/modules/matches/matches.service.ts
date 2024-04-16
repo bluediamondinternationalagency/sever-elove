@@ -73,6 +73,7 @@ export class MatchesService {
     return this.prismaService.matchRequest.findMany({
       where: {
         recipientId: userId,
+        rejected: false,
       },
     });
   }
@@ -136,6 +137,7 @@ export class MatchesService {
 
     // Send notifications to each party
     this.notificationsService.sendNotification({
+      message: 'You have sent a match request',
       recipientId: senderId,
       type: NotificationType.SENT_MATCH_REQUEST,
       data: {
@@ -143,6 +145,7 @@ export class MatchesService {
       },
     });
     this.notificationsService.sendNotification({
+      message: 'You have received a match request',
       recipientId: senderId,
       type: NotificationType.RECEIVED_MATCH_REQUEST,
       data: {
@@ -156,6 +159,49 @@ export class MatchesService {
         recipientId,
       },
     });
+  }
+
+  async rejectMatchRequest({
+    userId,
+    matchRequestId,
+  }: {
+    userId: string;
+    matchRequestId: string;
+  }) {
+    const matchRequest = await this.prismaService.matchRequest.findUnique({
+      where: {
+        id: matchRequestId,
+      },
+    });
+    if (!matchRequest) throw new NotFoundException('Match request not found');
+    if (matchRequest.recipientId !== userId)
+      throw new BadRequestException(
+        'You are not authorized to reject this request',
+      );
+    if (matchRequest.rejected)
+      throw new BadRequestException('Request already rejected');
+
+    await this.prismaService.matchRequest.update({
+      where: {
+        id: matchRequestId,
+      },
+      data: {
+        rejected: true,
+      },
+    });
+
+    this.notificationsService.sendNotification({
+      message: 'Your match request was rejected',
+      recipientId: matchRequest.senderId,
+      type: NotificationType.REJECTED_MATCH_REQUEST,
+      data: {
+        recipientId: userId,
+      },
+    });
+
+    return {
+      message: 'Successfully rejected match request',
+    };
   }
 
   async initiateMatch({
@@ -208,6 +254,7 @@ export class MatchesService {
 
     // Send notifications to each party
     this.notificationsService.sendNotification({
+      message: 'You have been matched',
       recipientId: initiatorId,
       type: NotificationType.MATCH,
       data: {
@@ -215,6 +262,7 @@ export class MatchesService {
       },
     });
     this.notificationsService.sendNotification({
+      message: 'You have been matched',
       recipientId: matchId,
       type: NotificationType.MATCH,
       data: {

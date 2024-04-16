@@ -1,4 +1,4 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Patch, Req, UseGuards } from '@nestjs/common';
 import {
   ApiInternalServerErrorResponse,
   ApiOkResponse,
@@ -7,9 +7,9 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuthGuard } from '../auth/auth.guard';
-import { MatchesService } from './matches.service';
-import { MatchEntity } from './matches.entity';
 import { InternalServerErrorResponseEntity } from '../core/core.entity';
+import { MatchEntity } from './matches.entity';
+import { MatchesService } from './matches.service';
 
 @ApiTags('matches')
 @Controller('matches')
@@ -63,5 +63,32 @@ export class MatchesController {
   })
   async getSentMatchRequests(@Req() req: Request) {
     return this.matchesService.getSentMatchRequests(req.user.id);
+  }
+
+  @Patch('requests/reject')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Reject match request',
+  })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        message: 'Successfully rejected match request',
+      },
+    },
+    description: 'Successfully rejected match request',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async rejectMatchRequest(
+    @Req() req: Request,
+    @Param('id') matchRequestId: string,
+  ) {
+    return this.matchesService.rejectMatchRequest({
+      userId: req.user.id,
+      matchRequestId,
+    });
   }
 }

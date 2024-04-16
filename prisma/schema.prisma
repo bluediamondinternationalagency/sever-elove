@@ -157,9 +157,10 @@ model Match {
 }
 
 model MatchRequest {
-  id          String @unique() @default(cuid()) @db.VarChar()
-  recipientId String @map("recipient_id") @db.VarChar()
-  senderId    String @map("sender_id") @db.VarChar()
+  id          String  @unique() @default(cuid()) @db.VarChar()
+  recipientId String  @map("recipient_id") @db.VarChar()
+  senderId    String  @map("sender_id") @db.VarChar()
+  rejected    Boolean @default(false)
 
   recipient User @relation(fields: [recipientId], references: [id], name: "recipient")
   sender    User @relation(fields: [senderId], references: [id], name: "sender")

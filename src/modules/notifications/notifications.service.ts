@@ -10,6 +10,7 @@ export enum NotificationType {
   RECEIVED_GESTURE = 'received_gesture',
   SENT_MATCH_REQUEST = 'sent_match_request',
   RECEIVED_MATCH_REQUEST = 'received_match_request',
+  REJECTED_MATCH_REQUEST = 'rejected_match_request',
   MATCH = 'match',
 }
 

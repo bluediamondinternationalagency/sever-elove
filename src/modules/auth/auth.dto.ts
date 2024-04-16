@@ -3,7 +3,6 @@ import { Gender } from '@prisma/client';
 import {
   IsEmail,
   IsEnum,
-  IsJWT,
   IsNotEmpty,
   IsNumberString,
   IsPhoneNumber,
