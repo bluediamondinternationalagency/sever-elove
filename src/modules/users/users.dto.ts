@@ -176,6 +176,16 @@ export class UpdateBasicDetailsDto {
   takeOnReligion?: TakeOnReligion;
 
   @ApiPropertyOptional({
+    type: String,
+    description: 'Profile image url',
+    example: 'https://example.com/image.png',
+  })
+  @IsOptional()
+  @IsString()
+  @IsUrl()
+  profileImage?: string;
+
+  @ApiPropertyOptional({
     type: [String],
     description: "URL's to user uploaded files",
     example: ['https://example.com/file1.jpg', 'https://example.com/file2.jpg'],

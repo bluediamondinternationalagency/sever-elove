@@ -46,6 +46,7 @@ model UserBasicDetail {
   id     String @id @default(cuid()) @db.VarChar()
   userId String @unique @map("user_id") @db.VarChar()
 
+  profileImage            String?   @map("profile_image") @db.VarChar()
   profession              String?   @db.VarChar()
   dob                     DateTime?
   state                   String?   @db.VarChar()
