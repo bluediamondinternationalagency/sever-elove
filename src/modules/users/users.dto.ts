@@ -140,6 +140,16 @@ export class UpdateBasicDetailsDto {
 
   @ApiPropertyOptional({
     type: String,
+    description: 'Profile image url',
+    example: 'https://example.com/image.png',
+  })
+  @IsOptional()
+  @IsString()
+  @IsUrl()
+  profileImage?: string;
+
+  @ApiPropertyOptional({
+    type: String,
     description: "URL's to uploaded profile audio",
     example: 'https://example.com/audio.wav',
   })
@@ -174,16 +184,6 @@ export class UpdateBasicDetailsDto {
   @IsOptional()
   @IsEnum(TakeOnReligion)
   takeOnReligion?: TakeOnReligion;
-
-  @ApiPropertyOptional({
-    type: String,
-    description: 'Profile image url',
-    example: 'https://example.com/image.png',
-  })
-  @IsOptional()
-  @IsString()
-  @IsUrl()
-  profileImage?: string;
 
   @ApiPropertyOptional({
     type: [String],

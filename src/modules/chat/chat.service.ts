@@ -20,8 +20,8 @@ export class ChatService {
   async sendMessage(
     senderId: string,
     messageDto: MessageDto,
-  ): Promise<Message | null> {
-    const { recipientId, ...message } = messageDto;
+  ): Promise<{ chat: Chat; message: Message } | null> {
+    const { recipientId, ...messageData } = messageDto;
 
     // ensure recipient exists
     const recipient = await this.usersService.getUser(recipientId);
@@ -38,30 +38,31 @@ export class ChatService {
       throw new WsException('Only matched users are allowed to chat');
     }
 
+    let chat: Chat;
     try {
-      const existingChat = await this.chatModel.findOne({
+      chat = await this.chatModel.findOne({
         participants: { $all: [senderId, recipientId] },
       });
 
-      const newMessage = await this.messageModel.create({
-        ...message,
+      const message = await this.messageModel.create({
+        ...messageData,
         senderId,
         recipientId,
         timestamp: new Date(),
       });
 
-      if (existingChat) {
-        existingChat.messages.push(newMessage);
-        await existingChat.save();
+      if (chat) {
+        chat.messages.push(message);
       } else {
-        const newChat = new this.chatModel({
+        chat = new this.chatModel({
           participants: [senderId, recipientId],
-          messages: [newMessage],
+          messages: [message],
         });
-        await newChat.save();
       }
 
-      return newMessage;
+      await chat.save();
+
+      return { chat, message };
     } catch (error) {
       console.error('Error sending message:', error);
       return null; // Handle error appropriately (e.g., throw specific exception)
@@ -82,51 +83,45 @@ export class ChatService {
   }
 
   async markMessageReceived(
-    chatId: string,
+    userId: string,
     messageId: string,
-  ): Promise<boolean> {
+  ): Promise<Message> {
     try {
-      const chat = await this.chatModel.findById(chatId);
-      if (!chat) {
-        return false;
+      const message = await this.messageModel.findById(messageId);
+      if (!message) {
+        throw new Error('Message not found');
       }
 
-      const messageIndex = chat.messages.findIndex(
-        (message) => message._id.toString() === messageId,
-      );
-      if (messageIndex === -1) {
-        return false;
+      if (message.senderId !== userId) {
+        throw new Error('Unauthorized');
       }
 
-      chat.messages[messageIndex].received = true;
-      await chat.save();
-      return true;
+      message.received = true;
+      await message.save();
+      return message;
     } catch (error) {
       console.error('Error marking message received:', error);
-      return false; // Handle error appropriately
+      throw error;
     }
   }
 
-  async markMessageViewed(chatId: string, messageId: string): Promise<boolean> {
+  async markMessageViewed(userId: string, messageId: string): Promise<Message> {
     try {
-      const chat = await this.chatModel.findById(chatId);
-      if (!chat) {
-        return false;
+      const message = await this.messageModel.findById(messageId);
+      if (!message) {
+        throw new Error('Message not found');
       }
 
-      const messageIndex = chat.messages.findIndex(
-        (message) => message._id.toString() === messageId,
-      );
-      if (messageIndex === -1) {
-        return false;
+      if (message.senderId !== userId) {
+        throw new Error('Unauthorized');
       }
 
-      chat.messages[messageIndex].viewed = true;
-      await chat.save();
-      return true;
+      message.viewed = true;
+      await message.save();
+      return message;
     } catch (error) {
       console.error('Error marking message viewed:', error);
-      return false; // Handle error appropriately
+      throw error;
     }
   }
 }

@@ -1,3 +1,4 @@
+import { BullModule } from '@nestjs/bull';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MatchesModule } from '../matches/matches.module';
@@ -7,7 +8,6 @@ import { ChatService } from './chat.service';
 import { Chat, ChatSchema } from './schema/chat.schema';
 import { Message, MessageSchema } from './schema/message.schema';
 import { UndeliveredMessagesProcessor } from './undelivered-messages.processor';
-import { BullModule } from '@nestjs/bull';
 
 @Module({
   providers: [ChatService, ChatGateway, UndeliveredMessagesProcessor],

@@ -1,3 +1,4 @@
+import { InjectQueue } from '@nestjs/bull';
 import { UseGuards } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
@@ -8,6 +9,7 @@ import {
   WebSocketServer,
   WsException,
 } from '@nestjs/websockets';
+import { Queue } from 'bull';
 import { IncomingHttpHeaders } from 'http';
 import { Server, Socket } from 'socket.io';
 import { ChatService } from './chat.service';
@@ -27,7 +29,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private readonly chatService: ChatService,
     private readonly jwtService: JwtService,
-    // @InjectQueue('undelivered-messages') private readonly queue: Queue,
+    @InjectQueue('undelivered-messages') readonly queue: Queue,
   ) {}
 
   async handleConnection(client: Socket) {
@@ -36,10 +38,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.disconnect();
       throw new WsException('No token provided');
     }
-
     try {
       const payload = await this.jwtService.verifyAsync(token);
       this.connectedUsers[client.id] = payload.id;
+
+      // Fetch all undelivered messages for user on queue
+
+      this.queue.getJob;
     } catch {
       throw new WsException('Malformed or expired token provided');
     }
@@ -74,7 +79,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         });
       }
 
-      const message = await this.chatService.sendMessage(
+      const { chat, message } = await this.chatService.sendMessage(
         this.connectedUsers[client.id],
         messageDto,
       );
@@ -84,15 +89,26 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       );
       if (recipientSocketId) {
         this.server.to(recipientSocketId).emit('receiveMessage', message);
-        this.server.to(senderId).emit('messageDelivered', message._id);
+
+        await this.chatService.markMessageReceived(senderId, message._id);
+        this.server.to(client.id).emit('messageDelivered', {
+          chatId: chat._id,
+          messageId: message._id,
+        });
       } else {
         console.warn('Recipient not connected, message cannot be delivered');
 
-        // await this.queue.add('undelivered-message', {
-        //   senderId: this.connectedUsers[client.id],
-        //   recipientId: messageDto.recipientId,
-        //   messageId: message.id,
-        // });
+        await this.queue.add('undelivered-message', {
+          senderId: client.id,
+          message: message,
+          chatId: chat._id,
+        });
+
+        // Append to array of undelivered messages for client
+        // await this.queue.client.append(
+        //   `undelivered-messages-${senderId}`,
+        //   message._id,
+        // );
       }
     } catch (err) {
       console.error(err);
@@ -103,40 +119,19 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @UseGuards(WsGuard)
-  @SubscribeMessage('markMessageReceived')
-  async handleMarkMessageReceived(
-    client: Socket,
-    { chatId, messageId }: { chatId: string; messageId: string },
-  ) {
-    try {
-      const success = await this.chatService.markMessageReceived(
-        chatId,
-        messageId,
-      );
-      if (success) {
-        // this.server.to()
-        // Emit event to sender to update message status (optional)
-      }
-    } catch (err) {
-      // Send error message to user
-      this.server.to(client.id).emit('error', { message: err.message });
-    }
-  }
-
-  @UseGuards(WsGuard)
   @SubscribeMessage('markMessageViewed')
   async handleMarkMessageViewed(
     client: Socket,
     { chatId, messageId }: { chatId: string; messageId: string },
   ) {
     try {
-      const success = await this.chatService.markMessageViewed(
-        chatId,
+      const message = await this.chatService.markMessageViewed(
+        this.connectedUsers[client.id],
         messageId,
       );
-      if (success) {
-        // Emit event to sender to update message status (optional)
-      }
+      this.server
+        .to(message.senderId)
+        .emit('messageViewed', { chatId, messageId });
     } catch (err) {
       // Send error message to user
       this.server.to(client.id).emit('error', { message: err.message });
