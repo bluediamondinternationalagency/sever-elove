@@ -88,9 +88,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         (key) => this.connectedUsers[key] === messageDto.recipientId,
       );
       if (recipientSocketId) {
+        message.received = true;
         this.server.to(recipientSocketId).emit('receiveMessage', message);
 
-        await this.chatService.markMessageReceived(senderId, message._id);
+        await this.chatService.markMessageReceived(
+          message.recipientId,
+          message._id,
+        );
         this.server.to(client.id).emit('messageDelivered', {
           chatId: chat._id,
           messageId: message._id,
@@ -100,7 +104,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
         await this.queue.add('undelivered-message', {
           senderId: client.id,
-          message: message,
+          messageId: message._id,
           chatId: chat._id,
         });
 

@@ -2,25 +2,32 @@ import { Process, Processor } from '@nestjs/bull';
 import { Injectable } from '@nestjs/common';
 import { Job } from 'bull';
 import { ChatGateway } from './chat.gateway';
-import { Message } from './schema/message.schema';
+import { ChatService } from './chat.service';
 
 @Injectable()
 @Processor('undelivered-messages')
 export class UndeliveredMessagesProcessor {
-  constructor(private readonly chatGateway: ChatGateway) {}
+  constructor(
+    private readonly chatGateway: ChatGateway,
+    private readonly chatService: ChatService,
+  ) {}
 
   @Process('undelivered-message')
   async handleUndeliveredMessage(
     job: Job<{
       senderId: string;
-      message: Message;
+      messageId: string;
       chatId: string;
     }>,
   ) {
-    const { senderId, message, chatId } = job.data;
+    const { senderId, messageId, chatId } = job.data;
 
     try {
-      const action = () => {
+      const action = async () => {
+        const message = await this.chatService.getMessageById(messageId);
+        console.log('Message', message, messageId);
+        if (!message) return;
+
         const recipientSocketId = Object.keys(
           this.chatGateway.connectedUsers,
         ).find(
@@ -28,15 +35,20 @@ export class UndeliveredMessagesProcessor {
         );
         if (!recipientSocketId) throw new Error('Recipient not online');
 
+        message.received = true;
         this.chatGateway.server
           .to(recipientSocketId)
           .emit('receiveMessage', message);
+        await this.chatService.markMessageReceived(
+          message.recipientId,
+          message._id,
+        );
         this.chatGateway.server
           .to(senderId)
           .emit('messageDelivered', { chatId, messageId: message._id });
       };
 
-      return retryAsyncAction<void>(action, 50, 10000);
+      return retryAsyncAction<void>(action, 50, 5000);
     } catch (error) {
       console.error(`Error delivering message: ${error.message}`);
     }

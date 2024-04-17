@@ -17,6 +17,23 @@ export class ChatService {
     private readonly matchesService: MatchesService,
   ) {}
 
+  async getMessages(
+    senderId: string,
+    recipientId: string,
+  ): Promise<Chat | null> {
+    // ensure recipient exists
+    const recipient = await this.usersService.getUser(recipientId);
+    if (!recipient) {
+      throw new WsException('Recipient not found');
+    }
+
+    return await this.chatModel.findOne({ senderId, recipientId });
+  }
+
+  async getMessageById(id: string): Promise<Message | null> {
+    return this.messageModel.findOne({ _id: id });
+  }
+
   async sendMessage(
     senderId: string,
     messageDto: MessageDto,
@@ -69,19 +86,6 @@ export class ChatService {
     }
   }
 
-  async getMessages(
-    senderId: string,
-    recipientId: string,
-  ): Promise<Chat | null> {
-    // ensure recipient exists
-    const recipient = await this.usersService.getUser(recipientId);
-    if (!recipient) {
-      throw new WsException('Recipient not found');
-    }
-
-    return await this.chatModel.findOne({ senderId, recipientId });
-  }
-
   async markMessageReceived(
     userId: string,
     messageId: string,
@@ -92,8 +96,10 @@ export class ChatService {
         throw new Error('Message not found');
       }
 
-      if (message.senderId !== userId) {
-        throw new Error('Unauthorized');
+      if (message.recipientId !== userId) {
+        throw new Error(
+          'Only the recipient of a message can mark it as received',
+        );
       }
 
       message.received = true;
@@ -112,8 +118,10 @@ export class ChatService {
         throw new Error('Message not found');
       }
 
-      if (message.senderId !== userId) {
-        throw new Error('Unauthorized');
+      if (message.recipientId !== userId) {
+        throw new Error(
+          'Only the recipient of a message can mark it as viewed',
+        );
       }
 
       message.viewed = true;
