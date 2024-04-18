@@ -1,10 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { BaseService } from '../core/base.service';
+import { MatchesService } from '../matches/matches.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class RecommendationsService extends BaseService {
-  constructor(private readonly prismaService: PrismaService) {
+  constructor(
+    private readonly prismaService: PrismaService,
+    private readonly matchesService: MatchesService,
+  ) {
     super();
   }
 
@@ -13,10 +17,18 @@ export class RecommendationsService extends BaseService {
       where: { id: userId },
     });
 
+    // Get matches for this user
+    const matches = await this.matchesService.getAllMatches(userId);
+
     const [recommendations, total] = await this.prismaService.$transaction([
       this.prismaService.user.findMany({
         // TODO: Use AI model to improve recommendations
         where: {
+          id: {
+            notIn: matches.map((match) =>
+              match.matchId === userId ? match.initiatorId : match.matchId,
+            ),
+          },
           gender: {
             not: user.gender,
           },
@@ -34,7 +46,10 @@ export class RecommendationsService extends BaseService {
         orderBy: {
           createdAt: 'desc',
         },
-        include: {
+        select: {
+          id: true,
+          name: true,
+          gender: true,
           basicDetails: true,
           advancedDetails: true,
           materialPoints: true,

@@ -25,7 +25,6 @@ export class UndeliveredMessagesProcessor {
     try {
       const action = async () => {
         const message = await this.chatService.getMessageById(messageId);
-        console.log('Message', message, messageId);
         if (!message) return;
 
         const recipientSocketId = Object.keys(
