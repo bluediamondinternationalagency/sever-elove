@@ -9,6 +9,7 @@ export class BaseService {
 
     return {
       count,
+      total,
       totalPages,
       page,
       limit,
