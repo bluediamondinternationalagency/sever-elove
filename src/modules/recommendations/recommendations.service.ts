@@ -19,6 +19,7 @@ export class RecommendationsService extends BaseService {
 
     // Get matches for this user
     const matches = await this.matchesService.getAllMatches(userId);
+    console.log(matches);
 
     const [recommendations, total] = await this.prismaService.$transaction([
       this.prismaService.user.findMany({

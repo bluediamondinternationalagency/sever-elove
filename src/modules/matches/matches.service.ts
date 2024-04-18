@@ -273,14 +273,22 @@ export class MatchesService {
     return match;
   }
 
-  async dissolveMatch(matchId: string) {
-    const match = await this.getMatchById(matchId);
-    if (!match) throw new NotFoundException('Match not found');
+  async dissolveMatch({
+    userId,
+    matchId,
+  }: {
+    userId: string;
+    matchId: string;
+  }) {
+    const match = await this.getMatchByPair(userId, matchId);
+    if (!match)
+      throw new NotFoundException("You're not matched with this user");
+
     if (match.dissolved)
       throw new BadRequestException('Match is already dissolved');
 
     return this.prismaService.match.update({
-      where: { id: matchId },
+      where: { id: match.id },
       data: {
         dissolved: true,
       },
@@ -290,6 +298,7 @@ export class MatchesService {
   async undissolveMatch(matchId: string) {
     const match = await this.getMatchById(matchId);
     if (!match) throw new NotFoundException('Match not found');
+
     if (!match.dissolved)
       throw new BadRequestException('Match is not dissolved');
 

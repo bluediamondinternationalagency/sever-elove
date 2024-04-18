@@ -65,7 +65,35 @@ export class MatchesController {
     return this.matchesService.getSentMatchRequests(req.user.id);
   }
 
-  @Patch('requests/reject')
+  @Patch('dissolve/:id')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Dissolve match request',
+    parameters: [
+      {
+        name: 'id',
+        in: 'path',
+        required: true,
+        description: 'ID of the user you want to dissolve the match with',
+      },
+    ],
+  })
+  @ApiOkResponse({
+    type: [MatchEntity],
+    description: 'Successfully dissolved match request',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async dissolveMatch(@Req() req: Request, @Param('id') matchId: string) {
+    return this.matchesService.dissolveMatch({
+      userId: req.user.id,
+      matchId,
+    });
+  }
+
+  @Patch('requests/reject/:id')
   @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Reject match request',
