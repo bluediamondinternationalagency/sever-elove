@@ -32,19 +32,18 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @InjectQueue('undelivered-messages') readonly queue: Queue,
   ) {}
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  async handleConnection(_client: Socket) {
-    // const token = this.extractTokenFromHeaders(client.handshake.headers);
-    // if (!token) {
-    //   client.disconnect();
-    //   throw new WsException('No token provided');
-    // }
-    // try {
-    //   const payload = await this.jwtService.verifyAsync(token);
-    //   this.connectedUsers[client.id] = payload.id;
-    // } catch {
-    //   throw new WsException('Malformed or expired token provided');
-    // }
+  async handleConnection(client: Socket) {
+    const token = this.extractTokenFromHeaders(client.handshake.headers);
+    if (!token) {
+      client.disconnect();
+      throw new WsException('No token provided');
+    }
+    try {
+      const payload = await this.jwtService.verifyAsync(token);
+      this.connectedUsers[client.id] = payload.id;
+    } catch {
+      throw new WsException('Malformed or expired token provided');
+    }
   }
 
   handleDisconnect(client: Socket) {
