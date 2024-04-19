@@ -27,17 +27,23 @@ export class UndeliveredMessagesProcessor {
         const message = await this.chatService.getMessageById(messageId);
         if (!message) return;
 
-        const recipientSocketId = Object.keys(
-          this.chatGateway.connectedUsers,
-        ).find(
-          (key) => this.chatGateway.connectedUsers[key] === message.recipientId,
-        );
-        if (!recipientSocketId) throw new Error('Recipient not online');
+        const recipientSocketIds = Object.keys(this.chatGateway.connectedUsers)
+          .filter(
+            (key) =>
+              this.chatGateway.connectedUsers[key] === message.recipientId,
+          )
+          .map((key) => key);
+        if (recipientSocketIds.length === 0)
+          throw new Error('Recipient not online');
 
         message.received = true;
-        this.chatGateway.server
-          .to(recipientSocketId)
-          .emit('receiveMessage', message);
+
+        recipientSocketIds.forEach((recipientSocketId) => {
+          this.chatGateway.server
+            .to(recipientSocketId)
+            .emit('receiveMessage', message);
+        });
+
         await this.chatService.markMessageReceived(
           message.recipientId,
           message._id,

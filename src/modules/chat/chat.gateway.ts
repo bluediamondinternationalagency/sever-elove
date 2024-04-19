@@ -75,36 +75,40 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         messageDto,
       );
 
-      const recipientSocketId = Object.keys(this.connectedUsers).find(
-        (key) => this.connectedUsers[key] === messageDto.recipientId,
-      );
-      if (recipientSocketId) {
-        message.received = true;
-        this.server.to(recipientSocketId).emit('receiveMessage', message);
+      // Send message to recipient
+      await this.queue.add('undelivered-message', {
+        senderId: client.id,
+        messageId: message._id,
+        chatId: chat._id,
+      });
 
-        await this.chatService.markMessageReceived(
-          message.recipientId,
-          message._id,
-        );
-        this.server.to(client.id).emit('messageDelivered', {
-          chatId: chat._id,
-          messageId: message._id,
-        });
-      } else {
-        console.warn('Recipient not connected, message cannot be delivered');
+      // if (recipientSocketIds.length) {
+      //   message.received = true;
+      //   this.server.to(recipientSocketId).emit('receiveMessage', message);
 
-        await this.queue.add('undelivered-message', {
-          senderId: client.id,
-          messageId: message._id,
-          chatId: chat._id,
-        });
+      //   await this.chatService.markMessageReceived(
+      //     message.recipientId,
+      //     message._id,
+      //   );
+      //   this.server.to(client.id).emit('messageDelivered', {
+      //     chatId: chat._id,
+      //     messageId: message._id,
+      //   });
+      // } else {
+      //   console.warn('Recipient not connected, message cannot be delivered');
 
-        // Append to array of undelivered messages for client
-        // await this.queue.client.append(
-        //   `undelivered-messages-${senderId}`,
-        //   message._id,
-        // );
-      }
+      //   await this.queue.add('undelivered-message', {
+      //     senderId: client.id,
+      //     messageId: message._id,
+      //     chatId: chat._id,
+      //   });
+
+      //   // Append to array of undelivered messages for client
+      //   // await this.queue.client.append(
+      //   //   `undelivered-messages-${senderId}`,
+      //   //   message._id,
+      //   // );
+      // }
     } catch (err) {
       console.error(err);
 
