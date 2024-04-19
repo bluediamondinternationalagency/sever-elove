@@ -30,7 +30,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly chatService: ChatService,
     private readonly jwtService: JwtService,
     @InjectQueue('undelivered-messages') readonly queue: Queue,
-  ) {}
+  ) {
+    this.connectedUsers = {};
+  }
 
   async handleConnection(client: Socket) {
     const token = this.extractTokenFromHeaders(client.handshake.headers);
@@ -48,12 +50,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   handleDisconnect(client: Socket) {
     // Remove disconnected user from map
-    const userId = Object.keys(this.connectedUsers).find(
-      (key) => this.connectedUsers[key] === client.id,
-    );
-    if (userId) {
-      delete this.connectedUsers[userId];
-    }
+    delete this.connectedUsers[client.id];
   }
 
   @UseGuards(WsGuard)
