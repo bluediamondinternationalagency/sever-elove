@@ -34,10 +34,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   async handleConnection(client: Socket) {
     const token = this.extractTokenFromHeaders(client.handshake.headers);
-    if (!token) {
-      client.disconnect();
-      throw new WsException('No token provided');
-    }
+    // if (!token) {
+    //   client.disconnect();
+    //   throw new WsException('No token provided');
+    // }
     try {
       const payload = await this.jwtService.verifyAsync(token);
       this.connectedUsers[client.id] = payload.id;
