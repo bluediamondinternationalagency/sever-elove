@@ -16,7 +16,7 @@ import { ChatService } from './chat.service';
 import { MessageDto, messageDtoValidationSchema } from './dto/message.dto';
 import { WsGuard } from './guards/chat.guard';
 
-@WebSocketGateway(5001, { namespace: '/chat' })
+@WebSocketGateway(5001)
 @UseGuards(WsGuard)
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   // TODO: Implement queueing of messages that were not delivered
