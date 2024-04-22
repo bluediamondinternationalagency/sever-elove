@@ -7,10 +7,8 @@ import {
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
-  WsException,
 } from '@nestjs/websockets';
 import { Queue } from 'bull';
-import { IncomingHttpHeaders } from 'http';
 import { Server, Socket } from 'socket.io';
 import { ChatService } from './chat.service';
 import { MessageDto, messageDtoValidationSchema } from './dto/message.dto';
@@ -33,16 +31,20 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   ) {}
 
   async handleConnection(client: Socket) {
-    const token = this.extractTokenFromHeaders(client.handshake.headers);
+    console.log(client.handshake.headers);
+    console.log(client.handshake.auth);
+    const token = this.extractTokenFromClient(client);
     if (!token) {
+      this.server.to(client.id).emit('error', 'No token provided');
       client.disconnect();
-      throw new WsException('No token provided');
     }
     try {
       const payload = await this.jwtService.verifyAsync(token);
       this.connectedUsers[client.id] = payload.id;
     } catch {
-      throw new WsException('Malformed or expired token provided');
+      this.server
+        .to(client.id)
+        .emit('error', 'Malformed or expired token provided');
     }
   }
 
@@ -57,17 +59,20 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     try {
       const senderId = this.connectedUsers[client.id];
       if (senderId === messageDto.recipientId)
-        throw new WsException('Sending message to self is not permitted');
+        this.server
+          .to(client.id)
+          .emit('error', 'Sending message to self is not permitted');
 
       // validate message dto
       const validation =
         await messageDtoValidationSchema.safeParseAsync(messageDto);
       if (validation.success === false) {
-        console.log(validation.error.flatten().fieldErrors);
-        throw new WsException({
-          message: 'Validation Error',
-          error: validation.error.flatten().fieldErrors,
-        });
+        this.server
+          .to(client.id)
+          .emit(
+            'error',
+            this.errorHandler(validation.error.flatten().fieldErrors),
+          );
       }
 
       const { chat, message } = await this.chatService.sendMessage(
@@ -113,11 +118,12 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return { message: err.message, data: err.data || err.error };
   }
 
-  private extractTokenFromHeaders(
-    headers: IncomingHttpHeaders,
-  ): string | undefined {
-    // Extract token from Authorization header
-    const [type, token] = headers.authorization?.split(' ') ?? [];
+  private extractTokenFromClient(client: Socket): string | undefined {
+    // Extract token from Socket
+    const bearerToken =
+      client.handshake.auth.token || client.handshake.headers.authorization;
+    const [type, token] = bearerToken?.split(' ') ?? [];
+
     return type === 'Bearer' ? token : undefined;
   }
 }

@@ -1,9 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { WsException } from '@nestjs/websockets';
 import { PrismaClient } from '@prisma/client';
-import { IncomingHttpHeaders } from 'http';
-import { Socket } from 'socket.io';
+import { Socket } from 'socket.io/dist/socket';
 import constants from 'src/utils/constants';
 
 const prisma = new PrismaClient();
@@ -14,11 +12,11 @@ export class WsGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const client = context.switchToWs().getClient<Socket>();
-    const token = this.extractTokenFromHeaders(client.handshake.headers);
+    const token = this.extractTokenFromClient(client);
     if (!token) {
-      throw new WsException('No token provided');
+      client.to(client.id).emit('error', 'No token provided');
+      client.disconnect();
     }
-
     try {
       const payload = await this.jwtService.verifyAsync(token);
 
@@ -33,23 +31,27 @@ export class WsGuard implements CanActivate {
         user.materialPoints.total <
           constants.MIN_MATERIAL_POINTS_TO_ACCESS_FULL_FEATURES
       )
-        throw new WsException(
-          'You do not have enough material points to access this resource',
-        );
+        client
+          .to(client.id)
+          .emit(
+            'error',
+            'You do not have enough material points to access this resource',
+          );
 
       client.user = user;
     } catch {
-      throw new WsException('Malformed or expired token provided');
+      client.to(client.id).emit('error', 'Malformed or expired token provided');
     }
 
     return true;
   }
 
-  private extractTokenFromHeaders(
-    headers: IncomingHttpHeaders,
-  ): string | undefined {
-    // Extract token from Authorization header
-    const [type, token] = headers.authorization?.split(' ') ?? [];
+  private extractTokenFromClient(client: Socket): string | undefined {
+    // Extract token from client instance
+    const bearerToken =
+      client.handshake.auth.token || client.handshake.headers.authorization;
+    const [type, token] = bearerToken?.split(' ') ?? [];
+
     return type === 'Bearer' ? token : undefined;
   }
   private async inTouringMode(userId: string): Promise<boolean> {
