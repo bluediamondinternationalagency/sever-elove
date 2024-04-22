@@ -16,12 +16,14 @@ export class EmailService {
     message,
     templateId,
     variables,
+    htmlPart,
   }: {
     subject: string;
     recipient: string;
     message?: string;
     templateId?: number;
     variables?: Record<string, string>;
+    htmlPart?: string;
   }) {
     // TODO: Use events to delegate sending of an email for efficiency
 
@@ -33,6 +35,7 @@ export class EmailService {
       to: [{ email: recipient }],
       textPart: message,
       subject,
+      htmlPart,
       templateId,
       variables,
     });

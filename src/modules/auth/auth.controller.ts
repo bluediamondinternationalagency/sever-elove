@@ -8,6 +8,7 @@ import {
   NotImplementedException,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -20,7 +21,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { isPhoneNumber } from 'class-validator';
+import { isEmail, isPhoneNumber } from 'class-validator';
 import { Request } from 'express';
 import {
   BadRequestErrorResponseEntity,
@@ -78,7 +79,7 @@ export class AuthController {
     return this.authService.checkPhoneNumberExists(phoneNumber);
   }
 
-  @Post('phones/:phoneNumber/request-otp')
+  @Post('/request-otp')
   @NotAccessRestricted()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -86,19 +87,25 @@ export class AuthController {
     parameters: [
       {
         name: 'phoneNumber',
-        in: 'path',
+        in: 'query',
         description: 'Phone number',
         example: '+2349056748873',
+      },
+      {
+        name: 'email',
+        in: 'query',
+        description: 'Email',
+        example: 'junaidaaliyah260@gmail.com',
       },
     ],
   })
   @ApiOkResponse({
     schema: {
       example: {
-        message: 'OTP sent successfully',
+        message: 'OTP sent to +2349056748873 successfully',
       },
     },
-    description: 'Otp Sent Successfully',
+    description: 'Otp sent to phone number or email successfully',
   })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
@@ -108,13 +115,26 @@ export class AuthController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  requestOtp(@Param('phoneNumber') phoneNumber: string) {
-    // verify phone number
-    if (!isPhoneNumber(phoneNumber, 'NG')) {
-      throw new BadRequestException('Invalid phone number');
+  requestOtp(
+    @Query('phoneNumber') phoneNumber: string,
+    @Query('email') email: string,
+  ) {
+    if (!phoneNumber && !email)
+      throw new BadRequestException('Please provide phone number or email');
+
+    if (phoneNumber) {
+      // verify phone number
+      if (!isPhoneNumber(phoneNumber, 'NG')) {
+        throw new BadRequestException('Invalid phone number');
+      }
+    } else {
+      // verify email
+      if (!isEmail(email)) {
+        throw new BadRequestException('Invalid email');
+      }
     }
 
-    return this.authService.requestOtp(phoneNumber);
+    return this.authService.requestOtp(phoneNumber, email);
   }
 
   @Post('phones/verify-otp')

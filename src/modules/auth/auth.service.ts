@@ -36,7 +36,7 @@ export class AuthService {
     };
   }
 
-  async requestOtp(phoneNumber: string) {
+  async requestOtp(phoneNumber: string, email: string) {
     const otp = generateRandomNumString(6);
     await this.redisService.save(
       `${this.otpKeyPrefix}:${phoneNumber}`,
@@ -44,10 +44,18 @@ export class AuthService {
       600,
     );
 
-    await this.smsService.sendOtp(phoneNumber, otp);
+    if (phoneNumber) {
+      await this.smsService.sendOtp(phoneNumber, otp);
+    } else {
+      await this.emailService.sendEmail({
+        recipient: email,
+        subject: 'Your verification code',
+        htmlPart: `Your R4M verification code is ${otp}. Do not share this with anyone.`,
+      });
+    }
 
     return {
-      message: 'Otp sent successfully',
+      message: `Otp sent to ${phoneNumber ? phoneNumber : email} successfully`,
     };
   }
 
