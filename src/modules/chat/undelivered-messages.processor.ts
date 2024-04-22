@@ -41,7 +41,7 @@ export class UndeliveredMessagesProcessor {
         recipientSocketIds.forEach((recipientSocketId) => {
           this.chatGateway.server
             .to(recipientSocketId)
-            .emit('receiveMessage', message);
+            .emit('messageReceived', message);
         });
 
         await this.chatService.markMessageReceived(
