@@ -22,7 +22,7 @@ model User {
   plan                Plan    @default(FREE)
   password            String? @db.VarChar()
   deleted             Boolean @default(false)
-  phoneNumberVerified Boolean @default(true) @map("phone_number_verified")
+  phoneNumberVerified Boolean @default(false) @map("phone_number_verified")
   emailVerified       Boolean @default(false) @map("email_verified")
 
   createdAt DateTime @default(now()) @map("created_at")
