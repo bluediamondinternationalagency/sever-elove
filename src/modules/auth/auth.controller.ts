@@ -51,12 +51,14 @@ export class AuthController {
       {
         name: 'phoneNumber',
         in: 'query',
+        required: false,
         description: 'Phone number',
         example: '+2349056748873',
       },
       {
         name: 'email',
         in: 'query',
+        required: false,
         description: 'Email',
         example: 'junaidaaliyah260@gmail.com',
       },
@@ -108,12 +110,14 @@ export class AuthController {
       {
         name: 'phoneNumber',
         in: 'query',
+        required: false,
         description: 'Phone number',
         example: '+2349056748873',
       },
       {
         name: 'email',
         in: 'query',
+        required: false,
         description: 'Email',
         example: 'junaidaaliyah260@gmail.com',
       },

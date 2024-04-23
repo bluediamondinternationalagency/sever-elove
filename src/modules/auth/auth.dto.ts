@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Gender } from '@prisma/client';
 import {
   IsEmail,
@@ -25,7 +25,7 @@ export class RequestOtpDto {
 }
 
 export class VerifyOtpDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     type: String,
     description: "The user's phone number",
     example: '+2349056748873',
@@ -35,7 +35,7 @@ export class VerifyOtpDto {
   @IsPhoneNumber('NG')
   phoneNumber?: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     type: String,
     description: "The user's email",
     example: 'junaidaaliyah260@gmail.com',
