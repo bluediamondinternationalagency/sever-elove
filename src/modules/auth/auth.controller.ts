@@ -44,6 +44,62 @@ import { AuthService } from './auth.service';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Get('/exists')
+  @NotAccessRestricted()
+  @ApiOperation({
+    summary: 'Check if a phone number or email exists in database',
+    parameters: [
+      {
+        name: 'phoneNumber',
+        in: 'query',
+        description: 'Phone number',
+        example: '+2349056748873',
+      },
+      {
+        name: 'email',
+        in: 'query',
+        description: 'Email',
+        example: 'junaidaaliyah260@gmail.com',
+      },
+    ],
+  })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        exists: true,
+      },
+    },
+    description:
+      'True or false indicating whether the phone number/email exists or not',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  checkExists(
+    @Query('phoneNumber') phoneNumber?: string,
+    @Query('email') email?: string,
+  ) {
+    if (!phoneNumber && !email)
+      throw new BadRequestException('Either phone number or email is required');
+
+    if (phoneNumber) {
+      // verify phone number
+      if (!isPhoneNumber(phoneNumber, 'NG')) {
+        throw new BadRequestException('Invalid phone number');
+      }
+
+      return this.authService.checkPhoneNumberExists(phoneNumber);
+    } else {
+      // verify email
+      if (!isEmail(email)) {
+        throw new BadRequestException('Invalid email');
+      }
+
+      return this.authService.checkEmailExists(email);
+    }
+  }
+
   @Get('phones/:phoneNumber/exists')
   @NotAccessRestricted()
   @ApiOperation({

@@ -36,6 +36,18 @@ export class AuthService {
     };
   }
 
+  async checkEmailExists(email: string) {
+    const count = await this.prismaService.user.count({
+      where: {
+        email,
+      },
+    });
+
+    return {
+      exists: count !== 0,
+    };
+  }
+
   async requestOtp(phoneNumber: string, email: string) {
     const otp = generateRandomNumString(6);
     await this.redisService.save(
