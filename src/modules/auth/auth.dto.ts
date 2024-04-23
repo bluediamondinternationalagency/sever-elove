@@ -5,6 +5,7 @@ import {
   IsEnum,
   IsNotEmpty,
   IsNumberString,
+  IsOptional,
   IsPhoneNumber,
   IsString,
   IsStrongPassword,
@@ -29,10 +30,20 @@ export class VerifyOtpDto {
     description: "The user's phone number",
     example: '+2349056748873',
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   @IsPhoneNumber('NG')
-  phoneNumber: string;
+  phoneNumber?: string;
+
+  @ApiProperty({
+    type: String,
+    description: "The user's email",
+    example: 'junaidaaliyah260@gmail.com',
+  })
+  @IsOptional()
+  @IsString()
+  @IsEmail()
+  email?: string;
 
   @ApiProperty({
     type: String,

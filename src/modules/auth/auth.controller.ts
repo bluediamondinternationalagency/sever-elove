@@ -6,7 +6,6 @@ import {
   HttpCode,
   HttpStatus,
   NotImplementedException,
-  Param,
   Post,
   Query,
   Req,
@@ -100,41 +99,6 @@ export class AuthController {
     }
   }
 
-  @Get('phones/:phoneNumber/exists')
-  @NotAccessRestricted()
-  @ApiOperation({
-    summary: 'Check if a phone number exists in database',
-    parameters: [
-      {
-        name: 'phoneNumber',
-        in: 'path',
-        description: 'Phone number',
-        example: '+2349056748873',
-      },
-    ],
-  })
-  @ApiOkResponse({
-    schema: {
-      example: {
-        exists: true,
-      },
-    },
-    description:
-      'True or false indicating whether a phone number exists or not',
-  })
-  @ApiInternalServerErrorResponse({
-    type: InternalServerErrorResponseEntity,
-    description: 'Internal server error',
-  })
-  checkPhoneNumberExists(@Param('phoneNumber') phoneNumber: string) {
-    // verify phone number
-    if (!isPhoneNumber(phoneNumber, 'NG')) {
-      throw new BadRequestException('Invalid phone number');
-    }
-
-    return this.authService.checkPhoneNumberExists(phoneNumber);
-  }
-
   @Post('/request-otp')
   @NotAccessRestricted()
   @HttpCode(HttpStatus.OK)
@@ -193,7 +157,7 @@ export class AuthController {
     return this.authService.requestOtp(phoneNumber, email);
   }
 
-  @Post('phones/verify-otp')
+  @Post('/verify-otp')
   @NotAccessRestricted()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -205,7 +169,7 @@ export class AuthController {
         message: 'Phone number verified successfully',
       },
     },
-    description: 'Phone number verified successfully',
+    description: 'Verification successful',
   })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
@@ -216,7 +180,7 @@ export class AuthController {
     description: 'Internal server error',
   })
   verifyOtp(@Body() dto: VerifyOtpDto) {
-    return this.authService.verifyOtp(dto.phoneNumber, dto.otp);
+    return this.authService.verifyOtp(dto.otp, dto.phoneNumber, dto.email);
   }
 
   @Post('signup/pin')

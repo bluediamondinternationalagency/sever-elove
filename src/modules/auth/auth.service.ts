@@ -22,7 +22,7 @@ export class AuthService {
   ) {}
 
   private readonly otpKeyPrefix = 'OTP';
-  private readonly verifiedPhoneNumKeyPrefix = 'VERIFIED_PHONE_NUM';
+  private readonly verifiedPrefix = 'VERIFIED';
 
   async checkPhoneNumberExists(phoneNumber: string) {
     const count = await this.prismaService.user.count({
@@ -48,10 +48,10 @@ export class AuthService {
     };
   }
 
-  async requestOtp(phoneNumber: string, email: string) {
+  async requestOtp(phoneNumber?: string, email?: string) {
     const otp = generateRandomNumString(6);
     await this.redisService.save(
-      `${this.otpKeyPrefix}:${phoneNumber}`,
+      `${this.otpKeyPrefix}:${phoneNumber || email}`,
       otp,
       600,
     );
@@ -71,8 +71,8 @@ export class AuthService {
     };
   }
 
-  async verifyOtp(phoneNumber: string, otp: string) {
-    const otpKey = `${this.otpKeyPrefix}:${phoneNumber}`;
+  async verifyOtp(otp: string, phoneNumber?: string, email?: string) {
+    const otpKey = `${this.otpKeyPrefix}:${phoneNumber || email}`;
 
     const otpInStorage = await this.redisService.get(otpKey);
     if (!otpInStorage) throw new BadRequestException('Invalid or expired otp');
@@ -81,28 +81,35 @@ export class AuthService {
       throw new BadRequestException('Invalid or expired otp');
 
     await this.redisService.save(
-      `${this.verifiedPhoneNumKeyPrefix}:${phoneNumber}`,
+      `${this.verifiedPrefix}:${phoneNumber || email}`,
       undefined,
     );
 
     await this.redisService.delete(otpKey);
 
     return {
-      message: 'Phone number verified successfully',
+      message: `${phoneNumber ? 'Phone number' : 'Email'} verified successfully`,
     };
   }
 
   async signupWithPin(dto: SignupWithPinDto) {
-    const phoneNumVerified = await this.redisService.checkExists(
-      `${this.verifiedPhoneNumKeyPrefix}:${dto.phoneNumber}`,
+    const phoneNumberVerified = await this.redisService.checkExists(
+      `${this.verifiedPrefix}:${dto.phoneNumber}`,
+    );
+    const emailVerified = await this.redisService.checkExists(
+      `${this.verifiedPrefix}:${dto.email}`,
     );
 
-    if (!phoneNumVerified)
-      throw new BadRequestException('Phone number not verified');
+    if (!phoneNumberVerified && !emailVerified)
+      throw new BadRequestException(
+        "Neither user's phone number nor email is verified",
+      );
 
-    await this.redisService.delete(
-      `${this.verifiedPhoneNumKeyPrefix}:${dto.phoneNumber}`,
-    );
+    if (phoneNumberVerified)
+      await this.redisService.delete(
+        `${this.verifiedPrefix}:${dto.phoneNumber}`,
+      );
+    else await this.redisService.delete(`${this.verifiedPrefix}:${dto.email}`);
 
     dto.pin = await hash(dto.pin);
 
@@ -123,6 +130,8 @@ export class AuthService {
         name: dto.name,
         gender: dto.gender,
         pin: dto.pin,
+        phoneNumberVerified,
+        emailVerified,
       },
       select: { id: true },
     });
