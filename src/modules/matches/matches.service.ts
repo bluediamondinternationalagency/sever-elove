@@ -30,8 +30,20 @@ export class MatchesService {
         dissolved: false,
       },
       include: {
-        match: true,
-        initiator: true,
+        match: {
+          select: {
+            id: true,
+            name: true,
+            basicDetails: true,
+          },
+        },
+        initiator: {
+          select: {
+            id: true,
+            name: true,
+            basicDetails: true,
+          },
+        },
       },
     });
   }
