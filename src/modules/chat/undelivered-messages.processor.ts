@@ -53,7 +53,7 @@ export class UndeliveredMessagesProcessor {
           .emit('messageDelivered', { chatId, messageId: message._id });
       };
 
-      return retryAsyncAction<void>(action, 50, 5000);
+      return retryAsyncAction<void>(action, 5000, 5000);
     } catch (error) {
       console.error(`Error delivering message: ${error.message}`);
     }
