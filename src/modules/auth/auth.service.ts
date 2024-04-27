@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { compare, hash } from 'src/lib/bcrypt';
@@ -23,6 +27,8 @@ export class AuthService {
 
   private readonly otpKeyPrefix = 'OTP';
   private readonly verifiedPrefix = 'VERIFIED';
+  private readonly forgotPinPrefix = 'FORGOT_PIN';
+  private readonly resetPinRequestPrefix = 'RESET_PIN_REQUEST';
 
   async checkPhoneNumberExists(phoneNumber: string) {
     const count = await this.prismaService.user.count({
@@ -57,7 +63,7 @@ export class AuthService {
     );
 
     if (phoneNumber) {
-      await this.smsService.sendOtp(phoneNumber, otp);
+      await this.sendOtp(phoneNumber, otp);
     } else {
       await this.emailService.sendEmail({
         recipient: email,
@@ -230,6 +236,97 @@ export class AuthService {
     };
   }
 
+  async forgotPin(phoneNumber: string, sendToEmail: boolean) {
+    const user = await this.prismaService.user.findUnique({
+      where: {
+        phoneNumber,
+      },
+    });
+    if (!user)
+      throw new NotFoundException('No account exists for this phone number');
+
+    const otp = generateRandomNumString(6);
+    await this.redisService.save(
+      `${this.forgotPinPrefix}:${phoneNumber}`,
+      otp,
+      600,
+    );
+
+    if (sendToEmail) {
+      await this.emailService.sendEmail({
+        recipient: user.email,
+        subject: 'Reset pin request',
+        templateId: this.configService.getOrThrow(
+          'RESET_PIN_EMAIL_TEMPLATE_ID',
+        ),
+        variables: {
+          otp,
+        },
+      });
+    } else await this.sendResetPinOtp(phoneNumber, otp);
+
+    return {
+      message: `OTP sent successfully to ${sendToEmail ? user.email : phoneNumber}`,
+    };
+  }
+
+  async verifyForgotPinOtp(phoneNumber: string, otp: string) {
+    const redisOtp = await this.redisService.get(
+      `${this.forgotPinPrefix}:${phoneNumber}`,
+    );
+    if (!redisOtp || redisOtp !== otp)
+      throw new BadRequestException('Invalid or expired otp');
+
+    await Promise.all([
+      this.redisService.save(
+        `${this.resetPinRequestPrefix}:${phoneNumber}`,
+        null,
+        600,
+      ),
+      this.redisService.delete(`${this.forgotPinPrefix}:${phoneNumber}`),
+    ]);
+
+    return {
+      message: 'Otp verified successfully',
+    };
+  }
+
+  async resetPin(phoneNumber: string, pin: string) {
+    const user = await this.prismaService.user.findUnique({
+      where: {
+        phoneNumber,
+      },
+    });
+    if (!user)
+      throw new NotFoundException('No account exists for this phone number');
+
+    const resetPinRequestExists = await this.redisService.checkExists(
+      `${this.resetPinRequestPrefix}:${phoneNumber}`,
+    );
+    if (!resetPinRequestExists)
+      throw new BadRequestException(
+        'No request to reset the pin for this account exists.',
+      );
+
+    pin = await hash(pin);
+
+    await this.prismaService.user.update({
+      where: {
+        id: user.id,
+      },
+      data: {
+        pin,
+      },
+    });
+    await this.redisService.delete(
+      `${this.resetPinRequestPrefix}:${phoneNumber}`,
+    );
+
+    return {
+      message: 'Pin changed successfully',
+    };
+  }
+
   async getProfile(userId: string) {
     return this.prismaService.user.findUnique({
       where: {
@@ -240,6 +337,28 @@ export class AuthService {
         advancedDetails: true,
         materialPoints: true,
         gestureOverview: true,
+      },
+    });
+  }
+
+  private async sendOtp(phoneNumber: string, otp: string) {
+    return this.smsService.sendSms({
+      phoneNumber,
+      templateId: this.configService.getOrThrow(
+        'VERIFY_PHONE_NUMBER_TEMPLATE_ID',
+      ),
+      data: {
+        otp,
+      },
+    });
+  }
+
+  private async sendResetPinOtp(phoneNumber: string, otp: string) {
+    return this.smsService.sendSms({
+      phoneNumber,
+      templateId: this.configService.getOrThrow('RESET_PIN_SMS_TEMPLATE_ID'),
+      data: {
+        otp,
       },
     });
   }

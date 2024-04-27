@@ -13,21 +13,15 @@ export class SmsService {
     });
   }
 
-  async sendOtp(phoneNumber: string, otp: string) {
-    return await this.courier.send({
-      message: {
-        to: {
-          phone_number: phoneNumber,
-        },
-        template: '1R1NH86XCV4A8HPF87B3ARE5XVDM',
-        data: {
-          otp,
-        },
-      },
-    });
-  }
-
-  async sendMessage(phoneNumber: string, message: string) {
+  async sendSms({
+    phoneNumber,
+    data,
+    templateId,
+  }: {
+    phoneNumber: string;
+    data: Record<string, any>;
+    templateId: string;
+  }) {
     return await this.courier.send({
       message: {
         to: {
@@ -42,13 +36,8 @@ export class SmsService {
         //     },
         //   },
         // },
-        data: {
-          message: message,
-        },
-        content: {
-          title: 'R4M',
-          body: message,
-        },
+        template: templateId,
+        data,
       },
     });
   }

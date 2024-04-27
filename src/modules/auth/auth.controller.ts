@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   NotImplementedException,
+  Patch,
   Post,
   Query,
   Req,
@@ -16,6 +17,7 @@ import {
   ApiBody,
   ApiCreatedResponse,
   ApiInternalServerErrorResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -25,15 +27,19 @@ import { Request } from 'express';
 import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
+  NotFoundResponseEntity,
 } from 'src/modules/core/core.entity';
 import { UserEntity } from '../users/users.entity';
 import { NotAccessRestricted } from './auth.decorator';
 import {
+  ForgotPinDto,
   LoginWithPasswordDto,
   LoginWithPinDto,
+  ResetPinDto,
   SignupWithPasswordDto,
   SignupWithPinDto,
   VerifyOtpDto,
+  VerifyResetPinRequestDto,
 } from './auth.dto';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
@@ -296,6 +302,81 @@ export class AuthController {
     console.log(dto);
 
     throw new NotImplementedException();
+  }
+
+  @Post('forgot/pin')
+  @NotAccessRestricted()
+  @ApiOperation({
+    summary: 'Request an otp to change pin',
+  })
+  @ApiBody({ type: ForgotPinDto })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        message: 'Otp sent successfully to junaidaaliyah260@gmail.com.',
+      },
+    },
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'No account exists for this phone number',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async forgotPin(@Body() dto: ForgotPinDto) {
+    return this.authService.forgotPin(dto.phoneNumber, dto.sendToEmail);
+  }
+
+  @Post('forgot/pin/verify')
+  @NotAccessRestricted()
+  @ApiOperation({
+    summary: 'Verify otp that was sent to user to reset their pin',
+  })
+  @ApiBody({ type: VerifyResetPinRequestDto })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        message: 'Otp verified successfully.',
+      },
+    },
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'No account exists for this phone number',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async verifyResetPinRequest(@Body() dto: VerifyResetPinRequestDto) {
+    return this.authService.verifyForgotPinOtp(dto.phoneNumber, dto.otp);
+  }
+
+  @Patch('reset/pin')
+  @NotAccessRestricted()
+  @ApiOperation({
+    summary: "Reset a user's login pin",
+  })
+  @ApiBody({ type: ResetPinDto })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        message: 'Pin changed successfully',
+      },
+    },
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'No account exists for this phone number',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async resetPin(@Body() dto: ResetPinDto) {
+    return this.authService.resetPin(dto.phoneNumber, dto.pin);
   }
 
   @Get('profile')
