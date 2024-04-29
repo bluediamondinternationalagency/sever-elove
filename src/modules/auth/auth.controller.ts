@@ -59,7 +59,7 @@ export class AuthController {
         in: 'query',
         required: false,
         description: 'Phone number',
-        example: '+2349056748873',
+        example: '2349056748873',
       },
       {
         name: 'email',
@@ -91,6 +91,9 @@ export class AuthController {
       throw new BadRequestException('Either phone number or email is required');
 
     if (phoneNumber) {
+      // Append plus sign to phone number
+      phoneNumber = `+${phoneNumber}`;
+
       // verify phone number
       if (!isPhoneNumber(phoneNumber, 'NG')) {
         throw new BadRequestException('Invalid phone number');
@@ -153,6 +156,9 @@ export class AuthController {
       throw new BadRequestException('Please provide phone number or email');
 
     if (phoneNumber) {
+      // Append plus sign to phone number
+      phoneNumber = `+${phoneNumber}`;
+
       // verify phone number
       if (!isPhoneNumber(phoneNumber, 'NG')) {
         throw new BadRequestException('Invalid phone number');
