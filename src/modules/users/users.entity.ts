@@ -66,18 +66,6 @@ class BasicDetailsEntity {
   preferredLocationRadius: number;
 
   @ApiPropertyOptional({
-    description: 'The visible age range of users to show in the app',
-    example: '18-25',
-  })
-  visibleAgeRange?: string;
-
-  @ApiProperty({
-    description: 'The visible location radius in the app (in meters)',
-    example: 10,
-  })
-  visibleLocationRadius: number;
-
-  @ApiPropertyOptional({
     description: 'The URLs of uploaded images of the user',
     example: ['https://example.com/profile_picture.jpg'],
   })

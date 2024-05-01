@@ -116,30 +116,6 @@ export class UpdateBasicDetailsDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: 'The age range of people the user wants to be visible to',
-    example: '23-27',
-  })
-  @IsOptional()
-  @IsString()
-  @Matches(/^\d{2}-\d{2}$/, {
-    message:
-      "Invalid preferred age range format. Please use the format '00-00'",
-  })
-  visibleAgeRange?: string;
-
-  @ApiPropertyOptional({
-    type: Number,
-    description:
-      'The maximum location radius of people the user wants to be visible to',
-    example: 10,
-  })
-  @IsOptional()
-  @IsNumber()
-  @Min(1)
-  visibleLocationRadius?: number;
-
-  @ApiPropertyOptional({
-    type: String,
     description: 'Profile image url',
     example: 'https://example.com/image.png',
   })

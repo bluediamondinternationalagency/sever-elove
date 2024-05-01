@@ -121,7 +121,7 @@ export class AuthController {
         in: 'query',
         required: false,
         description: 'Phone number',
-        example: '+2349056748873',
+        example: '2349056748873',
       },
       {
         name: 'email',

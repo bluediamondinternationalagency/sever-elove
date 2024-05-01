@@ -5,15 +5,25 @@ import { ChatGateway } from './chat.gateway';
 import { ChatService } from './chat.service';
 
 @Injectable()
-@Processor('undelivered-messages')
-export class UndeliveredMessagesProcessor {
+@Processor('messages')
+export class MessagesProcessor {
   constructor(
     private readonly chatGateway: ChatGateway,
     private readonly chatService: ChatService,
   ) {}
 
-  @Process('undelivered-message')
-  async handleUndeliveredMessage(
+  @Process('userOnline')
+  async handleUserOnline(job: Job<{ userId: string }>) {
+    await this.chatGateway.broadcastUserOnlineOrOffline(job.data.userId);
+  }
+
+  @Process('userOffline')
+  async handleUserOffline(job: Job<{ userId: string }>) {
+    await this.chatGateway.broadcastUserOnlineOrOffline(job.data.userId, true);
+  }
+
+  @Process('message')
+  async handleMessage(
     job: Job<{
       senderId: string;
       messageId: string;
@@ -27,14 +37,10 @@ export class UndeliveredMessagesProcessor {
         const message = await this.chatService.getMessageById(messageId);
         if (!message) return;
 
-        const recipientSocketIds = Object.keys(this.chatGateway.connectedUsers)
-          .filter(
-            (key) =>
-              this.chatGateway.connectedUsers[key] === message.recipientId,
-          )
-          .map((key) => key);
-        if (recipientSocketIds.length === 0)
-          throw new Error('Recipient not online');
+        const recipientSocketIds = this.chatGateway.getUserSocketIds(
+          message.recipientId,
+        );
+        if (!recipientSocketIds) throw new Error('Recipient not online');
 
         message.received = true;
 

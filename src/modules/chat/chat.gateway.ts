@@ -10,6 +10,7 @@ import {
 } from '@nestjs/websockets';
 import { Queue } from 'bull';
 import { Server, Socket } from 'socket.io';
+import { MatchesService } from '../matches/matches.service';
 import { ChatService } from './chat.service';
 import { MessageDto, messageDtoValidationSchema } from './dto/message.dto';
 import { WsGuard } from './guards/chat.guard';
@@ -17,8 +18,7 @@ import { WsGuard } from './guards/chat.guard';
 @WebSocketGateway(5001)
 @UseGuards(WsGuard)
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
-  // TODO: Implement queueing of messages that were not delivered
-  // TODO: Implement message delivery and viewed status tracking
+  // TODO: Optimize queueing of messages that were not delivered
   // TODO: Implement encryption of messages
 
   @WebSocketServer() server: Server;
@@ -27,12 +27,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private readonly chatService: ChatService,
     private readonly jwtService: JwtService,
-    @InjectQueue('undelivered-messages') readonly queue: Queue,
+    private readonly matchesService: MatchesService,
+    @InjectQueue('messages') readonly queue: Queue,
   ) {}
 
   async handleConnection(client: Socket) {
-    console.log(client.handshake.headers);
-    console.log(client.handshake.auth);
     const token = this.extractTokenFromClient(client);
     if (!token) {
       this.server.to(client.id).emit('error', 'No token provided');
@@ -41,6 +40,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     try {
       const payload = await this.jwtService.verifyAsync(token);
       this.connectedUsers[client.id] = payload.id;
+
+      await this.queue.add('userOnline', {
+        userId: payload.id,
+      });
     } catch {
       this.server
         .to(client.id)
@@ -48,7 +51,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  handleDisconnect(client: Socket) {
+  async handleDisconnect(client: Socket) {
+    await this.queue.add('userOffline', {
+      userId: this.connectedUsers[client.id],
+    });
+
     // Remove disconnected user from map
     delete this.connectedUsers[client.id];
   }
@@ -81,7 +88,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       );
 
       // Send message to recipient
-      await this.queue.add('undelivered-message', {
+      await this.queue.add('message', {
         senderId: client.id,
         messageId: message._id,
         chatId: chat._id,
@@ -112,6 +119,41 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       // Send error message to user
       this.server.to(client.id).emit('error', { message: err.message });
     }
+  }
+
+  getUserSocketIds(userId: string): string[] | null {
+    const socketIds = Object.keys(this.connectedUsers)
+      .filter((key) => this.connectedUsers[key] === userId)
+      .map((key) => key);
+
+    return socketIds.length === 0 ? null : socketIds;
+  }
+
+  async broadcastUserOnlineOrOffline(userId: string, offline = false) {
+    const matches = await this.matchesService.getAllMatches(userId);
+    const matchIds = matches.map((match) =>
+      match.matchId === userId ? match.initiatorId : match.matchId,
+    );
+
+    const receivedMatchRequests =
+      await this.matchesService.getReceivedMatchRequests(userId);
+    const matchRequestsIds = receivedMatchRequests.map(
+      (matchRequest) => matchRequest.recipientId,
+    );
+
+    const userMatchesAndMatchRequests = matchIds.concat(matchRequestsIds);
+
+    // Let all user matches and received match requests know that the user is online
+    userMatchesAndMatchRequests.forEach((userId) => {
+      const socketIds = this.getUserSocketIds(userId);
+      if (socketIds) {
+        socketIds.forEach((socketId) => {
+          this.server
+            .to(socketId)
+            .emit(offline ? 'userOffline' : 'userOnline', userId);
+        });
+      }
+    });
   }
 
   private errorHandler(err: any) {

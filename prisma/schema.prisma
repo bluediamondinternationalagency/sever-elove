@@ -56,8 +56,6 @@ model UserBasicDetail {
   latitude                Float?
   preferredAgeRange       String?   @map("preferred_age_range") @db.VarChar()
   preferredLocationRadius Int?      @map("preferred_location_radius")
-  visibleAgeRange         String?   @map("visible_age_range") @db.VarChar()
-  visibleLocationRadius   Int?      @map("visible_location_radius")
   uploads                 String[]  @default([]) @db.VarChar()
   profileImage            String?   @map("profile_image") @db.VarChar()
   profileAudio            String?   @map("profile_audio") @db.VarChar()

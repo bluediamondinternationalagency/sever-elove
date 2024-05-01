@@ -7,15 +7,15 @@ import { ChatGateway } from './chat.gateway';
 import { ChatService } from './chat.service';
 import { Chat, ChatSchema } from './schema/chat.schema';
 import { Message, MessageSchema } from './schema/message.schema';
-import { UndeliveredMessagesProcessor } from './undelivered-messages.processor';
+import { MessagesProcessor } from './messages.processor';
 
 @Module({
-  providers: [ChatService, ChatGateway, UndeliveredMessagesProcessor],
+  providers: [ChatService, ChatGateway, MessagesProcessor],
   imports: [
     UsersModule,
     MatchesModule,
     BullModule.registerQueue({
-      name: 'undelivered-messages',
+      name: 'messages',
       defaultJobOptions: {
         removeOnComplete: true,
       },
