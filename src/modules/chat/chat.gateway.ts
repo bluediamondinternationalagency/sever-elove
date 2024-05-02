@@ -89,7 +89,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       // Send message to recipient
       await this.queue.add('message', {
-        senderId: client.id,
+        senderId,
         messageId: message._id,
       });
     } catch (err) {
@@ -111,9 +111,14 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         this.connectedUsers[client.id],
         messageId,
       );
-      this.server
-        .to(message.senderId)
-        .emit('messageViewed', { matchId: message.matchId, messageId });
+
+      await this.queue.add('messageViewed', {
+        senderId: message.senderId,
+        payload: {
+          matchId: message.matchId,
+          messageId: message._id,
+        },
+      });
     } catch (err) {
       // Send error message to user
       this.server.to(client.id).emit('error', { message: err.message });

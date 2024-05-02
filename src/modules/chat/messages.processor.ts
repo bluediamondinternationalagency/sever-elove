@@ -43,6 +43,7 @@ export class MessagesProcessor {
 
         message.received = true;
 
+        // Send message to recipient
         recipientSocketIds.forEach((recipientSocketId) => {
           this.chatGateway.server
             .to(recipientSocketId)
@@ -53,15 +54,83 @@ export class MessagesProcessor {
           message.recipientId,
           message._id,
         );
-        this.chatGateway.server.to(senderId).emit('messageDelivered', {
-          matchId: message.matchId,
-          messageId: message._id,
+
+        await this.chatGateway.queue.add('messageDelivered', {
+          senderId,
+          payload: {
+            matchId: message.matchId,
+            messageId: message._id,
+          },
         });
       };
 
       return retryAsyncAction<void>(action, 5000, 5000);
     } catch (error) {
       console.error(`Error delivering message: ${error.message}`);
+    }
+  }
+
+  @Process('messageDelivered')
+  async handleMessageDelivered(
+    job: Job<{
+      senderId: string;
+      payload: { matchId: string; messageId: string };
+    }>,
+  ) {
+    const { senderId, payload } = job.data;
+
+    try {
+      const action = async () => {
+        const senderSocketIds = this.chatGateway.getUserSocketIds(senderId);
+        if (!senderSocketIds) {
+          throw new Error('Recipient not online');
+        } else {
+          // Inform sender that message has been delivered
+          senderSocketIds.forEach((senderSocketId) => {
+            this.chatGateway.server
+              .to(senderSocketId)
+              .emit('messageDelivered', payload);
+          });
+        }
+      };
+
+      return retryAsyncAction<void>(action, 5000, 5000);
+    } catch (error) {
+      console.error(
+        `Error informing sender of delivered message: ${error.message}`,
+      );
+    }
+  }
+
+  @Process('messageViewed')
+  async handleMessageViewed(
+    job: Job<{
+      senderId: string;
+      payload: { matchId: string; messageId: string };
+    }>,
+  ) {
+    const { senderId, payload } = job.data;
+
+    try {
+      const action = async () => {
+        const senderSocketIds = this.chatGateway.getUserSocketIds(senderId);
+        if (!senderSocketIds) {
+          throw new Error('Recipient not online');
+        } else {
+          // Inform sender that message has been delivered
+          senderSocketIds.forEach((senderSocketId) => {
+            this.chatGateway.server
+              .to(senderSocketId)
+              .emit('messageViewed', payload);
+          });
+        }
+      };
+
+      return retryAsyncAction<void>(action, 5000, 5000);
+    } catch (error) {
+      console.error(
+        `Error informing sender of delivered message: ${error.message}`,
+      );
     }
   }
 }
