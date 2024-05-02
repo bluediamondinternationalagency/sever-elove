@@ -106,16 +106,15 @@ export class AuthService {
       `${this.verifiedPrefix}:${dto.email}`,
     );
 
-    if (!phoneNumberVerified && !emailVerified)
-      throw new BadRequestException(
-        "Neither user's phone number nor email is verified",
-      );
+    if (!phoneNumberVerified)
+      throw new BadRequestException("User's phone number is not verified");
+    if (!emailVerified)
+      throw new BadRequestException("User's email is not verified");
 
-    if (phoneNumberVerified)
-      await this.redisService.delete(
-        `${this.verifiedPrefix}:${dto.phoneNumber}`,
-      );
-    else await this.redisService.delete(`${this.verifiedPrefix}:${dto.email}`);
+    await Promise.all([
+      this.redisService.delete(`${this.otpKeyPrefix}:${dto.phoneNumber}`),
+      this.redisService.delete(`${this.otpKeyPrefix}:${dto.email}`),
+    ]);
 
     dto.pin = await hash(dto.pin);
 

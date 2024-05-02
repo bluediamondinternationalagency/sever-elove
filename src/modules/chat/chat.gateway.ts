@@ -134,18 +134,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   async broadcastUserOnlineOrOffline(userId: string, offline = false) {
-    const matches = await this.matchesService.getAllMatches(userId);
-    const matchIds = matches.map((match) =>
-      match.matchId === userId ? match.initiatorId : match.matchId,
-    );
-
-    const receivedMatchRequests =
-      await this.matchesService.getReceivedMatchRequests(userId);
-    const matchRequestsIds = receivedMatchRequests.map(
-      (matchRequest) => matchRequest.recipientId,
-    );
-
-    const userMatchesAndMatchRequests = matchIds.concat(matchRequestsIds);
+    const userMatchesAndMatchRequests =
+      await this.chatService.getUserMatchesAndMatchRequests(userId);
 
     // Let all user matches and received match requests know that the user is online
     userMatchesAndMatchRequests.forEach((userId) => {
