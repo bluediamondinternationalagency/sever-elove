@@ -11,7 +11,7 @@ import {
 import { Queue } from 'bull';
 import { Server, Socket } from 'socket.io';
 import { ChatService } from './chat.service';
-import { MessageDto, messageDtoValidationSchema } from './dto/message.dto';
+import { messageDtoValidationSchema } from './dto/message.dto';
 import { WsGuard } from './guards/chat.guard';
 
 @WebSocketGateway(5001)
@@ -60,21 +60,19 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   @UseGuards(WsGuard)
   @SubscribeMessage('sendMessage')
-  async handleSendMessage(
-    client: Socket,
-    payload: { tempId: string; messageDto: MessageDto },
-  ) {
+  async handleSendMessage(client: Socket, dto) {
+    const { tempId, ...messageDto } = dto;
+
     try {
       const senderId = this.connectedUsers[client.id];
-      if (senderId === payload.messageDto.recipientId)
+      if (senderId === messageDto.recipientId)
         this.server
           .to(client.id)
           .emit('error', 'Sending message to self is not permitted');
 
       // validate message dto
-      const validation = await messageDtoValidationSchema.safeParseAsync(
-        payload.messageDto,
-      );
+      const validation =
+        await messageDtoValidationSchema.safeParseAsync(messageDto);
       if (validation.success === false) {
         return this.server
           .to(client.id)
@@ -86,7 +84,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       const message = await this.chatService.sendMessage(
         this.connectedUsers[client.id],
-        payload.messageDto,
+        messageDto,
       );
 
       // Send message to recipient
@@ -98,7 +96,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       // Inform user that message has been sent
       this.server
         .to(client.id)
-        .emit('messageSent', { tempId: payload.tempId, messageId: message.id });
+        .emit('messageSent', { tempId, messageId: message.id });
     } catch (err) {
       console.error(err);
 
@@ -145,8 +143,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       await this.chatService.getUserMatchesAndMatchRequests(userId);
 
     // Let all user matches and received match requests know that the user is online
-    userMatchesAndMatchRequests.forEach((userId) => {
-      const socketIds = this.getUserSocketIds(userId);
+    userMatchesAndMatchRequests.forEach((matchId) => {
+      const socketIds = this.getUserSocketIds(matchId);
       if (socketIds) {
         socketIds.forEach((socketId) => {
           this.server

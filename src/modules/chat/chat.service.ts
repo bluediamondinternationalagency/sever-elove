@@ -45,6 +45,8 @@ export class ChatService {
       (matchRequest) => matchRequest.senderId,
     );
 
+    console.log(userId, matchIds, receivedMatchRequests);
+
     return matchIds.concat(matchRequestsIds);
   }
 
