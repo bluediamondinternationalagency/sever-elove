@@ -36,7 +36,7 @@ export class ChatService {
   async sendMessage(
     senderId: string,
     messageDto: MessageDto,
-  ): Promise<Message | null> {
+  ): Promise<Message> {
     const { recipientId, ...messageData } = messageDto;
 
     // ensure recipient exists
@@ -60,6 +60,14 @@ export class ChatService {
         matchId: match.id,
       });
 
+      if (!chat) {
+        chat = new this.chatModel({
+          matchId: match.id,
+          participants: [senderId, recipientId],
+          messages: [],
+        });
+      }
+
       const message = await this.messageModel.create({
         ...messageData,
         senderId,
@@ -69,15 +77,7 @@ export class ChatService {
         timestamp: new Date(),
       });
 
-      if (chat) {
-        chat.messages.push(message);
-      } else {
-        chat = new this.chatModel({
-          matchId: match.id,
-          participants: [senderId, recipientId],
-          messages: [message],
-        });
-      }
+      chat.messages.push(message);
 
       await chat.save();
 
