@@ -2,16 +2,13 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsArray,
   IsDate,
-  IsEmail,
   IsEnum,
   IsLatitude,
   IsLongitude,
   IsNumber,
-  IsNumberString,
   IsOptional,
   IsString,
   IsUrl,
-  Length,
   Matches,
   Min,
 } from 'class-validator';
@@ -25,29 +22,16 @@ import {
   TakeOnReligion,
 } from './types';
 
-export class UpdatePrimaryDetailsDto {
+export class UpdateBasicDetailsDto {
   @ApiPropertyOptional({
     type: String,
-    description: 'New email address',
-    example: 'juliadoe@gmail.com',
+    description: "User's name",
+    example: 'Julia Doe',
   })
   @IsOptional()
   @IsString()
-  @IsEmail()
-  email?: string;
+  name?: string;
 
-  @ApiPropertyOptional({
-    type: String,
-    description: 'New pin',
-    example: '4532',
-  })
-  @IsOptional()
-  @IsNumberString()
-  @Length(4, 4)
-  pin?: string;
-}
-
-export class UpdateBasicDetailsDto {
   @ApiPropertyOptional({
     type: Date,
     description: "User's date of birth",

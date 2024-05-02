@@ -1,15 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UserAdvancedDetail, UserBasicDetail } from '@prisma/client';
-import { hash } from 'src/lib/bcrypt';
 import { BaseService } from '../core/base.service';
 import { EmailService } from '../email/email.service';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  UpdateAdvancedDetailsDto,
-  UpdateBasicDetailsDto,
-  UpdatePrimaryDetailsDto as UpdatePersonalInfoDto,
-} from './users.dto';
+import { UpdateAdvancedDetailsDto, UpdateBasicDetailsDto } from './users.dto';
 
 @Injectable()
 export class UsersService extends BaseService {
@@ -99,44 +94,6 @@ export class UsersService extends BaseService {
     };
   }
 
-  async updatePersonalInfo(id: string, dto: UpdatePersonalInfoDto) {
-    let user = await this.getUser(id);
-    if (user) throw new NotFoundException('User not found');
-
-    // Update user details making sure to hash pin or password if it is provided
-    if (dto.pin) dto.pin = await hash(dto.pin);
-
-    // Ensure no other user has the same email
-    const anotherUserWithSameEmail = await this.prismaService.user.findUnique({
-      where: {
-        email: dto.email,
-      },
-    });
-    if (anotherUserWithSameEmail && anotherUserWithSameEmail.id !== id)
-      throw new NotFoundException(
-        'Another account already exists under this email',
-      );
-
-    user = await this.prismaService.user.update({
-      where: {
-        id,
-      },
-      data: dto,
-      include: {
-        basicDetails: true,
-        advancedDetails: true,
-        materialPoints: true,
-        gestureOverview: true,
-      },
-    });
-
-    // omit sensitive information
-    delete user.password;
-    delete user.pin;
-
-    return user;
-  }
-
   async updateBasicDetails(id: string, dto: UpdateBasicDetailsDto) {
     let user = await this.getUser(id);
     if (!user) throw new NotFoundException('User not found');
@@ -147,9 +104,13 @@ export class UsersService extends BaseService {
       if (age < 18) throw new NotFoundException('User must be 18 or older');
     }
 
+    const { name, ...basicDetailsDto } = dto;
+
     // Calculate how complete the user's advanced details will be with the new changes
     const completion = await this.calculateDetailsCompletion(
-      user.basicDetails ? { ...user.basicDetails, ...dto } : dto,
+      user.basicDetails
+        ? { ...user.basicDetails, ...basicDetailsDto }
+        : basicDetailsDto,
     );
 
     let basicDetails = user.basicDetails;
@@ -157,7 +118,7 @@ export class UsersService extends BaseService {
     if (!basicDetails)
       basicDetails = await this.prismaService.userBasicDetail.create({
         data: {
-          ...dto,
+          ...basicDetailsDto,
           completion,
           userId: id,
         },
@@ -167,15 +128,16 @@ export class UsersService extends BaseService {
         where: {
           userId: id,
         },
-        data: { ...dto, completion },
+        data: { ...basicDetailsDto, completion },
       });
 
-    // update profile visibility
+    // Update user name (if in dto) and profile visibility
     user = await this.prismaService.user.update({
       where: {
         id,
       },
       data: {
+        ...(name && { name }),
         profileVisibility: await this.calculateProfileVisibility(
           basicDetails.completion,
           user.advancedDetails?.completion || 0,

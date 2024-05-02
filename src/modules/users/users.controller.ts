@@ -27,11 +27,7 @@ import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
 } from '../core/core.entity';
-import {
-  UpdateAdvancedDetailsDto,
-  UpdateBasicDetailsDto,
-  UpdatePrimaryDetailsDto,
-} from './users.dto';
+import { UpdateAdvancedDetailsDto, UpdateBasicDetailsDto } from './users.dto';
 import { UserEntity } from './users.entity';
 import { UsersService } from './users.service';
 
@@ -107,31 +103,6 @@ export class UsersController {
       Number(page) || 1,
       Number(limit) || 10,
     );
-  }
-
-  @Patch('')
-  @NotAccessRestricted()
-  @UseGuards(AuthGuard)
-  @ApiOperation({
-    summary: "Update user's basic information",
-  })
-  @ApiOkResponse({
-    type: UserEntity,
-    description: 'User updated successfully',
-  })
-  @ApiBadRequestResponse({
-    type: BadRequestErrorResponseEntity,
-    description: 'Invalid parameter provided',
-  })
-  @ApiInternalServerErrorResponse({
-    type: InternalServerErrorResponseEntity,
-    description: 'Internal server error',
-  })
-  updatePrimaryDetails(
-    @Body() dto: UpdatePrimaryDetailsDto,
-    @Req() request: Request,
-  ) {
-    return this.usersService.updatePersonalInfo(request.user.id, dto);
   }
 
   @Patch('/basic')
