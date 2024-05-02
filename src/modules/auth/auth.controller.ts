@@ -332,7 +332,7 @@ export class AuthController {
     description: 'Internal server error',
   })
   async forgotPin(@Body() dto: ForgotPinDto) {
-    return this.authService.forgotPin(dto.phoneNumber, dto.sendToEmail);
+    return this.authService.forgotPin(dto.phoneNumber, dto.email);
   }
 
   @Post('forgot/pin/verify')
@@ -357,7 +357,7 @@ export class AuthController {
     description: 'Internal server error',
   })
   async verifyResetPinRequest(@Body() dto: VerifyResetPinRequestDto) {
-    return this.authService.verifyForgotPinOtp(dto.phoneNumber, dto.otp);
+    return this.authService.verifyResetPinRequest(dto);
   }
 
   @Patch('reset/pin')
@@ -382,7 +382,7 @@ export class AuthController {
     description: 'Internal server error',
   })
   async resetPin(@Body() dto: ResetPinDto) {
-    return this.authService.resetPin(dto.phoneNumber, dto.pin);
+    return this.authService.resetPin(dto);
   }
 
   @Get('profile')

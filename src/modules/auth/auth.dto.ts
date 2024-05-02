@@ -1,7 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Gender } from '@prisma/client';
 import {
-  IsBoolean,
   IsEmail,
   IsEnum,
   IsNotEmpty,
@@ -178,37 +177,45 @@ export class SignupWithPasswordDto extends SignupDto {
 }
 
 export class ForgotPinDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     type: String,
     description: "The user's phone number",
     example: '+2349056748873',
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   @IsPhoneNumber('NG')
-  phoneNumber: string;
+  phoneNumber?: string;
 
   @ApiPropertyOptional({
-    type: Boolean,
-    description:
-      "Whether the verification otp should be sent to the user's email or not",
-    example: true,
+    type: String,
+    description: "The user's email",
+    example: 'example@gmail.com',
   })
   @IsOptional()
-  @IsBoolean()
-  sendToEmail?: boolean;
+  @IsEmail()
+  email?: string;
 }
 
 export class VerifyResetPinRequestDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     type: String,
     description: "The user's phone number",
     example: '+2349056748873',
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   @IsPhoneNumber('NG')
-  phoneNumber: string;
+  phoneNumber?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "The user's email",
+    example: 'example@gmail.com',
+  })
+  @IsOptional()
+  @IsEmail()
+  email?: string;
 
   @ApiProperty({
     type: String,
@@ -222,15 +229,24 @@ export class VerifyResetPinRequestDto {
 }
 
 export class ResetPinDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     type: String,
     description: "The user's phone number",
     example: '+2349056748873',
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   @IsPhoneNumber('NG')
-  phoneNumber: string;
+  phoneNumber?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "The user's email",
+    example: 'example@gmail.com',
+  })
+  @IsOptional()
+  @IsEmail()
+  email?: string;
 
   @ApiProperty({
     type: String,
