@@ -60,19 +60,23 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   @UseGuards(WsGuard)
   @SubscribeMessage('sendMessage')
-  async handleSendMessage(client: Socket, messageDto: MessageDto) {
+  async handleSendMessage(
+    client: Socket,
+    payload: { tempId: string; messageDto: MessageDto },
+  ) {
     try {
       const senderId = this.connectedUsers[client.id];
-      if (senderId === messageDto.recipientId)
+      if (senderId === payload.messageDto.recipientId)
         this.server
           .to(client.id)
           .emit('error', 'Sending message to self is not permitted');
 
       // validate message dto
-      const validation =
-        await messageDtoValidationSchema.safeParseAsync(messageDto);
+      const validation = await messageDtoValidationSchema.safeParseAsync(
+        payload.messageDto,
+      );
       if (validation.success === false) {
-        this.server
+        return this.server
           .to(client.id)
           .emit(
             'error',
@@ -82,7 +86,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       const message = await this.chatService.sendMessage(
         this.connectedUsers[client.id],
-        messageDto,
+        payload.messageDto,
       );
 
       // Send message to recipient
@@ -90,6 +94,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         senderId,
         messageId: message._id,
       });
+
+      // Inform user that message has been sent
+      this.server
+        .to(client.id)
+        .emit('messageSent', { tempId: payload.tempId, messageId: message.id });
     } catch (err) {
       console.error(err);
 
