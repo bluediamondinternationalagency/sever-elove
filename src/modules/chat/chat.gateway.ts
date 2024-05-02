@@ -82,7 +82,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           );
       }
 
-      const { chat, message } = await this.chatService.sendMessage(
+      const message = await this.chatService.sendMessage(
         this.connectedUsers[client.id],
         messageDto,
       );
@@ -91,7 +91,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       await this.queue.add('message', {
         senderId: client.id,
         messageId: message._id,
-        chatId: chat._id,
       });
     } catch (err) {
       console.error(err);
@@ -105,7 +104,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage('markMessageViewed')
   async handleMarkMessageViewed(
     client: Socket,
-    { chatId, messageId }: { chatId: string; messageId: string },
+    { messageId }: { messageId: string },
   ) {
     try {
       const message = await this.chatService.markMessageViewed(
@@ -114,7 +113,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       );
       this.server
         .to(message.senderId)
-        .emit('messageViewed', { chatId, messageId });
+        .emit('messageViewed', { matchId: message.matchId, messageId });
     } catch (err) {
       // Send error message to user
       this.server.to(client.id).emit('error', { message: err.message });

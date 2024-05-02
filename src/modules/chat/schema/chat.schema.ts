@@ -4,7 +4,10 @@ import { Message } from './message.schema';
 
 @Schema()
 export class Chat extends Document {
-  @Prop({ type: [String] })
+  @Prop({ type: String, required: true })
+  matchId: string;
+
+  @Prop({ type: [String], required: true })
   participants: string[];
 
   @Prop({ type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Message' }] })

@@ -20,6 +20,12 @@ export class Message extends Document {
   recipientId: string;
 
   @Prop({ required: true })
+  chatId: string;
+
+  @Prop({ required: true })
+  matchId: string;
+
+  @Prop({ required: true })
   timestamp: Date;
 
   @Prop({ required: true })

@@ -27,10 +27,9 @@ export class MessagesProcessor {
     job: Job<{
       senderId: string;
       messageId: string;
-      chatId: string;
     }>,
   ) {
-    const { senderId, messageId, chatId } = job.data;
+    const { senderId, messageId } = job.data;
 
     try {
       const action = async () => {
@@ -54,9 +53,10 @@ export class MessagesProcessor {
           message.recipientId,
           message._id,
         );
-        this.chatGateway.server
-          .to(senderId)
-          .emit('messageDelivered', { chatId, messageId: message._id });
+        this.chatGateway.server.to(senderId).emit('messageDelivered', {
+          matchId: message.matchId,
+          messageId: message._id,
+        });
       };
 
       return retryAsyncAction<void>(action, 5000, 5000);

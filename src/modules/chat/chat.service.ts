@@ -17,17 +17,16 @@ export class ChatService {
     private readonly matchesService: MatchesService,
   ) {}
 
-  async getMessages(
-    senderId: string,
-    recipientId: string,
-  ): Promise<Chat | null> {
-    // ensure recipient exists
-    const recipient = await this.usersService.getUser(recipientId);
-    if (!recipient) {
-      throw new WsException('Recipient not found');
-    }
+  async getMessagesByMatch(matchId: string): Promise<Message[]> {
+    const chat = await this.chatModel.findOne({ matchId });
 
-    return await this.chatModel.findOne({ senderId, recipientId });
+    // Get all messages in chat
+    if (chat) {
+      const messages = await this.messageModel
+        .find({ chatId: chat._id })
+        .sort({ createdAt: 1 });
+      return messages;
+    } else return [];
   }
 
   async getMessageById(id: string): Promise<Message | null> {
@@ -37,7 +36,7 @@ export class ChatService {
   async sendMessage(
     senderId: string,
     messageDto: MessageDto,
-  ): Promise<{ chat: Chat; message: Message } | null> {
+  ): Promise<Message | null> {
     const { recipientId, ...messageData } = messageDto;
 
     // ensure recipient exists
@@ -58,13 +57,15 @@ export class ChatService {
     let chat: Chat;
     try {
       chat = await this.chatModel.findOne({
-        participants: { $all: [senderId, recipientId] },
+        matchId: match.id,
       });
 
       const message = await this.messageModel.create({
         ...messageData,
         senderId,
         recipientId,
+        chatId: chat.id,
+        matchId: match.id,
         timestamp: new Date(),
       });
 
@@ -72,6 +73,7 @@ export class ChatService {
         chat.messages.push(message);
       } else {
         chat = new this.chatModel({
+          matchId: match.id,
           participants: [senderId, recipientId],
           messages: [message],
         });
@@ -79,10 +81,10 @@ export class ChatService {
 
       await chat.save();
 
-      return { chat, message };
+      return message;
     } catch (error) {
       console.error('Error sending message:', error);
-      return null; // Handle error appropriately (e.g., throw specific exception)
+      return null;
     }
   }
 
@@ -126,6 +128,7 @@ export class ChatService {
 
       message.viewed = true;
       await message.save();
+
       return message;
     } catch (error) {
       console.error('Error marking message viewed:', error);
