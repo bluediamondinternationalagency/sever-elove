@@ -54,7 +54,7 @@ export class ChatService {
       throw new WsException('Only matched users are allowed to chat');
     }
 
-    let chat: Chat;
+    let chat: Chat | null;
     try {
       chat = await this.chatModel.findOne({
         matchId: match.id,
