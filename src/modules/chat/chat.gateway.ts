@@ -130,6 +130,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
+  @UseGuards(WsGuard)
+  @SubscribeMessage('checkUserOnline')
+  async checkUserOnline(client: Socket, { userId }: { userId: string }) {
+    const socketIds = this.getUserSocketIds(userId);
+    if (socketIds) this.server.to(client.id).emit('userOnline', userId);
+  }
+
   getUserSocketIds(userId: string): string[] | null {
     const socketIds = Object.keys(this.connectedUsers)
       .filter((key) => this.connectedUsers[key] === userId)
