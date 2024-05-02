@@ -14,11 +14,15 @@ export class MessagesProcessor {
 
   @Process('userOnline')
   async handleUserOnline(job: Job<{ userId: string }>) {
+    if (this.chatGateway.getUserSocketIds(job.data.userId)?.length > 1) return;
+
     await this.chatGateway.broadcastUserOnlineOrOffline(job.data.userId);
   }
 
   @Process('userOffline')
   async handleUserOffline(job: Job<{ userId: string }>) {
+    if (this.chatGateway.getUserSocketIds(job.data.userId)) return;
+
     await this.chatGateway.broadcastUserOnlineOrOffline(job.data.userId, true);
   }
 

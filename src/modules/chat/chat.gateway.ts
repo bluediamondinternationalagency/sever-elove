@@ -10,7 +10,6 @@ import {
 } from '@nestjs/websockets';
 import { Queue } from 'bull';
 import { Server, Socket } from 'socket.io';
-import { MatchesService } from '../matches/matches.service';
 import { ChatService } from './chat.service';
 import { MessageDto, messageDtoValidationSchema } from './dto/message.dto';
 import { WsGuard } from './guards/chat.guard';
@@ -27,7 +26,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private readonly chatService: ChatService,
     private readonly jwtService: JwtService,
-    private readonly matchesService: MatchesService,
     @InjectQueue('messages') readonly queue: Queue,
   ) {}
 
