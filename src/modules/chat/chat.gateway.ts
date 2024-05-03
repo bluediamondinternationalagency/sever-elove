@@ -68,7 +68,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     try {
       const senderId = this.connectedUsers[client.id];
       if (senderId === messageDto.recipientId)
-        this.server
+        return this.server
           .to(client.id)
           .emit('error', 'Sending message to self is not permitted');
 
