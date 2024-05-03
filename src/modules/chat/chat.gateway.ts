@@ -84,10 +84,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           );
       }
 
-      const message = await this.chatService.sendMessage(
-        this.connectedUsers[client.id],
-        messageDto,
-      );
+      const message = await this.chatService.sendMessage(senderId, messageDto);
 
       // Send message to recipient
       await this.queue.add('message', {
@@ -99,7 +96,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.server.to(client.id).emit('messageSent', {
         tempId,
         matchId: message.matchId,
-        messageId: message.id,
+        messageId: message._id,
       });
     } catch (err) {
       console.error(err);
