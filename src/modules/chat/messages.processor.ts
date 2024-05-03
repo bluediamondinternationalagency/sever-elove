@@ -156,7 +156,7 @@ export class MessagesProcessor {
         if (!senderSocketIds) {
           throw new Error('Recipient not online');
         } else {
-          // Inform sender that message has been delivered
+          // Inform sender that message has been viewed
           senderSocketIds.forEach((senderSocketId) => {
             messageIds.forEach((messageId) =>
               this.chatGateway.server
@@ -170,7 +170,7 @@ export class MessagesProcessor {
       return retryAsyncAction<void>(action, 5000, 5000);
     } catch (error) {
       console.error(
-        `Error informing sender of delivered message: ${error.message}`,
+        `Error informing sender of viewed message: ${error.message}`,
       );
     }
   }
