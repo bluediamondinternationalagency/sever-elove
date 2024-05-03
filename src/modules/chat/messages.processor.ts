@@ -137,6 +137,43 @@ export class MessagesProcessor {
       );
     }
   }
+
+  @Process('messagesViewed')
+  async handleMessagesViewed(
+    job: Job<{
+      senderId: string;
+      payload: { matchId: string; messageIds: string[] };
+    }>,
+  ) {
+    const {
+      senderId,
+      payload: { matchId, messageIds },
+    } = job.data;
+
+    try {
+      const action = async () => {
+        const senderSocketIds = this.chatGateway.getUserSocketIds(senderId);
+        if (!senderSocketIds) {
+          throw new Error('Recipient not online');
+        } else {
+          // Inform sender that message has been delivered
+          senderSocketIds.forEach((senderSocketId) => {
+            messageIds.forEach((messageId) =>
+              this.chatGateway.server
+                .to(senderSocketId)
+                .emit('messageViewed', { matchId, messageId }),
+            );
+          });
+        }
+      };
+
+      return retryAsyncAction<void>(action, 5000, 5000);
+    } catch (error) {
+      console.error(
+        `Error informing sender of delivered message: ${error.message}`,
+      );
+    }
+  }
 }
 
 async function retryAsyncAction<T>(

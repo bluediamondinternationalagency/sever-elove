@@ -150,4 +150,43 @@ export class ChatService {
       throw error;
     }
   }
+
+  async markMessagesViewed(
+    userId: string,
+    messageIds: string[],
+  ): Promise<Message[]> {
+    try {
+      const messages = await this.messageModel
+        .find({ _id: { $in: messageIds } })
+        .exec();
+      if (!messages) {
+        throw new Error('Messages not found');
+      }
+
+      if (messages.some((message) => message.recipientId !== userId)) {
+        throw new Error(
+          'Only the recipient of a message can mark it as viewed',
+        );
+      }
+
+      // Ensure the recipient id of each message is the same
+      const recipientIds = messages.map((message) => message.recipientId);
+      if (new Set(recipientIds).size > 1) {
+        throw new Error(
+          'Only messages belonging to the same chat can be updated at once',
+        );
+      }
+
+      return Promise.all(
+        messages.map(async (message) => {
+          message.viewed = true;
+          await message.save();
+          return message;
+        }),
+      );
+    } catch (error) {
+      console.error('Error marking message viewed:', error);
+      throw error;
+    }
+  }
 }

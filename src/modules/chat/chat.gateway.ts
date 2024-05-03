@@ -136,21 +136,24 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   @UseGuards(WsGuard)
   @SubscribeMessage('markMessagesViewed')
-  async handleMarkMessagesViewed(client: Socket, messages: string[]) {
+  async handleMarkMessagesViewed(client: Socket, messageIds: string[]) {
     try {
-      messages.forEach(async (messageId) => {
-        const message = await this.chatService.markMessageViewed(
-          this.connectedUsers[client.id],
-          messageId,
-        );
+      if (messageIds.length === 0) return;
 
-        await this.queue.add('messageViewed', {
-          senderId: message.senderId,
-          payload: {
-            matchId: message.matchId,
-            messageId: message._id,
-          },
-        });
+      // Ensure there are no duplicate message ids in array
+      messageIds = Array.from(new Set(messageIds));
+
+      const viewedMessages = await this.chatService.markMessagesViewed(
+        this.connectedUsers[client.id],
+        messageIds,
+      );
+
+      await this.queue.add('messagesViewed', {
+        senderId: viewedMessages[0].senderId,
+        payload: {
+          matchId: viewedMessages[0].matchId,
+          messageIds: viewedMessages.map((message) => message._id),
+        },
       });
     } catch (err) {
       // Send error message to user
