@@ -179,6 +179,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       if (!match) throw new Error('Only matched users can chat');
 
       const recipientSocketIds = this.getUserSocketIds(recipientId);
+      if (!recipientSocketIds) return;
+
+      // Send typing status to recipient
       recipientSocketIds.forEach((recipientSocketId) =>
         this.server
           .to(recipientSocketId)
