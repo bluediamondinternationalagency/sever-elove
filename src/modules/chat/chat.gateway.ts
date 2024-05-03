@@ -131,6 +131,30 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @UseGuards(WsGuard)
+  @SubscribeMessage('markMessagesViewed')
+  async handleMarkMessagesViewed(client: Socket, messages: string[]) {
+    try {
+      messages.forEach(async (messageId) => {
+        const message = await this.chatService.markMessageViewed(
+          this.connectedUsers[client.id],
+          messageId,
+        );
+
+        await this.queue.add('messageViewed', {
+          senderId: message.senderId,
+          payload: {
+            matchId: message.matchId,
+            messageId: message._id,
+          },
+        });
+      });
+    } catch (err) {
+      // Send error message to user
+      this.server.to(client.id).emit('error', { message: err.message });
+    }
+  }
+
+  @UseGuards(WsGuard)
   @SubscribeMessage('checkUserOnline')
   async checkUserOnline(client: Socket, { userId }: { userId: string }) {
     const socketIds = this.getUserSocketIds(userId);
