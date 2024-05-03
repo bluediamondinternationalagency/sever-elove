@@ -99,8 +99,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         messageId: message._id,
       });
     } catch (err) {
-      console.error(err);
-
       // Send error message to user
       this.server.to(client.id).emit('error', this.errorHandler(err));
     }
@@ -127,7 +125,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       });
     } catch (err) {
       // Send error message to user
-      this.server.to(client.id).emit('error', { message: err.message });
+      this.server.to(client.id).emit('error', this.errorHandler(err));
     }
   }
 
@@ -154,7 +152,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       });
     } catch (err) {
       // Send error message to user
-      this.server.to(client.id).emit('error', { message: err.message });
+      this.server.to(client.id).emit('error', this.errorHandler(err));
     }
   }
 
@@ -187,8 +185,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           .emit('typing', { typing, userId: userId }),
       );
     } catch (err) {
+      console.error('Error handling user typing:', err);
+
       // Send error message to user
-      this.server.to(client.id).emit('error', { message: err.message });
+      this.server.to(client.id).emit('error', this.errorHandler(err));
     }
   }
 
