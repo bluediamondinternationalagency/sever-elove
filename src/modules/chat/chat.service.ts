@@ -33,7 +33,7 @@ export class ChatService {
     return this.messageModel.findOne({ _id: id });
   }
 
-  async getUserMatchesAndMatchRequests(userId: string): Promise<string[]> {
+  async getUserMatchesAndMatchRequestsIds(userId: string): Promise<string[]> {
     const matches = await this.matchesService.getAllMatches(userId);
     const matchIds = matches.map((match) =>
       match.matchId === userId ? match.initiatorId : match.matchId,

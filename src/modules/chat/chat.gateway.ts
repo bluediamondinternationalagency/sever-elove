@@ -10,6 +10,7 @@ import {
 } from '@nestjs/websockets';
 import { Queue } from 'bull';
 import { Server, Socket } from 'socket.io';
+import { MatchesService } from '../matches/matches.service';
 import { ChatService } from './chat.service';
 import { messageDtoValidationSchema } from './dto/message.dto';
 import { WsGuard } from './guards/chat.guard';
@@ -26,6 +27,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private readonly chatService: ChatService,
     private readonly jwtService: JwtService,
+    private readonly matchesService: MatchesService,
     @InjectQueue('messages') readonly queue: Queue,
   ) {}
 
@@ -94,9 +96,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       });
 
       // Inform user that message has been sent
-      this.server
-        .to(client.id)
-        .emit('messageSent', { tempId, messageId: message.id });
+      this.server.to(client.id).emit('messageSent', {
+        tempId,
+        matchId: message.matchId,
+        messageId: message.id,
+      });
     } catch (err) {
       console.error(err);
 
@@ -161,6 +165,33 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (socketIds) this.server.to(client.id).emit('userOnline', userId);
   }
 
+  @UseGuards(WsGuard)
+  @SubscribeMessage('typing')
+  async handleUserTyping(
+    client: Socket,
+    { typing, recipientId }: { typing: boolean; recipientId: string },
+  ) {
+    try {
+      const userId = this.connectedUsers[client.id];
+
+      const match = await this.matchesService.getMatchByPair(
+        userId,
+        recipientId,
+      );
+      if (!match) throw new Error('Only matched users can chat');
+
+      const recipientSocketIds = this.getUserSocketIds(recipientId);
+      recipientSocketIds.forEach((recipientSocketId) =>
+        this.server
+          .to(recipientSocketId)
+          .emit('typing', { typing, userId: userId }),
+      );
+    } catch (err) {
+      // Send error message to user
+      this.server.to(client.id).emit('error', { message: err.message });
+    }
+  }
+
   getUserSocketIds(userId: string): string[] | null {
     const socketIds = Object.keys(this.connectedUsers)
       .filter((key) => this.connectedUsers[key] === userId)
@@ -171,7 +202,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   async broadcastUserOnlineOrOffline(userId: string, offline = false) {
     const userMatchesAndMatchRequests =
-      await this.chatService.getUserMatchesAndMatchRequests(userId);
+      await this.chatService.getUserMatchesAndMatchRequestsIds(userId);
 
     // Let all user matches and received match requests know that the user is online
     userMatchesAndMatchRequests.forEach((matchId) => {
