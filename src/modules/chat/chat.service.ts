@@ -200,7 +200,10 @@ export class ChatService {
       }
 
       if (messages.some((message) => message.viewed === true)) {
-        throw new Error('Some messages have already been marked as viewed');
+        if (messages.every((message) => message.viewed === true))
+          throw new Error('Some messages have already been marked as viewed');
+
+        throw new Error('All messages have already been marked as viewed');
       }
 
       // Ensure the recipient id of each message is the same
