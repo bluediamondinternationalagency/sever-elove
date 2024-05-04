@@ -136,10 +136,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage('markMessagesViewed')
   async handleMarkMessagesViewed(client: Socket, messageIds: string[]) {
     try {
-      if (messageIds.length === 0) return;
-
       // Ensure there are no duplicate message ids in array
       messageIds = Array.from(new Set(messageIds));
+
+      if (messageIds.length === 0) return;
 
       const viewedMessages = await this.chatService.markMessagesViewed(
         this.connectedUsers[client.id],

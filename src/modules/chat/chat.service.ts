@@ -200,9 +200,7 @@ export class ChatService {
       }
 
       if (messages.some((message) => message.viewed === true)) {
-        throw new Error(
-          'Only messages that have not been viewed can be marked as viewed',
-        );
+        throw new Error('Some messages have already been marked as viewed');
       }
 
       // Ensure the recipient id of each message is the same
@@ -221,7 +219,7 @@ export class ChatService {
         }),
       );
     } catch (error) {
-      console.error('Error marking message viewed:', error);
+      console.error('Error marking messages viewed:', error);
       throw error;
     }
   }
