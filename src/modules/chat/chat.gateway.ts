@@ -48,6 +48,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.server
         .to(client.id)
         .emit('error', 'Malformed or expired token provided');
+      client.disconnect();
     }
   }
 
