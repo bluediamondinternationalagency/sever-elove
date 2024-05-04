@@ -115,7 +115,12 @@ export class MessagesProcessor {
         }
       };
 
-      return retryAsyncAction<void>(action, 5000, 5000);
+      return retryAsyncAction<void>(
+        action,
+        5000,
+        5000,
+        'broadcasting sent message',
+      );
     } catch (error) {
       console.error(`Error informing sender of sent message: ${error.message}`);
     }
@@ -146,7 +151,12 @@ export class MessagesProcessor {
         }
       };
 
-      return retryAsyncAction<void>(action, 5000, 5000);
+      return retryAsyncAction<void>(
+        action,
+        5000,
+        5000,
+        'broadcasting delivered message',
+      );
     } catch (error) {
       console.error(
         `Error informing sender of delivered message: ${error.message}`,
@@ -179,7 +189,12 @@ export class MessagesProcessor {
         }
       };
 
-      return retryAsyncAction<void>(action, 5000, 5000);
+      return retryAsyncAction<void>(
+        action,
+        5000,
+        5000,
+        'broadcasting viewed message',
+      );
     } catch (error) {
       console.error(
         `Error informing sender of viewed message: ${error.message}`,
@@ -217,7 +232,12 @@ export class MessagesProcessor {
         }
       };
 
-      return retryAsyncAction<void>(action, 5000, 5000);
+      return retryAsyncAction<void>(
+        action,
+        5000,
+        5000,
+        'broadcasting viewed messages',
+      );
     } catch (error) {
       console.error(
         `Error informing sender of viewed messages: ${error.message}`,
@@ -272,6 +292,7 @@ async function retryAsyncAction<T>(
   action: () => T | Promise<T>,
   maxRetries: number = 3,
   retryDelay: number = 5000,
+  name?: string,
 ): Promise<T> {
   try {
     return await action();
@@ -280,12 +301,17 @@ async function retryAsyncAction<T>(
       throw error;
     }
 
-    console.log(`Retrying action in ${retryDelay / 1000} seconds...`);
+    console.log(
+      `Retrying ${name || action} in ${retryDelay / 1000} seconds...`,
+    );
     return new Promise((resolve, reject) => {
       setTimeout(async () => {
         try {
           resolve(await retryAsyncAction(action, maxRetries - 1, retryDelay));
         } catch (retryError) {
+          console.log(
+            `Retrying ${name || action} failed: ${retryError.message}`,
+          );
           reject(retryError);
         }
       }, retryDelay);
