@@ -92,11 +92,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         messageId: message._id,
       });
 
-      // Inform user that message has been sent
-      this.server.to(client.id).emit('messageSent', {
-        tempId,
-        matchId: message.matchId,
-        messageId: message._id,
+      await this.queue.add('messageSent', {
+        senderId,
+        payload: {
+          tempId,
+          matchId: message.matchId,
+          messageId: message._id,
+        },
       });
     } catch (err) {
       // Send error message to user
@@ -201,23 +203,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       .map((key) => key);
 
     return socketIds.length === 0 ? null : socketIds;
-  }
-
-  async broadcastUserOnlineOrOffline(userId: string, offline = false) {
-    const userMatchesAndMatchRequests =
-      await this.chatService.getUserMatchesAndMatchRequestsIds(userId);
-
-    // Let all user matches and received match requests know that the user is online
-    userMatchesAndMatchRequests.forEach((matchId) => {
-      const socketIds = this.getUserSocketIds(matchId);
-      if (socketIds) {
-        socketIds.forEach((socketId) => {
-          this.server
-            .to(socketId)
-            .emit(offline ? 'userOffline' : 'userOnline', userId);
-        });
-      }
-    });
   }
 
   private errorHandler(err: any) {
