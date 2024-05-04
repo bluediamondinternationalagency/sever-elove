@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { Job } from 'bull';
 import { ChatGateway } from './chat.gateway';
 import { ChatService } from './chat.service';
+import { Message } from './schema/message.schema';
 
 type ResponsePayload = { matchId: string; messageId: string };
 type MessageSentResponsePayload = { tempId: string } & ResponsePayload;
@@ -14,6 +15,10 @@ type EmitParams = {
 type EmitMessageSentParams = {
   recipientSocketId: string;
   payload: MessageSentResponsePayload;
+};
+type EmitMessageReceivedParams = {
+  recipientSocketId: string;
+  message: Message;
 };
 
 @Injectable()
@@ -63,10 +68,7 @@ export class MessagesProcessor {
         recipientSocketIds.forEach((recipientSocketId) => {
           this.emitMessageReceived({
             recipientSocketId,
-            payload: {
-              matchId: message.matchId,
-              messageId: message._id,
-            },
+            message,
           });
         });
 
@@ -264,10 +266,13 @@ export class MessagesProcessor {
       .emit('messageDelivered', payload);
   }
 
-  private emitMessageReceived({ recipientSocketId, payload }: EmitParams) {
+  private emitMessageReceived({
+    recipientSocketId,
+    message,
+  }: EmitMessageReceivedParams) {
     this.chatGateway.server
       .to(recipientSocketId)
-      .emit('messageReceived', payload);
+      .emit('messageReceived', message);
   }
 
   private async broadcastUserOnlineOrOffline(userId: string, offline = false) {
