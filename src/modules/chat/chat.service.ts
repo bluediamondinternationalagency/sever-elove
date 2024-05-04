@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { WsException } from '@nestjs/websockets';
-import { Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
 import { MatchesService } from '../matches/matches.service';
 import { UsersService } from '../users/users.service';
 import { MessageDto } from './dto/message.dto';
@@ -108,6 +108,11 @@ export class ChatService {
     messageId: string,
   ): Promise<Message> {
     try {
+      // Ensure messageId is a valid ObjectId
+      if (!mongoose.Types.ObjectId.isValid(messageId)) {
+        throw new Error('Invalid message ID');
+      }
+
       const message = await this.messageModel.findById(messageId);
       if (!message) {
         throw new Error('Message not found');
@@ -117,6 +122,10 @@ export class ChatService {
         throw new Error(
           'Only the recipient of a message can mark it as received',
         );
+      }
+
+      if (message.received) {
+        throw new Error('Message has already been marked as received');
       }
 
       message.received = true;
@@ -130,6 +139,11 @@ export class ChatService {
 
   async markMessageViewed(userId: string, messageId: string): Promise<Message> {
     try {
+      // Ensure messageId is a valid ObjectId
+      if (!mongoose.Types.ObjectId.isValid(messageId)) {
+        throw new Error('Invalid message ID');
+      }
+
       const message = await this.messageModel.findById(messageId);
       if (!message) {
         throw new Error('Message not found');
@@ -139,6 +153,16 @@ export class ChatService {
         throw new Error(
           'Only the recipient of a message can mark it as viewed',
         );
+      }
+
+      if (!message.received) {
+        throw new Error(
+          'Only messages that have been received can be marked as viewed',
+        );
+      }
+
+      if (message.viewed) {
+        throw new Error('Message has already been marked as viewed');
       }
 
       message.viewed = true;
@@ -166,6 +190,18 @@ export class ChatService {
       if (messages.some((message) => message.recipientId !== userId)) {
         throw new Error(
           'Only the recipient of a message can mark it as viewed',
+        );
+      }
+
+      if (messages.some((message) => message.received !== true)) {
+        throw new Error(
+          'Only messages that have been received can be marked as viewed',
+        );
+      }
+
+      if (messages.some((message) => message.viewed === true)) {
+        throw new Error(
+          'Only messages that have not been viewed can be marked as viewed',
         );
       }
 
