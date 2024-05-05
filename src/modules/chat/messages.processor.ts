@@ -86,7 +86,7 @@ export class MessagesProcessor {
         });
       };
 
-      return retryAsyncAction<void>(action, 5000, 5000);
+      return retryAsyncAction<void>(action, 5000, 5000, 'broadcasting message');
     } catch (error) {
       console.error(`Error delivering message: ${error.message}`);
     }

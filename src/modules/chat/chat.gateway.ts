@@ -119,6 +119,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         messageId,
       );
 
+      if (!message) return;
       await this.queue.add('messageViewed', {
         senderId: message.senderId,
         payload: {
@@ -145,6 +146,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         this.connectedUsers[client.id],
         messageIds,
       );
+
+      if (viewedMessages.length === 0) return;
 
       await this.queue.add('messagesViewed', {
         senderId: viewedMessages[0].senderId,

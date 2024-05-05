@@ -137,7 +137,10 @@ export class ChatService {
     }
   }
 
-  async markMessageViewed(userId: string, messageId: string): Promise<Message> {
+  async markMessageViewed(
+    userId: string,
+    messageId: string,
+  ): Promise<Message | null> {
     try {
       // Ensure messageId is a valid ObjectId
       if (!mongoose.Types.ObjectId.isValid(messageId)) {
@@ -162,7 +165,7 @@ export class ChatService {
       }
 
       if (message.viewed) {
-        throw new Error('Message has already been marked as viewed');
+        return null;
       }
 
       message.viewed = true;
@@ -180,7 +183,7 @@ export class ChatService {
     messageIds: string[],
   ): Promise<Message[]> {
     try {
-      const messages = await this.messageModel
+      let messages = await this.messageModel
         .find({ _id: { $in: messageIds } })
         .exec();
       if (!messages) {
@@ -199,12 +202,7 @@ export class ChatService {
         );
       }
 
-      if (messages.some((message) => message.viewed === true)) {
-        if (messages.every((message) => message.viewed === true))
-          throw new Error('Some messages have already been marked as viewed');
-
-        throw new Error('All messages have already been marked as viewed');
-      }
+      messages = messages.filter((message) => !message.viewed);
 
       // Ensure the recipient id of each message is the same
       const recipientIds = messages.map((message) => message.recipientId);
