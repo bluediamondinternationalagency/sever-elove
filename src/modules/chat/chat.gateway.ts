@@ -12,7 +12,7 @@ import { Queue } from 'bull';
 import { Server, Socket } from 'socket.io';
 import { MatchesService } from '../matches/matches.service';
 import { ChatService } from './chat.service';
-import { messageDtoValidationSchema } from './dto/message.dto';
+import { MessageDto, messageDtoValidationSchema } from './dto/message.dto';
 import { WsGuard } from './guards/chat.guard';
 
 @WebSocketGateway(5001)
@@ -63,7 +63,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   @UseGuards(WsGuard)
   @SubscribeMessage('sendMessage')
-  async handleSendMessage(client: Socket, dto) {
+  async handleSendMessage(
+    client: Socket,
+    dto: MessageDto & { tempId: string },
+  ) {
     const { tempId, ...messageDto } = dto;
 
     try {
