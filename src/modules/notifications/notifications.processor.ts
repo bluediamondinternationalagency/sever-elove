@@ -5,6 +5,7 @@ import { CourierClient } from '@trycourier/courier';
 import { Job } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
 import { SendNotificationDto } from './notifications.dto';
+import { NotificationsService } from './notifications.service';
 
 @Injectable()
 @Processor('notifications')
@@ -14,6 +15,7 @@ export class NotificationsProcessor {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly configService: ConfigService,
+    private readonly notificationsService: NotificationsService,
   ) {
     this.courier = new CourierClient({
       authorizationToken: this.configService.getOrThrow('COURIER_API_KEY'),
@@ -21,14 +23,16 @@ export class NotificationsProcessor {
   }
 
   @Process('sendNotification')
-  async sendNotification(
-    job: Job<{ dto: SendNotificationDto; fcmToken: string }>,
-  ) {
-    const { dto, fcmToken } = job.data;
+  async sendNotification(job: Job<{ dto: SendNotificationDto }>) {
+    const { dto } = job.data;
 
     const notification = await this.prismaService.notification.create({
       data: dto,
     });
+
+    const fcmToken = await this.notificationsService.getFcmToken(
+      dto.recipientId,
+    );
 
     if (fcmToken) {
       this.courier.send({

@@ -41,6 +41,10 @@ export class NotificationsService {
     });
   }
 
+  getFcmToken(userId: string) {
+    return this.redisService.get(`${this.redisKeyPrefix}:${userId}`);
+  }
+
   async subscribeToNotifications(userId: string, fcmToken: string) {
     await this.redisService.save(`${this.redisKeyPrefix}:${userId}`, fcmToken);
 
@@ -78,10 +82,6 @@ export class NotificationsService {
   }
 
   async sendNotification(dto: SendNotificationDto) {
-    const fcmToken = await this.redisService.get(
-      `${this.redisKeyPrefix}:${dto.recipientId}`,
-    );
-
-    await this.notificationsQueue.add('sendNotification', { fcmToken, dto });
+    await this.notificationsQueue.add('sendNotification', { dto });
   }
 }
