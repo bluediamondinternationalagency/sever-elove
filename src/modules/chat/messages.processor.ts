@@ -1,6 +1,7 @@
 import { Process, Processor } from '@nestjs/bull';
 import { Injectable } from '@nestjs/common';
 import { Job } from 'bull';
+import { BaseProcessor } from '../core/base.processor';
 import { ChatGateway } from './chat.gateway';
 import { ChatService } from './chat.service';
 import { Message } from './schema/message.schema';
@@ -23,11 +24,13 @@ type EmitMessageReceivedParams = {
 
 @Injectable()
 @Processor('messages')
-export class MessagesProcessor {
+export class MessagesProcessor extends BaseProcessor {
   constructor(
     private readonly chatGateway: ChatGateway,
     private readonly chatService: ChatService,
-  ) {}
+  ) {
+    super();
+  }
 
   @Process('userOnline')
   async handleUserOnline(job: Job<{ userId: string }>) {
@@ -86,7 +89,12 @@ export class MessagesProcessor {
         });
       };
 
-      return retryAsyncAction<void>(action, 5000, 5000, 'broadcasting message');
+      return this.retryAsyncAction<void>(
+        action,
+        5000,
+        5000,
+        'broadcasting message',
+      );
     } catch (error) {
       console.error(`Error delivering message: ${error.message}`);
     }
@@ -117,7 +125,7 @@ export class MessagesProcessor {
         }
       };
 
-      return retryAsyncAction<void>(
+      return this.retryAsyncAction<void>(
         action,
         5000,
         5000,
@@ -153,7 +161,7 @@ export class MessagesProcessor {
         }
       };
 
-      return retryAsyncAction<void>(
+      return this.retryAsyncAction<void>(
         action,
         5000,
         5000,
@@ -191,7 +199,7 @@ export class MessagesProcessor {
         }
       };
 
-      return retryAsyncAction<void>(
+      return this.retryAsyncAction<void>(
         action,
         5000,
         5000,
@@ -234,7 +242,7 @@ export class MessagesProcessor {
         }
       };
 
-      return retryAsyncAction<void>(
+      return this.retryAsyncAction<void>(
         action,
         5000,
         5000,
@@ -289,39 +297,6 @@ export class MessagesProcessor {
             .emit(offline ? 'userOffline' : 'userOnline', userId);
         });
       }
-    });
-  }
-}
-
-async function retryAsyncAction<T>(
-  action: () => T | Promise<T>,
-  maxRetries: number = 3,
-  retryDelay: number = 5000,
-  name?: string,
-): Promise<T> {
-  try {
-    return await action();
-  } catch (error) {
-    if (maxRetries <= 0) {
-      throw error;
-    }
-
-    console.log(
-      `Retrying ${name || 'action'} in ${retryDelay / 1000} seconds...`,
-    );
-    return new Promise((resolve, reject) => {
-      setTimeout(async () => {
-        try {
-          resolve(
-            await retryAsyncAction(action, maxRetries - 1, retryDelay, name),
-          );
-        } catch (retryError) {
-          console.log(
-            `Retrying ${name || 'action'} failed: ${retryError.message}`,
-          );
-          reject(retryError);
-        }
-      }, retryDelay);
     });
   }
 }

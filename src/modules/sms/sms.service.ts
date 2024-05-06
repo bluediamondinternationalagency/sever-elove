@@ -1,44 +1,18 @@
+import { InjectQueue } from '@nestjs/bull';
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { CourierClient } from '@trycourier/courier';
+import { Queue } from 'bull';
+
+export type SendSmsDto = {
+  phoneNumber: string;
+  data: Record<string, any>;
+  templateId: string;
+};
 
 @Injectable()
 export class SmsService {
-  // TODO: Use events to delegate sending of an SMS for efficiency
-  private readonly courier: CourierClient;
+  constructor(@InjectQueue('sms') readonly smsQueue: Queue) {}
 
-  constructor(private readonly configService: ConfigService) {
-    this.courier = new CourierClient({
-      authorizationToken: this.configService.getOrThrow('COURIER_API_KEY'),
-    });
-  }
-
-  async sendSms({
-    phoneNumber,
-    data,
-    templateId,
-  }: {
-    phoneNumber: string;
-    data: Record<string, any>;
-    templateId: string;
-  }) {
-    return await this.courier.send({
-      message: {
-        to: {
-          phone_number: phoneNumber,
-        },
-        // providers: {
-        //   'africastalking-sms': {
-        //     override: {
-        //       body: {
-        //         from: '12345',
-        //       },
-        //     },
-        //   },
-        // },
-        template: templateId,
-        data,
-      },
-    });
+  async sendSms(dto: SendSmsDto) {
+    await this.smsQueue.add('sendSms', { dto });
   }
 }

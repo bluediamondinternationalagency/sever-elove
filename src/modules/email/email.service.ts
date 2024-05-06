@@ -1,69 +1,40 @@
+import { InjectQueue } from '@nestjs/bull';
 import { Injectable } from '@nestjs/common';
-import { SeaMailerClient } from 'seamailer-nodejs';
-import seamailer from 'src/lib/seamailer';
+import { Queue } from 'bull';
+
+export type SendEmailDto = {
+  subject: string;
+  recipient: string;
+  message?: string;
+  templateId?: number;
+  variables?: Record<string, string>;
+  htmlPart?: string;
+};
+
+export type SendBulkEmailDto = {
+  subject: string;
+  recipients: string[];
+  message?: string;
+  templateId?: number;
+  variables?: Record<string, string>;
+  htmlPart?: string;
+};
 
 @Injectable()
 export class EmailService {
-  private readonly seamailer: SeaMailerClient;
+  constructor(@InjectQueue('email') readonly emailQueue: Queue) {}
 
-  constructor() {
-    this.seamailer = seamailer();
+  async sendEmail(dto: SendEmailDto) {
+    await this.emailQueue.add('sendEmail', { dto });
   }
 
-  async sendEmail({
-    subject,
-    recipient,
-    message,
-    templateId,
-    variables,
-    htmlPart,
-  }: {
-    subject: string;
-    recipient: string;
-    message?: string;
-    templateId?: number;
-    variables?: Record<string, string>;
-    htmlPart?: string;
-  }) {
-    // TODO: Use events to delegate sending of an email for efficiency
+  async sendBulkEmail(dto: SendBulkEmailDto) {
+    await this.emailQueue.add('sendBulkEmail', { dto });
 
-    await this.seamailer.sendMail({
-      from: {
-        email: 'readyy4marriage@gmail.com',
-        name: 'R4M',
-      },
-      to: [{ email: recipient }],
-      textPart: message,
-      subject,
-      htmlPart,
-      templateId,
-      variables,
-    });
-  }
+    const { recipients, ...sendEmailDto } = dto;
 
-  async sendBulkEmail({
-    subject,
-    recipients,
-    message,
-    templateId,
-    variables,
-  }: {
-    subject: string;
-    recipients: string[];
-    message?: string;
-    templateId?: number;
-    variables?: Record<string, string>;
-  }) {
-    await this.seamailer.sendMail({
-      from: {
-        email: 'readyy4marriage@gmail.com',
-        name: 'R4M',
-      },
-      to: recipients.map((recipient) => ({ email: recipient })),
-      textPart: message,
-      subject,
-      templateId,
-      variables,
+    recipients.forEach((recipient) => {
+      this.emailQueue.add('sendEmail', { dto: { ...sendEmailDto, recipient } });
     });
   }
 }

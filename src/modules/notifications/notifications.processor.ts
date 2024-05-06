@@ -3,13 +3,14 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CourierClient } from '@trycourier/courier';
 import { Job } from 'bull';
+import { BaseProcessor } from '../core/base.processor';
 import { PrismaService } from '../prisma/prisma.service';
 import { SendNotificationDto } from './notifications.dto';
 import { NotificationsService } from './notifications.service';
 
 @Injectable()
 @Processor('notifications')
-export class NotificationsProcessor {
+export class NotificationsProcessor extends BaseProcessor {
   private readonly courier: CourierClient;
 
   constructor(
@@ -17,6 +18,8 @@ export class NotificationsProcessor {
     private readonly configService: ConfigService,
     private readonly notificationsService: NotificationsService,
   ) {
+    super();
+
     this.courier = new CourierClient({
       authorizationToken: this.configService.getOrThrow('COURIER_API_KEY'),
     });
@@ -30,11 +33,13 @@ export class NotificationsProcessor {
       data: dto,
     });
 
-    const fcmToken = await this.notificationsService.getFcmToken(
-      dto.recipientId,
-    );
+    const action = async () => {
+      const fcmToken = await this.notificationsService.getFcmToken(
+        dto.recipientId,
+      );
 
-    if (fcmToken) {
+      if (!fcmToken) throw new Error('User not subscribed to notifications');
+
       await this.courier.send({
         message: {
           to: {
@@ -50,6 +55,13 @@ export class NotificationsProcessor {
           },
         },
       });
-    }
+    };
+
+    return this.retryAsyncAction<void>(
+      action,
+      5000,
+      5000,
+      'sending notification',
+    );
   }
 }
