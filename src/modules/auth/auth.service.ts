@@ -170,6 +170,16 @@ export class AuthService {
           lastReplenishDate: new Date(),
         },
       }),
+      this.prismaService.userBasicDetail.create({
+        data: {
+          userId: user.id,
+        },
+      }),
+      this.prismaService.userAdvancedDetail.create({
+        data: {
+          userId: user.id,
+        },
+      }),
       this.prismaService.userMaterialPoint.create({
         data: {
           userId: user.id,

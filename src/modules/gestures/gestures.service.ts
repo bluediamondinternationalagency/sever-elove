@@ -55,19 +55,9 @@ export class GesturesService {
         );
     }
 
-    return this.prismaService.userGesture.upsert({
+    return this.prismaService.userGesture.update({
       where: { userId },
-      create: {
-        userId,
-        breakdown: {
-          [GestureType.WAVE]: 15,
-          [GestureType.HEART]: 5,
-          [GestureType.ROSE]: 0,
-        },
-        lastReplenishDate: new Date(),
-        total: 20,
-      },
-      update: {
+      data: {
         breakdown: {
           [GestureType.WAVE]:
             user.gestureOverview.breakdown[GestureType.WAVE] + 15,
@@ -95,20 +85,11 @@ export class GesturesService {
     if (!sender) throw new NotFoundException('Sender not found');
 
     // Fetch or create user gesture overview
-    const userGestureOverview = await this.prismaService.userGesture.upsert({
-      where: { userId },
-      create: {
-        userId,
-        breakdown: {
-          [GestureType.WAVE]: 15,
-          [GestureType.HEART]: 5,
-          [GestureType.ROSE]: 0,
-        },
-        lastReplenishDate: new Date(),
-        total: 20,
+    const userGestureOverview = await this.prismaService.userGesture.findUnique(
+      {
+        where: { userId },
       },
-      update: {},
-    });
+    );
 
     if (userGestureOverview.total === 0)
       throw new BadRequestException('Insufficient gestures left');
