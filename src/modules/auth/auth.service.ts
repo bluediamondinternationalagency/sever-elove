@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { User } from '@prisma/client';
 import { compare, hash } from 'src/lib/bcrypt';
 import { generateRandomNumString } from 'src/utils/misc';
 import { EmailService } from '../email/email.service';
@@ -136,7 +137,11 @@ export class AuthService {
       data: {
         phoneNumber: dto.phoneNumber,
         email: dto.email,
-        name: dto.name,
+        name: dto.name
+          .split(' ')
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .map((word) => word.trim())
+          .join(' '),
         gender: dto.gender,
         pin: dto.pin,
         phoneNumberVerified,
@@ -342,7 +347,7 @@ export class AuthService {
     if (!phoneNumber && !email)
       throw new BadRequestException('Phone number or email is required');
 
-    let user;
+    let user: User;
 
     if (phoneNumber) {
       user = await this.prismaService.user.findUnique({
