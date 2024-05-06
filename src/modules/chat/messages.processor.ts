@@ -312,7 +312,9 @@ async function retryAsyncAction<T>(
     return new Promise((resolve, reject) => {
       setTimeout(async () => {
         try {
-          resolve(await retryAsyncAction(action, maxRetries - 1, retryDelay));
+          resolve(
+            await retryAsyncAction(action, maxRetries - 1, retryDelay, name),
+          );
         } catch (retryError) {
           console.log(
             `Retrying ${name || 'action'} failed: ${retryError.message}`,

@@ -12,12 +12,20 @@ export class SendNotificationDto {
   recipientId: string;
 
   @ApiProperty({
-    description: 'The message of the notification',
+    description: 'The title of the notification',
     example: "You've received a new message",
   })
   @IsOptional()
   @IsString()
-  message?: string;
+  title: string;
+
+  @ApiProperty({
+    description: 'The body of the notification',
+    example: 'Description of notification',
+  })
+  @IsOptional()
+  @IsString()
+  body: string;
 
   @ApiProperty({
     description: 'Extra data relevant to the notification type',

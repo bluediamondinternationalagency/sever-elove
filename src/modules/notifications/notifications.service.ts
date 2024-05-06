@@ -1,6 +1,6 @@
-import { HttpService } from '@nestjs/axios';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { type AxiosError } from 'axios';
+import { ConfigService } from '@nestjs/config';
+import { CourierClient } from '@trycourier/courier';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { SendNotificationDto } from './notifications.dto';
@@ -17,12 +17,17 @@ export enum NotificationType {
 @Injectable()
 export class NotificationsService {
   private readonly redisKeyPrefix = 'SUBSCRIBED';
+  private readonly courier: CourierClient;
 
   constructor(
     private readonly prismaService: PrismaService,
     private readonly redisService: RedisService,
-    private readonly httpService: HttpService,
-  ) {}
+    private readonly configService: ConfigService,
+  ) {
+    this.courier = new CourierClient({
+      authorizationToken: this.configService.getOrThrow('COURIER_API_KEY'),
+    });
+  }
 
   getNotifications(userId: string) {
     return this.prismaService.notification.findMany({
@@ -41,8 +46,8 @@ export class NotificationsService {
     });
   }
 
-  async subscribeToNotifications(userId: string, endpoint: string) {
-    await this.redisService.save(`${this.redisKeyPrefix}:${userId}`, endpoint);
+  async subscribeToNotifications(userId: string, fcmToken: string) {
+    await this.redisService.save(`${this.redisKeyPrefix}:${userId}`, fcmToken);
 
     return {
       message: 'Successfully subscribed to notifications',
@@ -77,26 +82,32 @@ export class NotificationsService {
     });
   }
 
-  async sendNotification(data: SendNotificationDto) {
+  async sendNotification(dto: SendNotificationDto) {
     // TODO: Use events to delegate sending of a notification for efficiency
 
     const notification = await this.prismaService.notification.create({
-      data,
+      data: dto,
     });
 
-    // make the call to the recipient's id notification endpoint if it exists
-    const endpoint = await this.redisService.get(
-      `${this.redisKeyPrefix}:${data.recipientId}`,
+    const fcmToken = await this.redisService.get(
+      `${this.redisKeyPrefix}:${dto.recipientId}`,
     );
-    if (endpoint) {
-      this.httpService.axiosRef
-        .post(endpoint as string, notification)
-        .catch((error: AxiosError) => {
-          console.error(
-            'An error occurred while trying to call a notification endpoint',
-            error,
-          );
-        });
+
+    if (fcmToken) {
+      this.courier.send({
+        message: {
+          to: {
+            firebaseToken: fcmToken,
+          },
+          template: this.configService.getOrThrow('NOTIFICATION_TEMPLATE_ID'),
+          data: {
+            title: dto.title,
+            body: dto.body,
+            type: dto.type,
+            data: dto.data,
+          },
+        },
+      });
     }
 
     return notification;

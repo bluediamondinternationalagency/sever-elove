@@ -19,7 +19,6 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { isURL } from 'class-validator';
 import { Request } from 'express';
 import { NotAccessRestricted } from '../auth/auth.decorator';
 import { AuthGuard } from '../auth/auth.guard';
@@ -97,15 +96,13 @@ export class NotificationsController {
   })
   async subscribeToNotifications(
     @Req() req: Request,
-    @Query('endpoint') endpoint: string,
+    @Query('fcmToken') fcmToken: string,
   ) {
-    if (!endpoint)
-      throw new BadRequestException('Endpoint to call is required');
-    if (!isURL(endpoint)) throw new BadRequestException('Invalid endpoint');
+    if (!fcmToken) throw new BadRequestException('Firebase token is required');
 
     return this.notificationsService.subscribeToNotifications(
       req.user.id,
-      endpoint,
+      fcmToken,
     );
   }
 
