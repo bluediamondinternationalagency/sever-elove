@@ -1,6 +1,6 @@
+import { InjectQueue } from '@nestjs/bull';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { CourierClient } from '@trycourier/courier';
+import { Queue } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { SendNotificationDto } from './notifications.dto';
@@ -17,19 +17,14 @@ export enum NotificationType {
 @Injectable()
 export class NotificationsService {
   private readonly redisKeyPrefix = 'SUBSCRIBED';
-  private readonly courier: CourierClient;
 
   constructor(
     private readonly prismaService: PrismaService,
     private readonly redisService: RedisService,
-    private readonly configService: ConfigService,
-  ) {
-    this.courier = new CourierClient({
-      authorizationToken: this.configService.getOrThrow('COURIER_API_KEY'),
-    });
-  }
+    @InjectQueue('notifications') readonly notificationsQueue: Queue,
+  ) {}
 
-  getNotifications(userId: string) {
+  async getNotifications(userId: string) {
     return this.prismaService.notification.findMany({
       where: {
         recipientId: userId,
@@ -83,40 +78,10 @@ export class NotificationsService {
   }
 
   async sendNotification(dto: SendNotificationDto) {
-    // TODO: Use events to delegate sending of a notification for efficiency
-
-    const notification = await this.prismaService.notification.create({
-      data: dto,
-    });
-
     const fcmToken = await this.redisService.get(
       `${this.redisKeyPrefix}:${dto.recipientId}`,
     );
 
-    if (fcmToken) {
-      this.courier.send({
-        message: {
-          to: {
-            firebaseToken: fcmToken,
-          },
-          template: this.configService.getOrThrow('NOTIFICATION_TEMPLATE_ID'),
-          data: {
-            id: notification.id,
-            title: dto.title,
-            body: dto.body,
-            type: dto.type,
-            data: dto.data,
-          },
-        },
-      });
-    }
-
-    return notification;
-  }
-
-  sendNotifications(data: SendNotificationDto[]) {
-    return this.prismaService.notification.createMany({
-      data,
-    });
+    await this.notificationsQueue.add('sendNotification', { fcmToken, dto });
   }
 }
