@@ -223,9 +223,13 @@ export class GesturesService {
     recipientId: string,
     gestureType: GestureType,
   ) {
+    const sender = await this.usersService.getUser(senderId);
+    const recipient = await this.usersService.getUser(recipientId);
+
     await Promise.all([
       this.notificationsService.sendNotification({
-        message: "You've sent a gesture!",
+        title: `You've sent a ${gestureType}!`,
+        body: `You've sent a ${gestureType} to ${recipient.name}`,
         recipientId: senderId,
         data: {
           type: gestureType,
@@ -234,7 +238,8 @@ export class GesturesService {
         type: NotificationType.SENT_GESTURE,
       }),
       this.notificationsService.sendNotification({
-        message: "You've received a gesture!",
+        title: `You've received a ${gestureType}!!`,
+        body: `${sender.name} just sent you a ${gestureType}`,
         recipientId,
         data: {
           type: gestureType,

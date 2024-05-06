@@ -101,6 +101,7 @@ export class NotificationsService {
           },
           template: this.configService.getOrThrow('NOTIFICATION_TEMPLATE_ID'),
           data: {
+            id: notification.id,
             title: dto.title,
             body: dto.body,
             type: dto.type,

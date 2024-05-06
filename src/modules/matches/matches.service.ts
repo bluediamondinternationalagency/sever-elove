@@ -147,9 +147,27 @@ export class MatchesService {
         'A match request already exists from this sender to this receiver',
       );
 
+    const sender = await this.prismaService.user.findUnique({
+      where: {
+        id: senderId,
+      },
+      select: {
+        name: true,
+      },
+    });
+    const recipient = await this.prismaService.user.findUnique({
+      where: {
+        id: recipientId,
+      },
+      select: {
+        name: true,
+      },
+    });
+
     // Send notifications to each party
     this.notificationsService.sendNotification({
-      message: 'You have sent a match request',
+      title: `You have sent a match request to ${recipient.name}`,
+      body: '',
       recipientId: senderId,
       type: NotificationType.SENT_MATCH_REQUEST,
       data: {
@@ -157,7 +175,8 @@ export class MatchesService {
       },
     });
     this.notificationsService.sendNotification({
-      message: 'You have received a match request',
+      title: `${sender.name} sent you a match request`,
+      body: '',
       recipientId: senderId,
       type: NotificationType.RECEIVED_MATCH_REQUEST,
       data: {
@@ -184,6 +203,13 @@ export class MatchesService {
       where: {
         id: matchRequestId,
       },
+      include: {
+        recipient: {
+          select: {
+            name: true,
+          },
+        },
+      },
     });
     if (!matchRequest) throw new NotFoundException('Match request not found');
     if (matchRequest.recipientId !== userId)
@@ -203,7 +229,8 @@ export class MatchesService {
     });
 
     this.notificationsService.sendNotification({
-      message: 'Your match request was rejected',
+      title: `Your match request was rejected`,
+      body: `Your match request to ${matchRequest.recipient.name} was rejected`,
       recipientId: matchRequest.senderId,
       type: NotificationType.REJECTED_MATCH_REQUEST,
       data: {
@@ -266,7 +293,8 @@ export class MatchesService {
 
     // Send notifications to each party
     this.notificationsService.sendNotification({
-      message: 'You have been matched',
+      title: 'New match',
+      body: '',
       recipientId: initiatorId,
       type: NotificationType.MATCH,
       data: {
@@ -274,7 +302,8 @@ export class MatchesService {
       },
     });
     this.notificationsService.sendNotification({
-      message: 'You have been matched',
+      title: 'New match',
+      body: '',
       recipientId: matchId,
       type: NotificationType.MATCH,
       data: {
