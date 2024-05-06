@@ -46,8 +46,8 @@ export class GesturesService {
       );
 
       const timeDiff =
-        lastReplenishDateWithoutTime.getTime() -
-        currentDateWithoutTime.getTime();
+        currentDateWithoutTime.getTime() -
+        lastReplenishDateWithoutTime.getTime();
 
       if (timeDiff < oneDayInMilliseconds)
         throw new BadRequestException(
