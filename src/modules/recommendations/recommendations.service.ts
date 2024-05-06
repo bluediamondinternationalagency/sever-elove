@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { BaseService } from '../core/base.service';
 import { MatchesService } from '../matches/matches.service';
+import {
+  NotificationType,
+  NotificationsService,
+} from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -8,6 +12,7 @@ export class RecommendationsService extends BaseService {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly matchesService: MatchesService,
+    private readonly notificationsService: NotificationsService,
   ) {
     super();
   }
@@ -15,6 +20,16 @@ export class RecommendationsService extends BaseService {
   async getRecommendations(userId: string, page = 1, limit = 10) {
     const user = await this.prismaService.user.findUnique({
       where: { id: userId },
+    });
+
+    await this.notificationsService.sendNotification({
+      title: `Testing sent you a match request`,
+      body: '',
+      recipientId: userId,
+      type: NotificationType.RECEIVED_MATCH_REQUEST,
+      data: {
+        recipientId: userId,
+      },
     });
 
     // Get matches for this user
