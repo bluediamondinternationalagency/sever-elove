@@ -133,15 +133,17 @@ export class AuthService {
     if (await this.prismaService.user.count({ where: { email: dto.email } }))
       throw new BadRequestException('Email already exists');
 
+    dto.name = dto.name
+      .split(' ')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .map((word) => word.trim())
+      .join(' ');
+
     const user = await this.prismaService.user.create({
       data: {
         phoneNumber: dto.phoneNumber,
         email: dto.email,
-        name: dto.name
-          .split(' ')
-          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-          .map((word) => word.trim())
-          .join(' '),
+        name: dto.name,
         gender: dto.gender,
         pin: dto.pin,
         phoneNumberVerified,
