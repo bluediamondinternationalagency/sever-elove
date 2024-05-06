@@ -51,7 +51,5 @@ export class NotificationsProcessor {
         },
       });
     }
-
-    job.moveToCompleted();
   }
 }
