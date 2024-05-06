@@ -35,7 +35,7 @@ export class NotificationsProcessor {
     );
 
     if (fcmToken) {
-      this.courier.send({
+      const firebaseResponse = await this.courier.send({
         message: {
           to: {
             firebaseToken: fcmToken,
@@ -50,6 +50,10 @@ export class NotificationsProcessor {
           },
         },
       });
+
+      console.log(firebaseResponse);
     }
+
+    console.log(fcmToken, dto);
   }
 }
