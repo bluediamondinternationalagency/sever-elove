@@ -356,7 +356,7 @@ export class AuthService {
 
       if (forgotPin) {
         await this.redisService.save(
-          `${this.forgotPinPrefix}:${phoneNumber}`,
+          `${this.forgotPinPrefix}:${user.id}`,
           otp,
           600,
         );
@@ -364,7 +364,7 @@ export class AuthService {
         await this.sendResetPinOtp(phoneNumber, otp);
       } else {
         await this.redisService.save(
-          `${this.forgotPasswordPrefix}:${phoneNumber}`,
+          `${this.forgotPasswordPrefix}:${user.id}`,
           otp,
           600,
         );
@@ -384,7 +384,7 @@ export class AuthService {
 
       if (forgotPin) {
         await this.redisService.save(
-          `${this.forgotPinPrefix}:${email}`,
+          `${this.forgotPinPrefix}:${user.id}`,
           otp,
           600,
         );
@@ -401,7 +401,7 @@ export class AuthService {
         });
       } else {
         await this.redisService.save(
-          `${this.forgotPasswordPrefix}:${email}`,
+          `${this.forgotPasswordPrefix}:${user.id}`,
           otp,
           600,
         );
@@ -434,37 +434,32 @@ export class AuthService {
     if (!phoneNumber && !email)
       throw new BadRequestException('Phone number or email is required');
 
+    let user: User;
+
     if (phoneNumber) {
-      const redisOtp = await this.redisService.get(
-        `${this.forgotPinPrefix}:${phoneNumber}`,
-      );
-      if (!redisOtp || redisOtp !== otp)
-        throw new BadRequestException('Invalid or expired otp');
-
-      await Promise.all([
-        this.redisService.save(
-          `${this.resetPinRequestPrefix}:${phoneNumber}`,
-          null,
-          600,
-        ),
-        this.redisService.delete(`${this.forgotPinPrefix}:${phoneNumber}`),
-      ]);
+      user = await this.prismaService.user.findUnique({
+        where: { phoneNumber },
+      });
     } else {
-      const redisOtp = await this.redisService.get(
-        `${this.forgotPinPrefix}:${email}`,
-      );
-      if (!redisOtp || redisOtp !== otp)
-        throw new BadRequestException('Invalid or expired otp');
-
-      await Promise.all([
-        this.redisService.save(
-          `${this.resetPinRequestPrefix}:${email}`,
-          null,
-          600,
-        ),
-        this.redisService.delete(`${this.forgotPinPrefix}:${email}`),
-      ]);
+      user = await this.prismaService.user.findUnique({ where: { email } });
     }
+
+    if (!user) throw new NotFoundException('User not found');
+
+    const redisOtp = await this.redisService.get(
+      `${this.forgotPinPrefix}:${user.id}`,
+    );
+    if (!redisOtp || redisOtp !== otp)
+      throw new BadRequestException('Invalid or expired otp');
+
+    await Promise.all([
+      this.redisService.save(
+        `${this.resetPinRequestPrefix}:${user.id}`,
+        null,
+        600,
+      ),
+      this.redisService.delete(`${this.forgotPinPrefix}:${user.id}`),
+    ]);
 
     return {
       message: 'Otp verified successfully',
@@ -481,37 +476,32 @@ export class AuthService {
     if (!phoneNumber && !email)
       throw new BadRequestException('Phone number or email is required');
 
+    let user: User;
+
     if (phoneNumber) {
-      const redisOtp = await this.redisService.get(
-        `${this.forgotPasswordPrefix}:${phoneNumber}`,
-      );
-      if (!redisOtp || redisOtp !== otp)
-        throw new BadRequestException('Invalid or expired otp');
-
-      await Promise.all([
-        this.redisService.save(
-          `${this.resetPasswordRequestPrefix}:${phoneNumber}`,
-          null,
-          600,
-        ),
-        this.redisService.delete(`${this.forgotPasswordPrefix}:${phoneNumber}`),
-      ]);
+      user = await this.prismaService.user.findUnique({
+        where: { phoneNumber },
+      });
     } else {
-      const redisOtp = await this.redisService.get(
-        `${this.forgotPasswordPrefix}:${email}`,
-      );
-      if (!redisOtp || redisOtp !== otp)
-        throw new BadRequestException('Invalid or expired otp');
-
-      await Promise.all([
-        this.redisService.save(
-          `${this.resetPasswordRequestPrefix}:${email}`,
-          null,
-          600,
-        ),
-        this.redisService.delete(`${this.forgotPasswordPrefix}:${email}`),
-      ]);
+      user = await this.prismaService.user.findUnique({ where: { email } });
     }
+
+    if (!user) throw new NotFoundException('User not found');
+
+    const redisOtp = await this.redisService.get(
+      `${this.forgotPasswordPrefix}:${user.id}`,
+    );
+    if (!redisOtp || redisOtp !== otp)
+      throw new BadRequestException('Invalid or expired otp');
+
+    await Promise.all([
+      this.redisService.save(
+        `${this.resetPasswordRequestPrefix}:${user.id}`,
+        null,
+        600,
+      ),
+      this.redisService.delete(`${this.forgotPasswordPrefix}:${user.id}`),
+    ]);
 
     return {
       message: 'Otp verified successfully',
@@ -533,33 +523,23 @@ export class AuthService {
           phoneNumber: dto.phoneNumber,
         },
       });
-      if (!user)
-        throw new NotFoundException('No account exists for this phone number');
     } else {
       user = await this.prismaService.user.findUnique({
         where: {
           email: dto.email,
         },
       });
-      if (!user)
-        throw new NotFoundException('No account exists for this email');
-
-      const resetPinRequestExists = await this.redisService.checkExists(
-        `${this.resetPinRequestPrefix}:${dto.email}`,
-      );
-      if (!resetPinRequestExists)
-        throw new BadRequestException(
-          'No request to reset pin exists for this email.',
-        );
     }
+
+    if (!user) throw new NotFoundException('User not found');
 
     if (dto instanceof ResetPinDto) {
       const resetPinRequestExists = await this.redisService.checkExists(
-        `${this.resetPinRequestPrefix}:${dto.phoneNumber || dto.email}`,
+        `${this.resetPinRequestPrefix}:${user.id}`,
       );
       if (!resetPinRequestExists)
         throw new BadRequestException(
-          `No request to reset pin exists for this ${dto.phoneNumber ? 'phone number' : 'email'}.`,
+          `No request to reset pin exists for this account.`,
         );
 
       dto.pin = await hash(dto.pin);
@@ -573,15 +553,15 @@ export class AuthService {
         },
       });
       await this.redisService.delete(
-        `${this.resetPinRequestPrefix}:${dto.phoneNumber || dto.email}`,
+        `${this.resetPinRequestPrefix}:${user.id}`,
       );
     } else {
       const resetPasswordRequestExists = await this.redisService.checkExists(
-        `${this.resetPasswordRequestPrefix}:${dto.phoneNumber || dto.email}`,
+        `${this.resetPasswordRequestPrefix}:${user.id}`,
       );
       if (!resetPasswordRequestExists)
         throw new BadRequestException(
-          `No request to reset password exists for this ${dto.phoneNumber ? 'phone number' : 'email'}.`,
+          `No request to reset password exists for this account.`,
         );
 
       dto.password = await hash(dto.password);
@@ -595,7 +575,7 @@ export class AuthService {
         },
       });
       await this.redisService.delete(
-        `${this.resetPasswordRequestPrefix}:${dto.phoneNumber || dto.email}`,
+        `${this.resetPasswordRequestPrefix}:${user.id}`,
       );
     }
 
