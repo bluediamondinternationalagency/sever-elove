@@ -182,8 +182,8 @@ export class AuthService {
       throw new BadRequestException('Phone number or email must be verified');
 
     await Promise.all([
-      this.redisService.delete(`${this.otpKeyPrefix}:${dto.phoneNumber}`),
-      this.redisService.delete(`${this.otpKeyPrefix}:${dto.email}`),
+      this.redisService.delete(`${this.verifiedPrefix}:${dto.phoneNumber}`),
+      this.redisService.delete(`${this.verifiedPrefix}:${dto.email}`),
     ]);
 
     if (dto instanceof SignupWithPinDto) dto.pin = await hash(dto.pin);
