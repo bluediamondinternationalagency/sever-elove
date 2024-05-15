@@ -92,6 +92,26 @@ export class AuthService {
   async verifyOtp(otp: string, phoneNumber?: string, email?: string) {
     if (phoneNumber) phoneNumber = convertToInternationalFormat(phoneNumber);
 
+    let user: User;
+
+    if (phoneNumber) {
+      user = await this.prismaService.user.findUnique({
+        where: {
+          phoneNumber,
+        },
+      });
+      if (user && user.phoneNumberVerified)
+        throw new BadRequestException('Phone number already verified');
+    } else {
+      user = await this.prismaService.user.findUnique({
+        where: {
+          email,
+        },
+      });
+      if (user && user.emailVerified)
+        throw new BadRequestException('Email already verified');
+    }
+
     const otpKey = `${this.otpKeyPrefix}:${phoneNumber || email}`;
 
     const otpInStorage = await this.redisService.get(otpKey);
@@ -100,10 +120,30 @@ export class AuthService {
     if (otp !== otpInStorage)
       throw new BadRequestException('Invalid or expired otp');
 
-    await this.redisService.save(
-      `${this.verifiedPrefix}:${phoneNumber || email}`,
-      undefined,
-    );
+    if (user) {
+      if (phoneNumber)
+        await this.prismaService.user.update({
+          where: {
+            id: user.id,
+          },
+          data: {
+            phoneNumberVerified: true,
+          },
+        });
+      else
+        await this.prismaService.user.update({
+          where: {
+            id: user.id,
+          },
+          data: {
+            emailVerified: true,
+          },
+        });
+    } else
+      await this.redisService.save(
+        `${this.verifiedPrefix}:${phoneNumber || email}`,
+        undefined,
+      );
 
     await this.redisService.delete(otpKey);
 

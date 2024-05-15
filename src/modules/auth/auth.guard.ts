@@ -15,13 +15,20 @@ const prisma = new PrismaClient();
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private jwtService: JwtService) {}
+  constructor(
+    private jwtService: JwtService,
+    private reflector: Reflector,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
+    const bypassAuth = this.reflector.get<boolean>(
+      'bypassAuth',
+      context.getHandler(),
+    );
 
     const token = this.extractTokenFromRequest(request);
-    if (!token) {
+    if (!token && !bypassAuth) {
       throw new UnauthorizedException('No token provided');
     }
 
@@ -35,7 +42,8 @@ export class AuthGuard implements CanActivate {
 
       request['user'] = user;
     } catch {
-      throw new UnauthorizedException('Malformed or expired token provided');
+      if (!bypassAuth)
+        throw new UnauthorizedException('Malformed or expired token provided');
     }
 
     return true;

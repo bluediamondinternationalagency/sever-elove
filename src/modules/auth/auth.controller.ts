@@ -31,7 +31,7 @@ import {
 } from 'src/modules/core/core.entity';
 import { convertToInternationalFormat } from 'src/utils/misc';
 import { UserEntity } from '../users/users.entity';
-import { NotAccessRestricted } from './auth.decorator';
+import { BypassAuth, NotAccessRestricted } from './auth.decorator';
 import {
   ForgotPinDto,
   LoginWithPasswordDto,
@@ -195,7 +195,11 @@ export class AuthController {
     description: 'Internal server error',
   })
   verifyOtp(@Body() dto: VerifyOtpDto) {
-    return this.authService.verifyOtp(dto.otp, dto.phoneNumber, dto.email);
+    return this.authService.verifyOtp(
+      dto.otp,
+      dto.phoneNumber,
+      dto.email
+    );
   }
 
   @Post('signup/pin')
