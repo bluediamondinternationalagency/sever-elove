@@ -274,7 +274,7 @@ export class AuthService {
 
       if (!user) throw new BadRequestException('Invalid phone number');
 
-      if (!(await compare(dto.pin, user.pin)))
+      if (!user.pin || !(await compare(dto.pin, user.pin)))
         throw new BadRequestException('Invalid phone number or pin');
     } else {
       user = await this.prismaService.user.findUnique({
@@ -291,7 +291,7 @@ export class AuthService {
 
       if (!user) throw new BadRequestException('Invalid email address');
 
-      if (!(await compare(dto.password, user.password)))
+      if (!user.password || !(await compare(dto.password, user.password)))
         throw new BadRequestException('Invalid email or password');
     }
 
