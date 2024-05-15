@@ -202,11 +202,6 @@ export class AuthService {
     });
 
     await this.prismaService.$transaction([
-      this.prismaService.userBasicDetail.create({
-        data: {
-          userId: user.id,
-        },
-      }),
       this.prismaService.userGesture.create({
         data: {
           userId: user.id,
