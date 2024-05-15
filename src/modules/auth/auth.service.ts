@@ -202,6 +202,8 @@ export class AuthService {
         email: dto.email,
         name: dto.name,
         gender: dto.gender,
+        [dto instanceof SignupWithPinDto ? 'pin' : 'password']:
+          dto instanceof SignupWithPinDto ? dto.pin : dto.password,
         phoneNumberVerified,
         emailVerified,
       },
