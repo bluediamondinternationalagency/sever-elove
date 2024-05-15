@@ -17,9 +17,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { SmsService } from '../sms/sms.service';
 import {
+  LoginWithPasswordDto,
+  LoginWithPinDto,
+  ResetPasswordDto,
   ResetPinDto,
+  SignupWithPasswordDto,
   SignupWithPinDto,
-  VerifyResetPinRequestDto,
+  VerifyResetCredentialsRequestDto,
 } from './auth.dto';
 
 @Injectable()
@@ -36,7 +40,9 @@ export class AuthService {
   private readonly otpKeyPrefix = 'OTP';
   private readonly verifiedPrefix = 'VERIFIED';
   private readonly forgotPinPrefix = 'FORGOT_PIN';
+  private readonly forgotPasswordPrefix = 'FORGOT_PASSWORD';
   private readonly resetPinRequestPrefix = 'RESET_PIN_REQUEST';
+  private readonly resetPasswordRequestPrefix = 'RESET_PASSWORD_REQUEST';
 
   async checkPhoneNumberExists(phoneNumber: string) {
     phoneNumber = convertToInternationalFormat(phoneNumber);
@@ -152,7 +158,7 @@ export class AuthService {
     };
   }
 
-  async signupWithPin(dto: SignupWithPinDto) {
+  async signup(dto: SignupWithPinDto | SignupWithPasswordDto) {
     dto.phoneNumber = convertToInternationalFormat(dto.phoneNumber);
 
     const phoneNumberVerified = await this.redisService.checkExists(
@@ -170,7 +176,9 @@ export class AuthService {
       this.redisService.delete(`${this.otpKeyPrefix}:${dto.email}`),
     ]);
 
-    dto.pin = await hash(dto.pin);
+    if (dto instanceof SignupWithPinDto) dto.pin = await hash(dto.pin);
+    if (dto instanceof SignupWithPasswordDto)
+      dto.password = await hash(dto.password);
 
     if (
       await this.prismaService.user.count({
@@ -194,7 +202,6 @@ export class AuthService {
         email: dto.email,
         name: dto.name,
         gender: dto.gender,
-        pin: dto.pin,
         phoneNumberVerified,
         emailVerified,
       },
@@ -247,24 +254,46 @@ export class AuthService {
     };
   }
 
-  async loginWithPin(phoneNumber: string, pin: string) {
-    phoneNumber = convertToInternationalFormat(phoneNumber);
+  async login(dto: LoginWithPinDto | LoginWithPasswordDto) {
+    let user: User;
 
-    const user = await this.prismaService.user.findUnique({
-      where: {
-        phoneNumber,
-      },
-      include: {
-        basicDetails: true,
-        advancedDetails: true,
-        materialPoints: true,
-        gestureOverview: true,
-      },
-    });
+    if (dto instanceof LoginWithPinDto) {
+      dto.phoneNumber = convertToInternationalFormat(dto.phoneNumber);
 
-    if (!user) throw new BadRequestException('Invalid phone number');
-    if (!(await compare(pin, user.pin)))
-      throw new BadRequestException('Invalid phone number or pin');
+      user = await this.prismaService.user.findUnique({
+        where: {
+          phoneNumber: dto.phoneNumber,
+        },
+        include: {
+          basicDetails: true,
+          advancedDetails: true,
+          materialPoints: true,
+          gestureOverview: true,
+        },
+      });
+
+      if (!user) throw new BadRequestException('Invalid phone number');
+
+      if (!(await compare(dto.pin, user.pin)))
+        throw new BadRequestException('Invalid phone number or pin');
+    } else {
+      user = await this.prismaService.user.findUnique({
+        where: {
+          email: dto.email,
+        },
+        include: {
+          basicDetails: true,
+          advancedDetails: true,
+          materialPoints: true,
+          gestureOverview: true,
+        },
+      });
+
+      if (!user) throw new BadRequestException('Invalid email address');
+
+      if (!(await compare(dto.password, user.password)))
+        throw new BadRequestException('Invalid email or password');
+    }
 
     if (user.deleted) {
       await this.prismaService.user.update({
@@ -302,7 +331,11 @@ export class AuthService {
     };
   }
 
-  async forgotPin(phoneNumber: string, email: string) {
+  async forgotCredentials(
+    phoneNumber: string,
+    email: string,
+    forgotPin: boolean,
+  ) {
     phoneNumber = convertToInternationalFormat(phoneNumber);
 
     if (!phoneNumber && !email)
@@ -318,13 +351,24 @@ export class AuthService {
         throw new NotFoundException('No account exists for this phone number');
 
       const otp = generateRandomNumString(6);
-      await this.redisService.save(
-        `${this.forgotPinPrefix}:${phoneNumber}`,
-        otp,
-        600,
-      );
 
-      await this.sendResetPinOtp(phoneNumber, otp);
+      if (forgotPin) {
+        await this.redisService.save(
+          `${this.forgotPinPrefix}:${phoneNumber}`,
+          otp,
+          600,
+        );
+
+        await this.sendResetPinOtp(phoneNumber, otp);
+      } else {
+        await this.redisService.save(
+          `${this.forgotPasswordPrefix}:${phoneNumber}`,
+          otp,
+          600,
+        );
+
+        await this.sendResetPasswordOtp(phoneNumber, otp);
+      }
     } else {
       const user = await this.prismaService.user.findUnique({
         where: {
@@ -335,22 +379,42 @@ export class AuthService {
         throw new NotFoundException('No account exists for this email');
 
       const otp = generateRandomNumString(6);
-      await this.redisService.save(
-        `${this.forgotPinPrefix}:${email}`,
-        otp,
-        600,
-      );
 
-      await this.emailService.sendEmail({
-        recipient: user.email,
-        subject: 'Reset pin request',
-        templateId: this.configService.getOrThrow(
-          'RESET_PIN_EMAIL_TEMPLATE_ID',
-        ),
-        variables: {
+      if (forgotPin) {
+        await this.redisService.save(
+          `${this.forgotPinPrefix}:${email}`,
           otp,
-        },
-      });
+          600,
+        );
+
+        await this.emailService.sendEmail({
+          recipient: user.email,
+          subject: 'Reset pin request',
+          templateId: this.configService.getOrThrow(
+            'RESET_PIN_EMAIL_TEMPLATE_ID',
+          ),
+          variables: {
+            otp,
+          },
+        });
+      } else {
+        await this.redisService.save(
+          `${this.forgotPasswordPrefix}:${email}`,
+          otp,
+          600,
+        );
+
+        await this.emailService.sendEmail({
+          recipient: user.email,
+          subject: 'Reset password request',
+          templateId: this.configService.getOrThrow(
+            'RESET_PASSWORD_EMAIL_TEMPLATE_ID',
+          ),
+          variables: {
+            otp,
+          },
+        });
+      }
     }
 
     return {
@@ -362,7 +426,7 @@ export class AuthService {
     phoneNumber,
     email,
     otp,
-  }: VerifyResetPinRequestDto) {
+  }: VerifyResetCredentialsRequestDto) {
     if (phoneNumber) phoneNumber = convertToInternationalFormat(phoneNumber);
 
     if (!phoneNumber && !email)
@@ -405,41 +469,81 @@ export class AuthService {
     };
   }
 
-  async resetPin({ phoneNumber, email, pin }: ResetPinDto) {
+  async verifyResetPasswordRequest({
+    phoneNumber,
+    email,
+    otp,
+  }: VerifyResetCredentialsRequestDto) {
     if (phoneNumber) phoneNumber = convertToInternationalFormat(phoneNumber);
 
     if (!phoneNumber && !email)
       throw new BadRequestException('Phone number or email is required');
 
+    if (phoneNumber) {
+      const redisOtp = await this.redisService.get(
+        `${this.forgotPasswordPrefix}:${phoneNumber}`,
+      );
+      if (!redisOtp || redisOtp !== otp)
+        throw new BadRequestException('Invalid or expired otp');
+
+      await Promise.all([
+        this.redisService.save(
+          `${this.resetPasswordRequestPrefix}:${phoneNumber}`,
+          null,
+          600,
+        ),
+        this.redisService.delete(`${this.forgotPasswordPrefix}:${phoneNumber}`),
+      ]);
+    } else {
+      const redisOtp = await this.redisService.get(
+        `${this.forgotPasswordPrefix}:${email}`,
+      );
+      if (!redisOtp || redisOtp !== otp)
+        throw new BadRequestException('Invalid or expired otp');
+
+      await Promise.all([
+        this.redisService.save(
+          `${this.resetPasswordRequestPrefix}:${email}`,
+          null,
+          600,
+        ),
+        this.redisService.delete(`${this.forgotPasswordPrefix}:${email}`),
+      ]);
+    }
+
+    return {
+      message: 'Otp verified successfully',
+    };
+  }
+
+  async resetPinOrPassword(dto: ResetPinDto | ResetPasswordDto) {
+    if (dto.phoneNumber)
+      dto.phoneNumber = convertToInternationalFormat(dto.phoneNumber);
+
+    if (!dto.phoneNumber && !dto.email)
+      throw new BadRequestException('Phone number or email is required');
+
     let user: User;
 
-    if (phoneNumber) {
+    if (dto.phoneNumber) {
       user = await this.prismaService.user.findUnique({
         where: {
-          phoneNumber,
+          phoneNumber: dto.phoneNumber,
         },
       });
       if (!user)
         throw new NotFoundException('No account exists for this phone number');
-
-      const resetPinRequestExists = await this.redisService.checkExists(
-        `${this.resetPinRequestPrefix}:${phoneNumber}`,
-      );
-      if (!resetPinRequestExists)
-        throw new BadRequestException(
-          'No request to reset pin exists for this phone number.',
-        );
     } else {
       user = await this.prismaService.user.findUnique({
         where: {
-          email,
+          email: dto.email,
         },
       });
       if (!user)
         throw new NotFoundException('No account exists for this email');
 
       const resetPinRequestExists = await this.redisService.checkExists(
-        `${this.resetPinRequestPrefix}:${email}`,
+        `${this.resetPinRequestPrefix}:${dto.email}`,
       );
       if (!resetPinRequestExists)
         throw new BadRequestException(
@@ -447,22 +551,54 @@ export class AuthService {
         );
     }
 
-    pin = await hash(pin);
+    if (dto instanceof ResetPinDto) {
+      const resetPinRequestExists = await this.redisService.checkExists(
+        `${this.resetPinRequestPrefix}:${dto.phoneNumber || dto.email}`,
+      );
+      if (!resetPinRequestExists)
+        throw new BadRequestException(
+          `No request to reset pin exists for this ${dto.phoneNumber ? 'phone number' : 'email'}.`,
+        );
 
-    await this.prismaService.user.update({
-      where: {
-        id: user.id,
-      },
-      data: {
-        pin,
-      },
-    });
-    await this.redisService.delete(
-      `${this.resetPinRequestPrefix}:${phoneNumber || email}`,
-    );
+      dto.pin = await hash(dto.pin);
+
+      await this.prismaService.user.update({
+        where: {
+          id: user.id,
+        },
+        data: {
+          pin: dto.pin,
+        },
+      });
+      await this.redisService.delete(
+        `${this.resetPinRequestPrefix}:${dto.phoneNumber || dto.email}`,
+      );
+    } else {
+      const resetPasswordRequestExists = await this.redisService.checkExists(
+        `${this.resetPasswordRequestPrefix}:${dto.phoneNumber || dto.email}`,
+      );
+      if (!resetPasswordRequestExists)
+        throw new BadRequestException(
+          `No request to reset password exists for this ${dto.phoneNumber ? 'phone number' : 'email'}.`,
+        );
+
+      dto.password = await hash(dto.password);
+
+      await this.prismaService.user.update({
+        where: {
+          id: user.id,
+        },
+        data: {
+          password: dto.password,
+        },
+      });
+      await this.redisService.delete(
+        `${this.resetPasswordRequestPrefix}:${dto.phoneNumber || dto.email}`,
+      );
+    }
 
     return {
-      message: 'Pin changed successfully',
+      message: `${dto instanceof ResetPinDto ? 'Pin changed successfully' : 'Password changed successfully'}`,
     };
   }
 
@@ -496,6 +632,18 @@ export class AuthService {
     return this.smsService.sendSms({
       phoneNumber,
       templateId: this.configService.getOrThrow('RESET_PIN_SMS_TEMPLATE_ID'),
+      data: {
+        otp,
+      },
+    });
+  }
+
+  private async sendResetPasswordOtp(phoneNumber: string, otp: string) {
+    return this.smsService.sendSms({
+      phoneNumber,
+      templateId: this.configService.getOrThrow(
+        'RESET_PASSWORD_SMS_TEMPLATE_ID',
+      ),
       data: {
         otp,
       },

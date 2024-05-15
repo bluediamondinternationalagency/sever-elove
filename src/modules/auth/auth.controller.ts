@@ -5,7 +5,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  NotImplementedException,
   Patch,
   Post,
   Query,
@@ -33,14 +32,15 @@ import { convertToInternationalFormat } from 'src/utils/misc';
 import { UserEntity } from '../users/users.entity';
 import { NotAccessRestricted } from './auth.decorator';
 import {
-  ForgotPinDto,
+  ForgotCredentialsDto,
   LoginWithPasswordDto,
   LoginWithPinDto,
+  ResetPasswordDto,
   ResetPinDto,
   SignupWithPasswordDto,
   SignupWithPinDto,
   VerifyOtpDto,
-  VerifyResetPinRequestDto,
+  VerifyResetCredentialsRequestDto,
 } from './auth.dto';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
@@ -220,7 +220,7 @@ export class AuthController {
     description: 'Internal server error',
   })
   async signupWithPin(@Body() dto: SignupWithPinDto) {
-    return this.authService.signupWithPin(dto);
+    return this.authService.signup(dto);
   }
 
   @Post('signup/password')
@@ -245,9 +245,7 @@ export class AuthController {
     description: 'Internal server error',
   })
   async signupWithPassword(@Body() dto: SignupWithPasswordDto) {
-    console.log(dto);
-
-    throw new NotImplementedException();
+    return this.authService.signup(dto);
   }
 
   @Post('login/pin')
@@ -276,7 +274,7 @@ export class AuthController {
     description: 'Internal server error',
   })
   async loginWithPin(@Body() dto: LoginWithPinDto) {
-    return this.authService.loginWithPin(dto.phoneNumber, dto.pin);
+    return this.authService.login(dto);
   }
 
   @Post('login/password')
@@ -304,9 +302,7 @@ export class AuthController {
     description: 'Internal server error',
   })
   async loginWithPassword(@Body() dto: LoginWithPasswordDto) {
-    console.log(dto);
-
-    throw new NotImplementedException();
+    return this.authService.login(dto);
   }
 
   @Post('forgot/pin')
@@ -314,7 +310,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Request an otp to change pin',
   })
-  @ApiBody({ type: ForgotPinDto })
+  @ApiBody({ type: ForgotCredentialsDto })
   @ApiOkResponse({
     schema: {
       example: {
@@ -330,8 +326,8 @@ export class AuthController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  async forgotPin(@Body() dto: ForgotPinDto) {
-    return this.authService.forgotPin(dto.phoneNumber, dto.email);
+  async forgotPin(@Body() dto: ForgotCredentialsDto) {
+    return this.authService.forgotCredentials(dto.phoneNumber, dto.email, true);
   }
 
   @Post('forgot/pin/verify')
@@ -339,7 +335,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Verify otp that was sent to user to reset their pin',
   })
-  @ApiBody({ type: VerifyResetPinRequestDto })
+  @ApiBody({ type: VerifyResetCredentialsRequestDto })
   @ApiOkResponse({
     schema: {
       example: {
@@ -355,7 +351,7 @@ export class AuthController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  async verifyResetPinRequest(@Body() dto: VerifyResetPinRequestDto) {
+  async verifyResetPinRequest(@Body() dto: VerifyResetCredentialsRequestDto) {
     return this.authService.verifyResetPinRequest(dto);
   }
 
@@ -381,7 +377,88 @@ export class AuthController {
     description: 'Internal server error',
   })
   async resetPin(@Body() dto: ResetPinDto) {
-    return this.authService.resetPin(dto);
+    return this.authService.resetPinOrPassword(dto);
+  }
+
+  @Post('forgot/password')
+  @NotAccessRestricted()
+  @ApiOperation({
+    summary: 'Request an otp to change password',
+  })
+  @ApiBody({ type: ForgotCredentialsDto })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        message: 'Otp sent successfully to junaidaaliyah260@gmail.com.',
+      },
+    },
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'No account exists for this phone number',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async forgotPassword(@Body() dto: ForgotCredentialsDto) {
+    return this.authService.forgotCredentials(
+      dto.phoneNumber,
+      dto.email,
+      false,
+    );
+  }
+
+  @Post('forgot/password/verify')
+  @NotAccessRestricted()
+  @ApiOperation({
+    summary: 'Verify otp that was sent to user to reset their password',
+  })
+  @ApiBody({ type: VerifyResetCredentialsRequestDto })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        message: 'Otp verified successfully.',
+      },
+    },
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'No account exists for this phone number',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async verifyResetPasswordRequest(
+    @Body() dto: VerifyResetCredentialsRequestDto,
+  ) {
+    return this.authService.verifyResetPasswordRequest(dto);
+  }
+
+  @Patch('reset/password')
+  @NotAccessRestricted()
+  @ApiOperation({
+    summary: "Reset a user's login password",
+  })
+  @ApiBody({ type: ResetPinDto })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        message: 'Password changed successfully',
+      },
+    },
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'No account exists for this phone number',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPinOrPassword(dto);
   }
 
   @Get('profile')

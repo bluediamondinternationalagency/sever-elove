@@ -106,7 +106,7 @@ export class LoginWithPasswordDto {
   password: string;
 }
 
-class SignupDto {
+export class SignupDto {
   @ApiProperty({
     type: String,
     description: "The user's phone number",
@@ -176,7 +176,7 @@ export class SignupWithPasswordDto extends SignupDto {
   password: string;
 }
 
-export class ForgotPinDto {
+export class ForgotCredentialsDto {
   @ApiPropertyOptional({
     type: String,
     description: "The user's phone number",
@@ -197,7 +197,7 @@ export class ForgotPinDto {
   email?: string;
 }
 
-export class VerifyResetPinRequestDto {
+export class VerifyResetCredentialsRequestDto {
   @ApiPropertyOptional({
     type: String,
     description: "The user's phone number",
@@ -257,4 +257,41 @@ export class ResetPinDto {
   @IsNumberString()
   @Length(3, 5)
   pin: string;
+}
+
+export class ResetPasswordDto {
+  @ApiPropertyOptional({
+    type: String,
+    description: "The user's phone number",
+    example: '+2349056748873',
+  })
+  @IsOptional()
+  @IsString()
+  @IsPhoneNumber('NG')
+  phoneNumber?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "The user's email",
+    example: 'example@gmail.com',
+  })
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @ApiProperty({
+    type: Number,
+    description: "The user's login password",
+    example: 'John@123',
+  })
+  @IsNotEmpty()
+  @IsString()
+  @IsStrongPassword({
+    minLength: 8,
+    minLowercase: 1,
+    minNumbers: 1,
+    minSymbols: 1,
+    minUppercase: 1,
+  })
+  password: string;
 }
