@@ -161,6 +161,16 @@ export class AuthService {
   async signup(dto: SignupWithPinDto | SignupWithPasswordDto) {
     dto.phoneNumber = convertToInternationalFormat(dto.phoneNumber);
 
+    if (
+      await this.prismaService.user.count({
+        where: { phoneNumber: dto.phoneNumber },
+      })
+    )
+      throw new BadRequestException('Phone number already exists');
+
+    if (await this.prismaService.user.count({ where: { email: dto.email } }))
+      throw new BadRequestException('Email already exists');
+
     const phoneNumberVerified = await this.redisService.checkExists(
       `${this.verifiedPrefix}:${dto.phoneNumber}`,
     );
@@ -179,16 +189,6 @@ export class AuthService {
     if (dto instanceof SignupWithPinDto) dto.pin = await hash(dto.pin);
     if (dto instanceof SignupWithPasswordDto)
       dto.password = await hash(dto.password);
-
-    if (
-      await this.prismaService.user.count({
-        where: { phoneNumber: dto.phoneNumber },
-      })
-    )
-      throw new BadRequestException('Phone number already exists');
-
-    if (await this.prismaService.user.count({ where: { email: dto.email } }))
-      throw new BadRequestException('Email already exists');
 
     dto.name = dto.name
       .split(' ')
