@@ -29,6 +29,7 @@ import {
   InternalServerErrorResponseEntity,
   NotFoundResponseEntity,
 } from 'src/modules/core/core.entity';
+import { convertToInternationalFormat } from 'src/utils/misc';
 import { UserEntity } from '../users/users.entity';
 import { NotAccessRestricted } from './auth.decorator';
 import {
@@ -91,8 +92,7 @@ export class AuthController {
       throw new BadRequestException('Either phone number or email is required');
 
     if (phoneNumber) {
-      // Append plus sign to phone number
-      phoneNumber = `+${phoneNumber}`;
+      phoneNumber = convertToInternationalFormat(phoneNumber);
 
       // verify phone number
       if (!isPhoneNumber(phoneNumber, 'NG')) {
@@ -156,8 +156,7 @@ export class AuthController {
       throw new BadRequestException('Please provide phone number or email');
 
     if (phoneNumber) {
-      // Append plus sign to phone number
-      if (phoneNumber.charAt(0) !== '+') phoneNumber = `+${phoneNumber}`;
+      phoneNumber = convertToInternationalFormat(phoneNumber);
 
       // verify phone number
       if (!isPhoneNumber(phoneNumber, 'NG')) {

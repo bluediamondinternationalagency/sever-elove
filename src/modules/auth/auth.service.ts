@@ -7,7 +7,10 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '@prisma/client';
 import { compare, hash } from 'src/lib/bcrypt';
-import { generateRandomNumString } from 'src/utils/misc';
+import {
+  convertToInternationalFormat,
+  generateRandomNumString,
+} from 'src/utils/misc';
 import { EmailService } from '../email/email.service';
 import { GestureType } from '../gestures/gestures.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -36,6 +39,8 @@ export class AuthService {
   private readonly resetPinRequestPrefix = 'RESET_PIN_REQUEST';
 
   async checkPhoneNumberExists(phoneNumber: string) {
+    phoneNumber = convertToInternationalFormat(phoneNumber);
+
     const count = await this.prismaService.user.count({
       where: {
         phoneNumber,
@@ -60,6 +65,8 @@ export class AuthService {
   }
 
   async requestOtp(phoneNumber?: string, email?: string) {
+    if (phoneNumber) phoneNumber = convertToInternationalFormat(phoneNumber);
+
     const otp = generateRandomNumString(6);
     await this.redisService.save(
       `${this.otpKeyPrefix}:${phoneNumber || email}`,
@@ -83,6 +90,8 @@ export class AuthService {
   }
 
   async verifyOtp(otp: string, phoneNumber?: string, email?: string) {
+    if (phoneNumber) phoneNumber = convertToInternationalFormat(phoneNumber);
+
     const otpKey = `${this.otpKeyPrefix}:${phoneNumber || email}`;
 
     const otpInStorage = await this.redisService.get(otpKey);
@@ -104,6 +113,8 @@ export class AuthService {
   }
 
   async signupWithPin(dto: SignupWithPinDto) {
+    dto.phoneNumber = convertToInternationalFormat(dto.phoneNumber);
+
     const phoneNumberVerified = await this.redisService.checkExists(
       `${this.verifiedPrefix}:${dto.phoneNumber}`,
     );
@@ -202,6 +213,8 @@ export class AuthService {
   }
 
   async loginWithPin(phoneNumber: string, pin: string) {
+    phoneNumber = convertToInternationalFormat(phoneNumber);
+
     const user = await this.prismaService.user.findUnique({
       where: {
         phoneNumber,
@@ -255,6 +268,8 @@ export class AuthService {
   }
 
   async forgotPin(phoneNumber: string, email: string) {
+    phoneNumber = convertToInternationalFormat(phoneNumber);
+
     if (!phoneNumber && !email)
       throw new BadRequestException('Phone number or email is required');
 
@@ -313,6 +328,8 @@ export class AuthService {
     email,
     otp,
   }: VerifyResetPinRequestDto) {
+    if (phoneNumber) phoneNumber = convertToInternationalFormat(phoneNumber);
+
     if (!phoneNumber && !email)
       throw new BadRequestException('Phone number or email is required');
 
@@ -354,6 +371,8 @@ export class AuthService {
   }
 
   async resetPin({ phoneNumber, email, pin }: ResetPinDto) {
+    if (phoneNumber) phoneNumber = convertToInternationalFormat(phoneNumber);
+
     if (!phoneNumber && !email)
       throw new BadRequestException('Phone number or email is required');
 
