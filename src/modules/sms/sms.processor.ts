@@ -45,6 +45,6 @@ export class SmsProcessor extends BaseProcessor {
       });
     };
 
-    return this.retryAsyncAction<void>(action, 5000, 5000, 'sending sms');
+    return this.retryAsyncAction<void>(action, 100, 5000, 'sending sms');
   }
 }

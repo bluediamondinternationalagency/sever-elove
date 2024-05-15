@@ -157,7 +157,7 @@ export class AuthController {
 
     if (phoneNumber) {
       // Append plus sign to phone number
-      phoneNumber = `+${phoneNumber}`;
+      if (phoneNumber.charAt(0) !== '+') phoneNumber = `+${phoneNumber}`;
 
       // verify phone number
       if (!isPhoneNumber(phoneNumber, 'NG')) {

@@ -111,10 +111,8 @@ export class AuthService {
       `${this.verifiedPrefix}:${dto.email}`,
     );
 
-    if (!phoneNumberVerified)
-      throw new BadRequestException("User's phone number is not verified");
-    if (!emailVerified)
-      throw new BadRequestException("User's email is not verified");
+    if (!phoneNumberVerified && !emailVerified)
+      throw new BadRequestException('Phone number or email must be verified');
 
     await Promise.all([
       this.redisService.delete(`${this.otpKeyPrefix}:${dto.phoneNumber}`),

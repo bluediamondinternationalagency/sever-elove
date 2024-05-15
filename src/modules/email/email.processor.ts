@@ -35,6 +35,6 @@ export class EmailProcessor extends BaseProcessor {
       });
     };
 
-    return this.retryAsyncAction<void>(action, 5000, 5000, 'sending email');
+    return this.retryAsyncAction<void>(action, 100, 5000, 'sending email');
   }
 }
