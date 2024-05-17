@@ -21,7 +21,10 @@ jobs:
           echo "${{ secrets.SERVER_SSH_PUBLIC_KEY }}" > ~/.ssh/id_rsa.pub
           chmod 600 ~/.ssh/id_rsa
 
-      - name: SSH into droplet, pull changes, rebuild and restart server
+      - name: Update environment variables
+        run: scp ./.env.prod root@24.144.91.158:/var/www/r4m.io/.env
+
+      - name: SSH into droplet and pull changes, rebuild and restart server
         run: |
           ssh -i ~/.ssh/id_rsa -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
           cd /var/www/r4m.io &&
@@ -30,4 +33,3 @@ jobs:
           npx prisma db push &&
           npm run build &&
           pm2 restart 0
-          "
