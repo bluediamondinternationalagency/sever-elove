@@ -39,19 +39,30 @@ export class NotificationsProcessor extends BaseProcessor {
       );
 
       if (!fcmToken) throw new Error('User not subscribed to notifications');
-
       await this.courier.send({
         message: {
           to: {
             firebaseToken: fcmToken,
           },
-          template: this.configService.getOrThrow('NOTIFICATION_TEMPLATE_ID'),
-          data: {
-            id: notification.id,
+          content: {
             title: dto.title,
             body: dto.body,
-            type: dto.type,
-            data: dto.data,
+          },
+          routing: {
+            method: 'all',
+            channels: ['firebase-fcm'],
+          },
+          providers: {
+            'firebase-fcm': {
+              override: {
+                body: {
+                  data: {
+                    notificationId: notification.id,
+                    ...dto.data,
+                  },
+                },
+              },
+            },
           },
         },
       });

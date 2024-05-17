@@ -20,3 +20,5 @@ declare module 'socket.io' {
     >;
   }
 }
+
+declare module 'flutterwave-node-v3';

@@ -171,7 +171,7 @@ export class MatchesService {
       recipientId: senderId,
       type: NotificationType.SENT_MATCH_REQUEST,
       data: {
-        recipientId: recipientId,
+        userId: recipientId,
       },
     });
     this.notificationsService.sendNotification({
@@ -180,7 +180,7 @@ export class MatchesService {
       recipientId: senderId,
       type: NotificationType.RECEIVED_MATCH_REQUEST,
       data: {
-        recipientId: recipientId,
+        userId: recipientId,
       },
     });
 
@@ -234,7 +234,7 @@ export class MatchesService {
       recipientId: matchRequest.senderId,
       type: NotificationType.REJECTED_MATCH_REQUEST,
       data: {
-        recipientId: userId,
+        userId,
       },
     });
 
@@ -293,21 +293,21 @@ export class MatchesService {
 
     // Send notifications to each party
     this.notificationsService.sendNotification({
-      title: 'New match',
+      title: 'You have a new match',
       body: '',
       recipientId: initiatorId,
       type: NotificationType.MATCH,
       data: {
-        matchId,
+        userId: matchId,
       },
     });
     this.notificationsService.sendNotification({
-      title: 'New match',
+      title: 'You have a new match',
       body: '',
       recipientId: matchId,
       type: NotificationType.MATCH,
       data: {
-        matchId: initiatorId,
+        userId: initiatorId,
       },
     });
 
