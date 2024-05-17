@@ -22,7 +22,9 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
 
       - name: Update environment variables
-        run: scp -i ~/.ssh/id_rsa .env.prod root@24.144.91.158:/var/www/r4m.io/.env
+        run: |
+          ls -a
+          scp -i ~/.ssh/id_rsa .env.prod root@24.144.91.158:/var/www/r4m.io/.env
 
       - name: SSH into droplet and pull changes, rebuild and restart server
         run: |
