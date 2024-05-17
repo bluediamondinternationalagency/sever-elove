@@ -338,10 +338,10 @@ export class AuthService {
     email: string,
     forgotPin: boolean,
   ) {
+    phoneNumber = convertToInternationalFormat(phoneNumber);
+
     if (!phoneNumber && !email)
       throw new BadRequestException('Phone number or email is required');
-
-    if (phoneNumber) phoneNumber = convertToInternationalFormat(phoneNumber);
 
     if (phoneNumber) {
       const user = await this.prismaService.user.findUnique({
