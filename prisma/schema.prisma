@@ -67,7 +67,7 @@ model UserBasicDetail {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
   @@map("user_basic_details")
 }
@@ -85,7 +85,7 @@ model UserAdvancedDetail {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
   @@map("user_advanced_details")
 }
@@ -99,7 +99,7 @@ model UserMaterialPoint {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
   @@map("user_material_points")
 }
@@ -114,7 +114,7 @@ model UserGesture {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
   @@map("user_gestures")
 }
@@ -132,7 +132,7 @@ model Crush {
   userId  String
   crushId String
 
-  crush User @relation(fields: [crushId], references: [id])
+  crush User @relation(fields: [crushId], references: [id], onUpdate: Cascade, onDelete: NoAction)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
@@ -147,8 +147,8 @@ model Match {
   matchId     String  @map("match_id") @db.VarChar()
   dissolved   Boolean @default(false)
 
-  initiator User @relation(fields: [initiatorId], references: [id], name: "initiator")
-  match     User @relation(fields: [matchId], references: [id])
+  initiator User @relation(fields: [initiatorId], references: [id], name: "initiator", onUpdate: Cascade, onDelete: NoAction)
+  match     User @relation(fields: [matchId], references: [id], onUpdate: Cascade, onDelete: NoAction)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
@@ -163,8 +163,8 @@ model MatchRequest {
   senderId    String  @map("sender_id") @db.VarChar()
   rejected    Boolean @default(false)
 
-  recipient User @relation(fields: [recipientId], references: [id], name: "recipient")
-  sender    User @relation(fields: [senderId], references: [id], name: "sender")
+  recipient User @relation(fields: [recipientId], references: [id], name: "recipient", onUpdate: Cascade, onDelete: NoAction)
+  sender    User @relation(fields: [senderId], references: [id], name: "sender", onUpdate: Cascade, onDelete: NoAction)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
