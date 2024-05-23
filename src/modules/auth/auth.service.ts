@@ -392,9 +392,12 @@ export class AuthService {
         await this.emailService.sendEmail({
           recipient: user.email,
           subject: 'Reset pin request',
-          templateId: this.configService.getOrThrow(
-            'RESET_PIN_EMAIL_TEMPLATE_ID',
-          ),
+          htmlPart: `<p>We received your request to reset your login pin.</p>
+          <p>Your single use code is ${otp}</p><br>
+          <p>If you didn't request this code, you can safely ignore this message, someone else might have typed your email by mistake.</p>`,
+          // templateId: this.configService.getOrThrow(
+          //   'RESET_PIN_EMAIL_TEMPLATE_ID',
+          // ),
           variables: {
             otp,
           },
@@ -409,9 +412,12 @@ export class AuthService {
         await this.emailService.sendEmail({
           recipient: user.email,
           subject: 'Reset password request',
-          templateId: this.configService.getOrThrow(
-            'RESET_PASSWORD_EMAIL_TEMPLATE_ID',
-          ),
+          htmlPart: `<p>We received your request to reset your login password.</p>
+          <p>Your single use code is ${otp}</p><br>
+          <p>If you didn't request this code, you can safely ignore this message, someone else might have typed your email by mistake.</p>`,
+          // templateId: this.configService.getOrThrow(
+          //   'RESET_PASSWORD_EMAIL_TEMPLATE_ID',
+          // ),
           variables: {
             otp,
           },
