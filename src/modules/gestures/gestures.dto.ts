@@ -27,5 +27,5 @@ export class SendGestureDto {
   })
   @IsOptional()
   @IsString()
-  message: string;
+  message?: string;
 }

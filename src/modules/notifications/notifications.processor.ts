@@ -38,34 +38,35 @@ export class NotificationsProcessor extends BaseProcessor {
         dto.recipientId,
       );
 
-      if (!fcmToken) throw new Error('User not subscribed to notifications');
-      await this.courier.send({
-        message: {
-          to: {
-            firebaseToken: fcmToken,
-          },
-          content: {
-            title: dto.title,
-            body: dto.body,
-          },
-          routing: {
-            method: 'all',
-            channels: ['firebase-fcm'],
-          },
-          providers: {
-            'firebase-fcm': {
-              override: {
-                body: {
-                  data: {
-                    notificationId: notification.id,
-                    ...dto.data,
+      if (fcmToken) {
+        await this.courier.send({
+          message: {
+            to: {
+              firebaseToken: fcmToken,
+            },
+            content: {
+              title: dto.title,
+              body: dto.body,
+            },
+            routing: {
+              method: 'all',
+              channels: ['firebase-fcm'],
+            },
+            providers: {
+              'firebase-fcm': {
+                override: {
+                  body: {
+                    data: {
+                      notificationId: notification.id,
+                      ...dto.data,
+                    },
                   },
                 },
               },
             },
           },
-        },
-      });
+        });
+      }
     };
 
     return this.retryAsyncAction<void>(

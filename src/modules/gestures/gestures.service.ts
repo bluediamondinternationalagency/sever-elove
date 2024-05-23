@@ -134,11 +134,6 @@ export class GesturesService {
     };
   }
 
-  // TODO: Implement the purchase of roses
-  async purchaseRose(userId: string) {
-    console.log(userId);
-  }
-
   private async handleSendHeart(senderId: string, recipientId: string) {
     // If both parties have matched previously, do nothing
     const match = await this.matchesService.getMatchByPair(
@@ -224,7 +219,12 @@ export class GesturesService {
         data: {
           type: dto.type,
           senderId,
-          [dto.message && 'message']: dto.message,
+
+          // If gesture type is rose, include message
+          ...(dto.type === GestureType.ROSE &&
+            dto.message && {
+              message: dto.message,
+            }),
         },
         type: NotificationType.RECEIVED_GESTURE,
       }),
