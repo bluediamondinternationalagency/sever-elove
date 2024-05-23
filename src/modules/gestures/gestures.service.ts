@@ -209,6 +209,12 @@ export class GesturesService {
         data: {
           type: dto.type,
           recipientId: dto.recipientId,
+
+          // If gesture type is rose, include message
+          ...(dto.type === GestureType.ROSE &&
+            dto.message && {
+              message: dto.message,
+            }),
         },
         type: NotificationType.SENT_GESTURE,
       }),
