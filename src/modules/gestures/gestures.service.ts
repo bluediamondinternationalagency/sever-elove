@@ -127,7 +127,7 @@ export class GesturesService {
       }
     }
 
-    await this.sendGestureNotifications(userId, dto.recipientId, dto.type);
+    await this.sendGestureNotifications(userId, dto);
 
     return {
       message: `Successfully sent ${dto.type.toLowerCase()}`,
@@ -201,30 +201,30 @@ export class GesturesService {
 
   private async sendGestureNotifications(
     senderId: string,
-    recipientId: string,
-    gestureType: GestureType,
+    dto: SendGestureDto,
   ) {
     const sender = await this.usersService.getUser(senderId);
-    const recipient = await this.usersService.getUser(recipientId);
+    const recipient = await this.usersService.getUser(dto.recipientId);
 
     await Promise.all([
       this.notificationsService.sendNotification({
-        title: `You've sent a ${gestureType}!`,
-        body: `You've sent a ${gestureType} to ${recipient.name}`,
+        title: `You've sent a ${dto.type}!`,
+        body: `You've sent a ${dto.type} to ${recipient.name}`,
         recipientId: senderId,
         data: {
-          type: gestureType,
-          recipientId,
+          type: dto.type,
+          recipientId: dto.recipientId,
         },
         type: NotificationType.SENT_GESTURE,
       }),
       this.notificationsService.sendNotification({
-        title: `You've received a ${gestureType}!!`,
-        body: `${sender.name} just sent you a ${gestureType}`,
-        recipientId,
+        title: `You've received a ${dto.type}!!`,
+        body: `${sender.name} just sent you a ${dto.type}`,
+        recipientId: dto.recipientId,
         data: {
-          type: gestureType,
+          type: dto.type,
           senderId,
+          [dto.message && 'message']: dto.message,
         },
         type: NotificationType.RECEIVED_GESTURE,
       }),

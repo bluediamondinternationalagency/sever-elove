@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsNotEmpty, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { GestureType } from './gestures.service';
 
 export class SendGestureDto {
@@ -20,4 +20,12 @@ export class SendGestureDto {
   @IsString()
   @IsIn(Object.values(GestureType))
   type: GestureType;
+
+  @ApiPropertyOptional({
+    description: 'Optional message that can be sent with a rose',
+    example: 'Hello, you look like fura',
+  })
+  @IsOptional()
+  @IsString()
+  message: string;
 }
