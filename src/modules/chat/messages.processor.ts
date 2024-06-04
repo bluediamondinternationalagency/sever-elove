@@ -34,16 +34,80 @@ export class MessagesProcessor extends BaseProcessor {
 
   @Process('userOnline')
   async handleUserOnline(job: Job<{ userId: string }>) {
-    if (this.chatGateway.getUserSocketIds(job.data.userId)?.length > 1) return;
-
     await this.broadcastUserOnlineOrOffline(job.data.userId);
   }
 
   @Process('userOffline')
   async handleUserOffline(job: Job<{ userId: string }>) {
-    if (this.chatGateway.getUserSocketIds(job.data.userId)) return;
-
     await this.broadcastUserOnlineOrOffline(job.data.userId, true);
+  }
+
+  @Process('requestPublicKey')
+  async requestPublicKey(
+    job: Job<{
+      senderId: string;
+      recipientId: string;
+    }>,
+  ) {
+    const { senderId, recipientId } = job.data;
+
+    try {
+      const action = async () => {
+        const recipientSocketId = this.chatGateway.getUserSocketId(recipientId);
+        if (!recipientSocketId) {
+          throw new Error('Recipient not online');
+        } else {
+          this.chatGateway.server
+            .to(recipientSocketId)
+            .emit('requestPublicKey', {
+              senderId,
+            });
+        }
+      };
+
+      return this.retryAsyncAction<void>(
+        action,
+        5000,
+        5000,
+        'requesting public key',
+      );
+    } catch (error) {
+      console.error(`Error requesting public key: ${error.message}`);
+    }
+  }
+
+  @Process('sendPublicKey')
+  async sendPublicKey(
+    job: Job<{
+      senderId: string;
+      publicKey: string;
+      recipientId: string;
+    }>,
+  ) {
+    const { senderId, publicKey, recipientId } = job.data;
+
+    try {
+      const action = async () => {
+        const recipientSocketId = this.chatGateway.getUserSocketId(recipientId);
+        if (!recipientSocketId) {
+          throw new Error('Recipient not online');
+        } else {
+          this.chatGateway.server.to(recipientSocketId).emit('publicKey', {
+            senderId,
+            publicKey: publicKey,
+          });
+        }
+      };
+
+      return this.retryAsyncAction<void>(
+        action,
+        5000,
+        5000,
+        'sending public key',
+      );
+    } catch (error) {
+      console.error(`Error sending public key: ${error.message}`);
+    }
   }
 
   @Process('message')
@@ -60,19 +124,17 @@ export class MessagesProcessor extends BaseProcessor {
         const message = await this.chatService.getMessageById(messageId);
         if (!message) return;
 
-        const recipientSocketIds = this.chatGateway.getUserSocketIds(
+        const recipientSocketId = this.chatGateway.getUserSocketId(
           message.recipientId,
         );
-        if (!recipientSocketIds) throw new Error('Recipient not online');
+        if (!recipientSocketId) throw new Error('Recipient not online');
 
         message.received = true;
 
         // Send message to recipient
-        recipientSocketIds.forEach((recipientSocketId) => {
-          this.emitMessageReceived({
-            recipientSocketId,
-            message,
-          });
+        this.emitMessageReceived({
+          recipientSocketId,
+          message,
         });
 
         await this.chatService.markMessageReceived(
@@ -111,16 +173,14 @@ export class MessagesProcessor extends BaseProcessor {
 
     try {
       const action = async () => {
-        const senderSocketIds = this.chatGateway.getUserSocketIds(senderId);
-        if (!senderSocketIds) {
+        const senderSocketId = this.chatGateway.getUserSocketId(senderId);
+        if (!senderSocketId) {
           throw new Error('Recipient not online');
         } else {
           // Inform sender that message has been viewed
-          senderSocketIds.forEach((senderSocketId) => {
-            this.emitMessageSent({
-              recipientSocketId: senderSocketId,
-              payload,
-            });
+          this.emitMessageSent({
+            recipientSocketId: senderSocketId,
+            payload,
           });
         }
       };
@@ -147,16 +207,14 @@ export class MessagesProcessor extends BaseProcessor {
 
     try {
       const action = async () => {
-        const senderSocketIds = this.chatGateway.getUserSocketIds(senderId);
-        if (!senderSocketIds) {
+        const senderSocketId = this.chatGateway.getUserSocketId(senderId);
+        if (!senderSocketId) {
           throw new Error('Recipient not online');
         } else {
           // Inform sender that message has been delivered
-          senderSocketIds.forEach((senderSocketId) => {
-            this.emitMessageDelivered({
-              recipientSocketId: senderSocketId,
-              payload,
-            });
+          this.emitMessageDelivered({
+            recipientSocketId: senderSocketId,
+            payload,
           });
         }
       };
@@ -185,16 +243,14 @@ export class MessagesProcessor extends BaseProcessor {
 
     try {
       const action = async () => {
-        const senderSocketIds = this.chatGateway.getUserSocketIds(senderId);
-        if (!senderSocketIds) {
+        const senderSocketId = this.chatGateway.getUserSocketId(senderId);
+        if (!senderSocketId) {
           throw new Error('Recipient not online');
         } else {
           // Inform sender that message has been delivered
-          senderSocketIds.forEach((senderSocketId) => {
-            this.emitMessageViewed({
-              recipientSocketId: senderSocketId,
-              payload,
-            });
+          this.emitMessageViewed({
+            recipientSocketId: senderSocketId,
+            payload,
           });
         }
       };
@@ -226,19 +282,17 @@ export class MessagesProcessor extends BaseProcessor {
 
     try {
       const action = async () => {
-        const senderSocketIds = this.chatGateway.getUserSocketIds(senderId);
-        if (!senderSocketIds) {
+        const senderSocketId = this.chatGateway.getUserSocketId(senderId);
+        if (!senderSocketId) {
           throw new Error('Recipient not online');
         } else {
           // Inform sender that message has been viewed
-          senderSocketIds.forEach((senderSocketId) => {
-            messageIds.forEach((messageId) =>
-              this.emitMessageViewed({
-                recipientSocketId: senderSocketId,
-                payload: { matchId, messageId },
-              }),
-            );
-          });
+          messageIds.forEach((messageId) =>
+            this.emitMessageViewed({
+              recipientSocketId: senderSocketId,
+              payload: { matchId, messageId },
+            }),
+          );
         }
       };
 
@@ -289,13 +343,11 @@ export class MessagesProcessor extends BaseProcessor {
 
     // Let all user matches and received match requests know that the user is online
     userMatchesAndMatchRequests.forEach((matchId) => {
-      const socketIds = this.chatGateway.getUserSocketIds(matchId);
-      if (socketIds) {
-        socketIds.forEach((socketId) => {
-          this.chatGateway.server
-            .to(socketId)
-            .emit(offline ? 'userOffline' : 'userOnline', userId);
-        });
+      const socketId = this.chatGateway.getUserSocketId(matchId);
+      if (socketId) {
+        this.chatGateway.server
+          .to(socketId)
+          .emit(offline ? 'userOffline' : 'userOnline', userId);
       }
     });
   }

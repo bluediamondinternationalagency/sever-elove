@@ -13,6 +13,12 @@ import { Server, Socket } from 'socket.io';
 import { MatchesService } from '../matches/matches.service';
 import { ChatService } from './chat.service';
 import { MessageDto, messageDtoValidationSchema } from './dto/message.dto';
+import {
+  RequestPublicKeyDto,
+  SendPublicKeyDto,
+  requestPublicKeyValidationSchema,
+  sendPublicKeyValidationSchema,
+} from './dto/publicKey.dto';
 import { WsGuard } from './guards/chat.guard';
 
 @WebSocketGateway(5001)
@@ -39,6 +45,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
     try {
       const payload = await this.jwtService.verifyAsync(token);
+
+      // Delete any previous connection
+      Object.keys(this.connectedUsers).find(
+        (key) => delete this.connectedUsers[key],
+      );
+
+      // Add connected user to map
       this.connectedUsers[client.id] = payload.id;
 
       await this.queue.add('userOnline', {
@@ -59,6 +72,80 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     // Remove disconnected user from map
     delete this.connectedUsers[client.id];
+  }
+
+  @UseGuards(WsGuard)
+  @SubscribeMessage('requestPublicKey')
+  async requestPublicKey(client: Socket, dto: RequestPublicKeyDto) {
+    const validation =
+      await requestPublicKeyValidationSchema.safeParseAsync(dto);
+    if (validation.success === false) {
+      return this.server
+        .to(client.id)
+        .emit(
+          'error',
+          this.errorHandler(validation.error.flatten().fieldErrors),
+        );
+    }
+
+    const { recipientId } = dto;
+    const senderId = this.connectedUsers[client.id];
+    if (senderId === recipientId)
+      return this.server
+        .to(client.id)
+        .emit('error', 'Exchanging keys with self is not permitted');
+
+    // Check if sender and recipient are matched
+    const match = await this.matchesService.getMatchByPair(
+      senderId,
+      recipientId,
+    );
+    if (!match)
+      return this.server
+        .to(client.id)
+        .emit('error', 'You can only exchange keys with a matched user');
+
+    await this.queue.add('requestPublicKey', {
+      senderId,
+      recipientId,
+    });
+  }
+
+  @UseGuards(WsGuard)
+  @SubscribeMessage('publicKey')
+  async sendPublicKey(client: Socket, dto: SendPublicKeyDto) {
+    const validation = await sendPublicKeyValidationSchema.safeParseAsync(dto);
+    if (validation.success === false) {
+      return this.server
+        .to(client.id)
+        .emit(
+          'error',
+          this.errorHandler(validation.error.flatten().fieldErrors),
+        );
+    }
+
+    const { publicKey, recipientId } = dto;
+    const senderId = this.connectedUsers[client.id];
+    if (senderId === recipientId)
+      return this.server
+        .to(client.id)
+        .emit('error', 'Sending public key to self is not permitted');
+
+    // Check if sender and recipient are matched
+    const match = await this.matchesService.getMatchByPair(
+      senderId,
+      recipientId,
+    );
+    if (!match)
+      return this.server
+        .to(client.id)
+        .emit('error', 'You can only exchange keys with a matched user');
+
+    await this.queue.add('sendPublicKey', {
+      senderId,
+      publicKey,
+      recipientId,
+    });
   }
 
   @UseGuards(WsGuard)
@@ -168,8 +255,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @UseGuards(WsGuard)
   @SubscribeMessage('checkUserOnline')
   async checkUserOnline(client: Socket, { userId }: { userId: string }) {
-    const socketIds = this.getUserSocketIds(userId);
-    if (socketIds) this.server.to(client.id).emit('userOnline', userId);
+    const socketId = this.getUserSocketId(userId);
+    if (socketId) this.server.to(client.id).emit('userOnline', userId);
   }
 
   @UseGuards(WsGuard)
@@ -187,15 +274,12 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       );
       if (!match) throw new Error('Only matched users can chat');
 
-      const recipientSocketIds = this.getUserSocketIds(recipientId);
-      if (!recipientSocketIds) return;
+      const recipientSocketId = this.getUserSocketId(recipientId);
+      if (!recipientSocketId) return;
 
-      // Send typing status to recipient
-      recipientSocketIds.forEach((recipientSocketId) =>
-        this.server
-          .to(recipientSocketId)
-          .emit('typing', { typing, userId: userId }),
-      );
+      this.server
+        .to(recipientSocketId)
+        .emit('typing', { typing, userId: userId });
     } catch (err) {
       console.error('Error handling user typing:', err);
 
@@ -204,12 +288,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  getUserSocketIds(userId: string): string[] | null {
-    const socketIds = Object.keys(this.connectedUsers)
-      .filter((key) => this.connectedUsers[key] === userId)
-      .map((key) => key);
-
-    return socketIds.length === 0 ? null : socketIds;
+  getUserSocketId(userId: string) {
+    return Object.keys(this.connectedUsers).find(
+      (socketId) => this.connectedUsers[socketId] === userId || undefined,
+    );
   }
 
   private errorHandler(err: any) {
