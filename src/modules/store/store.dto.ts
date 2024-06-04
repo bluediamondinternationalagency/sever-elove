@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsEmpty, IsIn, IsNotEmpty, IsNumber } from 'class-validator';
 
 // Available rose packs and their corresponding prices
@@ -34,11 +35,20 @@ export class PurchaseRosesDto {
   @IsEmpty()
   userId: string;
 
+  @ApiProperty({
+    description: 'The number of roses to purchase',
+    example: 1,
+    enum: RosePacks.map((pack) => pack.numOfRoses),
+  })
   @IsNotEmpty()
   @IsNumber()
   @IsIn(RosePacks.map((pack) => pack.numOfRoses))
   pack: number;
 
+  @ApiProperty({
+    description: 'The Flutterwave ID of the transaction',
+    example: 5216826,
+  })
   @IsNotEmpty()
   @IsNumber()
   transactionId: number;

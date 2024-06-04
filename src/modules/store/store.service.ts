@@ -14,7 +14,7 @@ import { PurchaseRosesDto, RosePacks } from './store.dto';
 
 @Injectable()
 export class StoreService {
-  private readonly redisKeyPrefix = 'STORE_PURCHASED';
+  private readonly redisKeyPrefix = 'TRANSACTION_CLAIMED';
 
   constructor(
     private readonly gesturesService: GesturesService,
@@ -56,8 +56,16 @@ export class StoreService {
     )
       throw new BadRequestException('Invalid amount for specified pack');
 
-    await this.gesturesService.increaseUserRoses(userId, pack);
     await this.redisService.save(`${this.redisKeyPrefix}:${transactionId}`, '');
+
+    try {
+      await this.gesturesService.increaseUserRoses(userId, pack);
+    } catch (err) {
+      await this.redisService.delete(`${this.redisKeyPrefix}:${transactionId}`);
+      throw new InternalServerErrorException(
+        "Failed to update user's gestures at this time. Please try again later.",
+      );
+    }
 
     await this.notificationsService.sendNotification({
       recipientId: userId,
@@ -69,7 +77,7 @@ export class StoreService {
     });
 
     return {
-      message: `Pack of ${pack} roses purchased successfully`,
+      message: `Pack of ${pack} rose${pack > 1 ? 's' : ''} purchased successfully`,
     };
   }
 }
