@@ -178,7 +178,7 @@ model Notification {
 
   recipientId String  @map("recipient_id") @db.VarChar()
   title       String  @db.VarChar()
-  body        String  @db.Text()
+  body        String? @db.Text()
   data        Json?
   viewed      Boolean @default(false)
 

@@ -1,7 +1,75 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
+import { flutterwave } from 'src/lib/flutterwave';
+import { GesturesService } from '../gestures/gestures.service';
+import {
+  NotificationType,
+  NotificationsService,
+} from '../notifications/notifications.service';
+import { RedisService } from '../redis/redis.service';
+import { PurchaseRosesDto, RosePacks } from './store.dto';
 
 @Injectable()
 export class StoreService {
-  // TODO: Implement purchasing roses when amount is agreed upon
-  // {"status":"success","message":"Transaction fetched successfully","data":{"id":5216826,"tx_ref":"e2deec37-6827-4b97-8560-1e71c6ce61a9","flw_ref":"N/A","device_fingerprint":"c5faf3c5fbd94e4174d2842674e43cf9","amount":100,"currency":"NGN","charged_amount":100,"app_fee":1.4,"merchant_fee":0,"processor_response":"Sorry, we could not connect to your bank","auth_model":"PIN","ip":"52.209.154.143","narration":"CARD Transaction ","status":"failed","payment_type":"card","created_at":"2024-05-17T12:57:09.000Z","account_id":2484796,"card":{"first_6digits":"506124","last_4digits":"6253","issuer":" DEBIT","country":"NIGERIA NG","type":"MAESTRO","expiry":"02/26"},"meta":{"__CheckoutInitAddress":"http://localhost:5173/"},"amount_settled":0,"customer":{"id":2412149,"name":"Aaliyah Junaid","phone_number":"09054253327","email":"junaidaaliyah260@gmail.com","created_at":"2024-05-17T12:48:34.000Z"}}}
+  private readonly redisKeyPrefix = 'STORE_PURCHASED';
+
+  constructor(
+    private readonly gesturesService: GesturesService,
+    private readonly redisService: RedisService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
+
+  async getRosePacks() {
+    return RosePacks;
+  }
+
+  async purchaseRoses({ userId, pack, transactionId }: PurchaseRosesDto) {
+    // Ensure that transaction has not been previously claimed
+    if (
+      await this.redisService.checkExists(
+        `${this.redisKeyPrefix}:${transactionId}`,
+      )
+    ) {
+      throw new BadRequestException('Transaction already claimed');
+    }
+
+    // Verify transaction
+    const response = await flutterwave.Transaction.verify({
+      id: transactionId,
+    }).catch((err) => {
+      console.error('Error verifying transaction:', err);
+      throw new InternalServerErrorException(
+        'Unable to verify transaction at this time. Please try again later.',
+      );
+    });
+
+    if (response.data.status !== 'successful')
+      throw new BadRequestException('Transaction was not successful');
+    if (response.data.currency !== 'NGN')
+      throw new BadRequestException('Invalid currency');
+    if (
+      response.data.amount !==
+      RosePacks.find((p) => p.numOfRoses === pack).price
+    )
+      throw new BadRequestException('Invalid amount for specified pack');
+
+    await this.gesturesService.increaseUserRoses(userId, pack);
+    await this.redisService.save(`${this.redisKeyPrefix}:${transactionId}`, '');
+
+    await this.notificationsService.sendNotification({
+      recipientId: userId,
+      title: `You've purchased ${pack} roses!`,
+      type: NotificationType.PURCHASED_ROSE,
+      data: {
+        pack,
+      },
+    });
+
+    return {
+      message: `Pack of ${pack} roses purchased successfully`,
+    };
+  }
 }

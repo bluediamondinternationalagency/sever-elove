@@ -11,6 +11,7 @@ export enum NotificationType {
   SENT_MATCH_REQUEST = 'sent_match_request',
   RECEIVED_MATCH_REQUEST = 'received_match_request',
   REJECTED_MATCH_REQUEST = 'rejected_match_request',
+  PURCHASED_ROSE = 'purchased_rose',
   MATCH = 'match',
 }
 

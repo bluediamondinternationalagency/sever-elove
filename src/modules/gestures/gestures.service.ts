@@ -27,7 +27,7 @@ export class GesturesService {
     private readonly usersService: UsersService,
   ) {}
 
-  async replenishUserGestures(userId: string) {
+  async replenishUserFreeDailyGestures(userId: string) {
     const user = await this.usersService.getUser(userId);
     if (!user) throw new NotFoundException('User not found');
 
@@ -235,5 +235,23 @@ export class GesturesService {
         type: NotificationType.RECEIVED_GESTURE,
       }),
     ]);
+  }
+
+  async increaseUserRoses(userId: string, numRoses: number) {
+    const user = await this.usersService.getUser(userId);
+    if (!user) throw new NotFoundException('User not found');
+
+    return this.prismaService.userGesture.update({
+      where: { userId },
+      data: {
+        breakdown: {
+          [GestureType.ROSE]:
+            user.gestureOverview.breakdown[GestureType.ROSE] + numRoses,
+        },
+        total: {
+          increment: numRoses,
+        },
+      },
+    });
   }
 }

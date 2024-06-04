@@ -25,7 +25,7 @@ export class SendNotificationDto {
   })
   @IsOptional()
   @IsString()
-  body: string;
+  body?: string;
 
   @ApiProperty({
     description: 'Extra data relevant to the notification type',
@@ -35,7 +35,7 @@ export class SendNotificationDto {
     },
   })
   @IsOptional()
-  data?: Record<string, string>;
+  data?: Record<string, any>;
 
   @ApiProperty({
     description: 'The type of the notification',

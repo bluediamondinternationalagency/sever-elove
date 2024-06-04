@@ -70,6 +70,6 @@ export class GesturesController {
     description: 'Internal server error',
   })
   replenishUserGestures(@Req() req: Request) {
-    return this.gesturesService.replenishUserGestures(req.user.id);
+    return this.gesturesService.replenishUserFreeDailyGestures(req.user.id);
   }
 }
