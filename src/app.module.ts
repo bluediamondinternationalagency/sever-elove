@@ -22,6 +22,7 @@ import { SmsModule } from './modules/sms/sms.module';
 import { StoreModule } from './modules/store/store.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { UsersModule } from './modules/users/users.module';
+import { FeedsModule } from './modules/feeds/feeds.module';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { UsersModule } from './modules/users/users.module';
     CrushesModule,
     StoreModule,
     FinancesModule,
+    FeedsModule,
   ],
   controllers: [AppController],
   providers: [

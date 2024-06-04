@@ -25,7 +25,6 @@ import { WsGuard } from './guards/chat.guard';
 @UseGuards(WsGuard)
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   // TODO: Optimize queueing of messages that were not delivered
-  // TODO: Implement encryption of messages
 
   @WebSocketServer() server: Server;
   connectedUsers: { [userId: string]: string } = {};
