@@ -59,7 +59,7 @@ export class MessagesProcessor extends BaseProcessor {
         } else {
           this.chatGateway.server
             .to(recipientSocketId)
-            .emit('requestPublicKey', {
+            .emit('publicKeyRequest', {
               senderId,
             });
         }

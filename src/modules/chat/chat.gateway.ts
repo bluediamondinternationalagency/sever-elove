@@ -130,7 +130,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @UseGuards(WsGuard)
-  @SubscribeMessage('publicKey')
+  @SubscribeMessage('sendPublicKey')
   async sendPublicKey(
     client: Socket,
     dto: SendPublicKeyDto,
