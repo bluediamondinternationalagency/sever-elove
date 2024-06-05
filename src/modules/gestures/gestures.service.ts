@@ -98,18 +98,6 @@ export class GesturesService {
         `Insufficient ${dto.type.toLowerCase()}s left`,
       );
 
-    // Update user gesture count
-    userGestureOverview.breakdown[dto.type] -= 1;
-    await this.prismaService.userGesture.update({
-      where: { userId },
-      data: {
-        breakdown: userGestureOverview.breakdown,
-        total: {
-          decrement: 1,
-        },
-      },
-    });
-
     switch (dto.type) {
       case GestureType.WAVE: {
         // Nothing for now
@@ -126,6 +114,18 @@ export class GesturesService {
         break;
       }
     }
+
+    // Update user gesture count
+    userGestureOverview.breakdown[dto.type] -= 1;
+    await this.prismaService.userGesture.update({
+      where: { userId },
+      data: {
+        breakdown: userGestureOverview.breakdown,
+        total: {
+          decrement: 1,
+        },
+      },
+    });
 
     await this.sendGestureNotifications(userId, dto);
 
@@ -155,15 +155,19 @@ export class GesturesService {
           matchId: senderId,
         });
       else {
-        // If user has sent match request already, do nothing
+        // If user has sent match request already, alert them
         matchRequest =
           await this.matchesService.getMatchRequestBySenderAndRecipient({
             senderId,
             recipientId,
           });
 
-        if (!matchRequest)
-          await this.matchesService.sendMatchRequest({ senderId, recipientId });
+        if (matchRequest)
+          throw new BadRequestException(
+            'A pending match request already exists from you to this user',
+          );
+
+        await this.matchesService.sendMatchRequest({ senderId, recipientId });
       }
     }
   }
