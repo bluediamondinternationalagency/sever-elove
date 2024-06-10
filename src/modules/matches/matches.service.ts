@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { MatchInitiationMode } from '@prisma/client';
 import {
   NotificationType,
   NotificationsService,
@@ -246,9 +247,11 @@ export class MatchesService {
   async initiateMatch({
     initiatorId,
     matchId,
+    mode,
   }: {
     initiatorId: string;
     matchId: string;
+    mode: MatchInitiationMode;
   }) {
     if (matchId === initiatorId)
       throw new BadRequestException(
@@ -299,6 +302,7 @@ export class MatchesService {
       type: NotificationType.MATCH,
       data: {
         userId: matchId,
+        mode,
       },
     });
     this.notificationsService.sendNotification({
@@ -308,6 +312,7 @@ export class MatchesService {
       type: NotificationType.MATCH,
       data: {
         userId: initiatorId,
+        mode,
       },
     });
 

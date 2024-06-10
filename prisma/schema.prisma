@@ -142,10 +142,11 @@ model Crush {
 }
 
 model Match {
-  id          String  @unique @default(cuid()) @db.VarChar()
-  initiatorId String  @map("initiator_id") @db.VarChar()
-  matchId     String  @map("match_id") @db.VarChar()
-  dissolved   Boolean @default(false)
+  id               String              @unique @default(cuid()) @db.VarChar()
+  initiatorId      String              @map("initiator_id") @db.VarChar()
+  matchId          String              @map("match_id") @db.VarChar()
+  modeOfInitiation MatchInitiationMode @default(HEART) @map("mode_of_initiation")
+  dissolved        Boolean             @default(false)
 
   initiator User @relation(fields: [initiatorId], references: [id], name: "initiator", onUpdate: Cascade, onDelete: NoAction)
   match     User @relation(fields: [matchId], references: [id], onUpdate: Cascade, onDelete: NoAction)
@@ -196,4 +197,9 @@ enum Gender {
 enum Plan {
   FREE    @map("free")
   PREMIUM @map("premium")
+}
+
+enum MatchInitiationMode {
+  ROSE  @map("rose")
+  HEART @map("heart")
 }

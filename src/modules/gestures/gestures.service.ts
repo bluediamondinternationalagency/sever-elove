@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { Plan } from '@prisma/client';
+import { MatchInitiationMode, Plan } from '@prisma/client';
 import { CronJob } from 'cron';
 import { MatchesService } from '../matches/matches.service';
 import {
@@ -210,6 +210,7 @@ export class GesturesService {
         await this.matchesService.initiateMatch({
           initiatorId: recipientId,
           matchId: senderId,
+          mode: MatchInitiationMode.HEART,
         });
       else {
         // If user has sent match request already, alert them
@@ -252,6 +253,7 @@ export class GesturesService {
       await this.matchesService.initiateMatch({
         initiatorId: senderId,
         matchId: recipientId,
+        mode: MatchInitiationMode.ROSE,
       });
   }
 
