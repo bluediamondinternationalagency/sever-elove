@@ -3,6 +3,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { SchedulerRegistry } from '@nestjs/schedule';
+import { Plan } from '@prisma/client';
+import { CronJob } from 'cron';
 import { MatchesService } from '../matches/matches.service';
 import {
   NotificationType,
@@ -20,20 +23,31 @@ export enum GestureType {
 
 @Injectable()
 export class GesturesService {
+  private readonly CLAIMABLE_GESTURES = {
+    [GestureType.WAVE]: 15,
+    [GestureType.ROSE]: 10,
+  };
+  private readonly CLAIMABLE_GESTURES_REPLENISHMENT_INTERVAL =
+    24 * 60 * 60 * 1000; // One day in milliseconds
+
   constructor(
     private readonly prismaService: PrismaService,
     private readonly notificationsService: NotificationsService,
     private readonly matchesService: MatchesService,
     private readonly usersService: UsersService,
+    private readonly schedulerRegistry: SchedulerRegistry,
   ) {}
+
+  async getClaimableGestures() {
+    return this.CLAIMABLE_GESTURES;
+  }
 
   async replenishUserFreeDailyGestures(userId: string) {
     const user = await this.usersService.getUser(userId);
     if (!user) throw new NotFoundException('User not found');
 
     if (user.gestureOverview.lastReplenishDate) {
-      // check if user has already replenished gestures today
-      const oneDayInMilliseconds = 24 * 60 * 60 * 1000; // one day in milliseconds
+      // check if user has already replenished gestures within the allowed interval
       const currentDateWithoutTime = new Date(
         new Date().getFullYear(),
         new Date().getMonth(),
@@ -49,10 +63,30 @@ export class GesturesService {
         currentDateWithoutTime.getTime() -
         lastReplenishDateWithoutTime.getTime();
 
-      if (timeDiff < oneDayInMilliseconds)
+      if (timeDiff < this.CLAIMABLE_GESTURES_REPLENISHMENT_INTERVAL)
         throw new BadRequestException(
           'You can only replenish gestures once per day',
         );
+    }
+
+    if (user.plan === Plan.FREE) {
+      // Schedule a cron job to reset user gestures by the end of the day
+      const endOfDayDate = new Date(
+        new Date().getFullYear(),
+        new Date().getMonth(),
+        new Date().getDate(),
+        23,
+        59,
+        59,
+      );
+      const diffInMilliseconds = endOfDayDate.getTime() - new Date().getTime();
+
+      const job = new CronJob(`${diffInMilliseconds}`, () => {
+        this.resetUserGestures(userId);
+      });
+
+      this.schedulerRegistry.addCronJob(`clearGestures_${userId}`, job);
+      job.start();
     }
 
     return this.prismaService.userGesture.update({
@@ -60,14 +94,37 @@ export class GesturesService {
       data: {
         breakdown: {
           [GestureType.WAVE]:
-            user.gestureOverview.breakdown[GestureType.WAVE] + 15,
+            user.gestureOverview.breakdown[GestureType.WAVE] +
+            this.CLAIMABLE_GESTURES[GestureType.WAVE],
           [GestureType.HEART]:
-            user.gestureOverview.breakdown[GestureType.HEART] + 5,
+            user.gestureOverview.breakdown[GestureType.HEART] +
+            this.CLAIMABLE_GESTURES[GestureType.WAVE],
           [GestureType.ROSE]: user.gestureOverview.breakdown[GestureType.ROSE],
         },
         lastReplenishDate: new Date(),
         total: {
-          increment: 20,
+          increment: Object.values(this.CLAIMABLE_GESTURES).reduce(
+            (a, b) => a + b,
+          ),
+        },
+      },
+    });
+  }
+
+  private async resetUserGestures(userId: string) {
+    const userGesture = await this.prismaService.userGesture.findUnique({
+      where: { userId },
+      select: { breakdown: true },
+    });
+    if (!userGesture) return;
+
+    await this.prismaService.userGesture.update({
+      where: { userId },
+      data: {
+        breakdown: {
+          [GestureType.WAVE]: 0,
+          [GestureType.HEART]: 0,
+          [GestureType.ROSE]: userGesture.breakdown[GestureType.ROSE],
         },
       },
     });

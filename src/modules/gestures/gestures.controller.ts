@@ -1,4 +1,12 @@
-import { Body, Controller, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiCreatedResponse,
@@ -20,6 +28,24 @@ import { GesturesService } from './gestures.service';
 @ApiTags('gestures')
 export class GesturesController {
   constructor(private readonly gesturesService: GesturesService) {}
+
+  @Get('claimable')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary:
+      "Get claimable gestures (this only returns the number of claimable gestures per day for UI display, it does not replenish the user's gestures",
+  })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        rose: 15,
+        wave: 10,
+      },
+    },
+  })
+  getClaimableGestures() {
+    return this.gesturesService.getClaimableGestures();
+  }
 
   @Post()
   @UseGuards(AuthGuard)

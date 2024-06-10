@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AccessRestrictionGuard } from './modules/auth/auth.guard';
@@ -11,6 +12,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { CrushesModule } from './modules/crushes/crushes.module';
 import { EmailModule } from './modules/email/email.module';
+import { FeedsModule } from './modules/feeds/feeds.module';
 import { FinancesModule } from './modules/finances/finances.module';
 import { GesturesModule } from './modules/gestures/gestures.module';
 import { MatchesModule } from './modules/matches/matches.module';
@@ -22,7 +24,6 @@ import { SmsModule } from './modules/sms/sms.module';
 import { StoreModule } from './modules/store/store.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { UsersModule } from './modules/users/users.module';
-import { FeedsModule } from './modules/feeds/feeds.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { FeedsModule } from './modules/feeds/feeds.module';
       },
     }),
     MongooseModule.forRoot(process.env.MONGODB_URL),
+    ScheduleModule.forRoot(),
 
     // Internal Modules
     AuthModule,
