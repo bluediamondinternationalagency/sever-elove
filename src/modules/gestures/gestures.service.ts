@@ -25,7 +25,7 @@ export enum GestureType {
 export class GesturesService {
   private readonly CLAIMABLE_GESTURES = {
     [GestureType.WAVE]: 15,
-    [GestureType.ROSE]: 10,
+    [GestureType.HEART]: 10,
   };
   private readonly CLAIMABLE_GESTURES_REPLENISHMENT_INTERVAL =
     24 * 60 * 60 * 1000; // One day in milliseconds
@@ -79,9 +79,8 @@ export class GesturesService {
         59,
         59,
       );
-      const diffInMilliseconds = endOfDayDate.getTime() - new Date().getTime();
 
-      const job = new CronJob(`${diffInMilliseconds}`, () => {
+      const job = new CronJob(endOfDayDate, () => {
         this.resetUserGestures(userId);
       });
 
@@ -94,11 +93,11 @@ export class GesturesService {
       data: {
         breakdown: {
           [GestureType.WAVE]:
-            user.gestureOverview.breakdown[GestureType.WAVE] +
+            (user.gestureOverview.breakdown[GestureType.WAVE] ?? 0) +
             this.CLAIMABLE_GESTURES[GestureType.WAVE],
           [GestureType.HEART]:
-            user.gestureOverview.breakdown[GestureType.HEART] +
-            this.CLAIMABLE_GESTURES[GestureType.WAVE],
+            (user.gestureOverview.breakdown[GestureType.HEART] ?? 0) +
+            this.CLAIMABLE_GESTURES[GestureType.HEART],
           [GestureType.ROSE]: user.gestureOverview.breakdown[GestureType.ROSE],
         },
         lastReplenishDate: new Date(),
@@ -126,6 +125,7 @@ export class GesturesService {
           [GestureType.HEART]: 0,
           [GestureType.ROSE]: userGesture.breakdown[GestureType.ROSE],
         },
+        total: userGesture.breakdown[GestureType.ROSE],
       },
     });
   }
