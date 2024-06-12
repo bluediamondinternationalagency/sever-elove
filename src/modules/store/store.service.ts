@@ -3,7 +3,7 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { flutterwave } from 'src/lib/flutterwave';
+import { FinancesService } from '../finances/finances.service';
 import { GesturesService } from '../gestures/gestures.service';
 import {
   NotificationType,
@@ -20,6 +20,7 @@ export class StoreService {
     private readonly gesturesService: GesturesService,
     private readonly redisService: RedisService,
     private readonly notificationsService: NotificationsService,
+    private readonly financesService: FinancesService,
   ) {}
 
   async getRosePacks() {
@@ -37,24 +38,10 @@ export class StoreService {
     }
 
     // Verify transaction
-    const response = await flutterwave.Transaction.verify({
-      id: transactionId,
-    }).catch((err) => {
-      console.error('Error verifying transaction:', err);
-      throw new InternalServerErrorException(
-        'Unable to verify transaction at this time. Please try again later.',
-      );
+    await this.financesService.verifyTransaction({
+      transactionId,
+      amount: RosePacks.find((p) => p.numOfRoses === pack).price,
     });
-
-    if (response.data.status !== 'successful')
-      throw new BadRequestException('Transaction was not successful');
-    if (response.data.currency !== 'NGN')
-      throw new BadRequestException('Invalid currency');
-    if (
-      response.data.amount !==
-      RosePacks.find((p) => p.numOfRoses === pack).price
-    )
-      throw new BadRequestException('Invalid amount for specified pack');
 
     await this.redisService.save(`${this.redisKeyPrefix}:${transactionId}`, '');
 
