@@ -1,18 +1,21 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmpty, IsIn, IsNotEmpty, IsNumber } from 'class-validator';
 
+// Default popular pack until purchases start to be made on the app
+export const DEFAULT_POPULAR_ROSE_PACK = 150;
+
 // Available rose packs and their corresponding prices
 export const RosePacks = [
   {
-    numOfRoses: 1,
+    numOfRoses: 10,
     price: 50,
   },
   {
-    numOfRoses: 5,
+    numOfRoses: 50,
     price: 100,
   },
   {
-    numOfRoses: 10,
+    numOfRoses: 100,
     price: 200,
   },
   {
