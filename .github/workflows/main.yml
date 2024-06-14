@@ -26,8 +26,8 @@ jobs:
           ssh -i ~/.ssh/id_rsa -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
           cd r4m-server &&
           git pull &&
-          npm install &&
+          pnpm install &&
           npx prisma db push &&
-          npm run build &&
-          pm2 restart 0
+          pnpm build &&
+          pm2 restart main-server
           "
