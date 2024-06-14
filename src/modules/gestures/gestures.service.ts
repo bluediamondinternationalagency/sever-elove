@@ -38,9 +38,16 @@ export class GesturesService {
     private readonly schedulerRegistry: SchedulerRegistry,
   ) {}
 
-  async getClaimableGestures() {
-    // Obtain the
-    return this.CLAIMABLE_GESTURES;
+  async getClaimableGestures(userId: string) {
+    return {
+      claimableGestures: this.CLAIMABLE_GESTURES,
+      lastReplenishDate: (
+        await this.prismaService.userGesture.findUnique({
+          where: { userId },
+          select: { lastReplenishDate: true },
+        })
+      ).lastReplenishDate,
+    };
   }
 
   async replenishUserFreeDailyGestures(userId: string) {

@@ -38,13 +38,16 @@ export class GesturesController {
   @ApiOkResponse({
     schema: {
       example: {
-        rose: 15,
-        wave: 10,
+        claimableGestures: {
+          rose: 15,
+          wave: 10,
+        },
+        lastReplenishDate: new Date(),
       },
     },
   })
-  getClaimableGestures() {
-    return this.gesturesService.getClaimableGestures();
+  getClaimableGestures(@Req() req: Request) {
+    return this.gesturesService.getClaimableGestures(req.user!.id);
   }
 
   @Post()
