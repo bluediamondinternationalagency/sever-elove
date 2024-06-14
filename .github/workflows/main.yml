@@ -24,7 +24,7 @@ jobs:
       - name: SSH into droplet, pull changes, rebuild and restart server
         run: |
           ssh -i ~/.ssh/id_rsa -vvv ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
-          cd /r4m-server &&
+          cd r4m-server &&
           git pull &&
           npm install &&
           npx prisma db push &&
