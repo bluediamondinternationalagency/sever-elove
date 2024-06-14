@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Patch,
@@ -42,6 +43,7 @@ import {
   VerifyOtpDto,
   VerifyResetCredentialsRequestDto,
 } from './auth.dto';
+import { AuthTokensEntity } from './auth.entity';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 
@@ -259,11 +261,13 @@ export class AuthController {
     schema: {
       example: {
         user: UserEntity,
-        token:
+        accessToken:
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+        refreshToken:
           'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
       },
     },
-    description: 'User Details and Authentication token',
+    description: 'User Details and Authentication tokens',
   })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
@@ -287,7 +291,7 @@ export class AuthController {
     schema: {
       example: {
         user: UserEntity,
-        token:
+        accessToken:
           'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
       },
     },
@@ -477,5 +481,22 @@ export class AuthController {
   })
   async getProfile(@Req() req: Request) {
     return this.authService.getProfile(req.user.id);
+  }
+
+  @Post('/refresh')
+  @ApiOperation({ summary: 'Refresh access token' })
+  @ApiOkResponse({
+    type: AuthTokensEntity,
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+  })
+  @ApiInternalServerErrorResponse({
+    description: 'Something went wrong',
+    type: InternalServerErrorResponseEntity,
+  })
+  @HttpCode(HttpStatus.OK)
+  refreshToken(@Headers('x-refresh-token') refreshToken: string) {
+    return this.authService.refreshToken(refreshToken);
   }
 }

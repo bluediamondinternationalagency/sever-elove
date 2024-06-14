@@ -39,6 +39,7 @@ export class GesturesService {
   ) {}
 
   async getClaimableGestures() {
+    // Obtain the
     return this.CLAIMABLE_GESTURES;
   }
 

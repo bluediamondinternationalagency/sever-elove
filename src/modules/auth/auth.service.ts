@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -25,6 +26,7 @@ import {
   SignupWithPinDto,
   VerifyResetCredentialsRequestDto,
 } from './auth.dto';
+import { AuthTokensEntity } from './auth.entity';
 
 @Injectable()
 export class AuthService {
@@ -329,7 +331,7 @@ export class AuthService {
 
     return {
       user,
-      token: await this.jwtService.signAsync({ id: user.id }),
+      ...(await this.generateAuthTokens(user.id)),
     };
   }
 
@@ -358,7 +360,7 @@ export class AuthService {
         await this.redisService.save(
           `${this.forgotPinPrefix}:${user.id}`,
           otp,
-          600,
+          this.configService.getOrThrow('FORGOT_CREDENTIALS_OTP_EXPIRATION'),
         );
 
         await this.sendResetPinOtp(phoneNumber, otp);
@@ -366,7 +368,7 @@ export class AuthService {
         await this.redisService.save(
           `${this.forgotPasswordPrefix}:${user.id}`,
           otp,
-          600,
+          this.configService.getOrThrow('FORGOT_CREDENTIALS_OTP_EXPIRATION'),
         );
 
         await this.sendResetPasswordOtp(phoneNumber, otp);
@@ -386,7 +388,7 @@ export class AuthService {
         await this.redisService.save(
           `${this.forgotPinPrefix}:${user.id}`,
           otp,
-          600,
+          this.configService.getOrThrow('FORGOT_CREDENTIALS_OTP_EXPIRATION'),
         );
 
         await this.emailService.sendEmail({
@@ -406,7 +408,7 @@ export class AuthService {
         await this.redisService.save(
           `${this.forgotPasswordPrefix}:${user.id}`,
           otp,
-          600,
+          this.configService.getOrThrow('FORGOT_CREDENTIALS_OTP_EXPIRATION'),
         );
 
         await this.emailService.sendEmail({
@@ -591,7 +593,7 @@ export class AuthService {
   }
 
   async getProfile(userId: string) {
-    return this.prismaService.user.findUnique({
+    const user = await this.prismaService.user.findUnique({
       where: {
         id: userId,
       },
@@ -602,6 +604,43 @@ export class AuthService {
         gestureOverview: true,
       },
     });
+
+    // omit sensitive information
+    delete user.pin;
+    delete user.password;
+
+    return user;
+  }
+
+  async refreshToken(token: string): Promise<AuthTokensEntity> {
+    try {
+      const payload = this.jwtService.verify(token, {
+        secret: this.configService.getOrThrow('JWT_REFRESH_TOKEN_SECRET'),
+      });
+      return this.generateAuthTokens(payload.id);
+    } catch (error) {
+      throw new UnauthorizedException('Invalid/Expired refresh token');
+    }
+  }
+
+  private async generateAuthTokens(id: string): Promise<AuthTokensEntity> {
+    return {
+      accessToken: await this.jwtService.signAsync(
+        { id },
+        {
+          expiresIn: this.configService.getOrThrow('JWT_AUTH_TOKEN_EXPIRATION'),
+        },
+      ),
+      refreshToken: await this.jwtService.signAsync(
+        { id },
+        {
+          secret: this.configService.getOrThrow('JWT_REFRESH_TOKEN_SECRET'),
+          expiresIn: this.configService.getOrThrow(
+            'JWT_REFRESH_TOKEN_EXPIRATION',
+          ),
+        },
+      ),
+    };
   }
 
   private async sendOtp(phoneNumber: string, otp: string) {
