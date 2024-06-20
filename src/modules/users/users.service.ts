@@ -24,7 +24,19 @@ export class UsersService extends BaseService {
         },
         skip: (page - 1) * limit,
         take: limit,
-        include: {
+        select: {
+          id: true,
+          email: true,
+          phoneNumber: true,
+          name: true,
+          gender: true,
+          profileVisibility: true,
+          plan: true,
+          deleted: true,
+          phoneNumberVerified: true,
+          emailVerified: true,
+          createdAt: true,
+          updatedAt: true,
           basicDetails: true,
           advancedDetails: true,
           materialPoints: true,
@@ -50,7 +62,19 @@ export class UsersService extends BaseService {
         id,
         deleted: false,
       },
-      include: {
+      select: {
+        id: true,
+        email: true,
+        phoneNumber: true,
+        name: true,
+        gender: true,
+        profileVisibility: true,
+        plan: true,
+        deleted: true,
+        phoneNumberVerified: true,
+        emailVerified: true,
+        createdAt: true,
+        updatedAt: true,
         basicDetails: true,
         advancedDetails: true,
         materialPoints: true,
@@ -143,17 +167,25 @@ export class UsersService extends BaseService {
           user.advancedDetails?.completion || 0,
         ),
       },
-      include: {
+      select: {
+        id: true,
+        email: true,
+        phoneNumber: true,
+        name: true,
+        gender: true,
+        profileVisibility: true,
+        plan: true,
+        deleted: true,
+        phoneNumberVerified: true,
+        emailVerified: true,
+        createdAt: true,
+        updatedAt: true,
         basicDetails: true,
         advancedDetails: true,
         materialPoints: true,
         gestureOverview: true,
       },
     });
-
-    // omit sensitive information
-    delete user.password;
-    delete user.pin;
 
     return user;
   }
@@ -196,17 +228,25 @@ export class UsersService extends BaseService {
           advancedDetails.completion,
         ),
       },
-      include: {
+      select: {
+        id: true,
+        email: true,
+        phoneNumber: true,
+        name: true,
+        gender: true,
+        profileVisibility: true,
+        plan: true,
+        deleted: true,
+        phoneNumberVerified: true,
+        emailVerified: true,
+        createdAt: true,
+        updatedAt: true,
         basicDetails: true,
         advancedDetails: true,
         materialPoints: true,
         gestureOverview: true,
       },
     });
-
-    // omit sensitive information
-    delete user.password;
-    delete user.pin;
 
     return user;
   }

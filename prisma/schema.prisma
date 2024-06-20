@@ -39,6 +39,8 @@ model User {
   initiatedMatches      Match[]             @relation(name: "initiator")
   receivedMatchRequests MatchRequest[]      @relation(name: "recipient")
   sentMatchRequests     MatchRequest[]      @relation(name: "sender")
+  feedPosts             FeedPost[]
+  feedComment           FeedComment[]
 
   @@map("users")
 }
@@ -63,8 +65,8 @@ model UserBasicDetail {
   takeOnReligion          String?   @map("take_on_religion")
   completion              Int       @default(0)
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt() @map("updated_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
@@ -81,8 +83,8 @@ model UserAdvancedDetail {
   likesPets             String? @map("likes_pets")
   completion            Int     @default(0)
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt() @map("updated_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
@@ -95,8 +97,8 @@ model UserMaterialPoint {
   breakdown Json   @default("{}") // Breakdown of user's material points in the format {materialPointId: total,...}
   total     Int    @default(0)
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt() @map("updated_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
@@ -110,8 +112,8 @@ model UserGesture {
   total             Int       @default(0)
   lastReplenishDate DateTime? @map("last_replenish_date")
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt() @map("updated_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
@@ -123,6 +125,9 @@ model MaterialPoint {
   name        String  @unique @db.VarChar()
   description String? @db.VarChar()
 
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
+
   @@map("material_points")
 }
 
@@ -133,8 +138,8 @@ model Crush {
 
   crush User @relation(fields: [crushId], references: [id], onUpdate: Cascade, onDelete: NoAction)
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt() @map("updated_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
 
   @@id([userId, crushId])
   @@map("crushes")
@@ -150,8 +155,8 @@ model Match {
   initiator User @relation(fields: [initiatorId], references: [id], name: "initiator", onUpdate: Cascade, onDelete: NoAction)
   match     User @relation(fields: [matchId], references: [id], onUpdate: Cascade, onDelete: NoAction)
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt() @map("updated_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
 
   @@id([initiatorId, matchId])
   @@map("matches")
@@ -166,8 +171,8 @@ model MatchRequest {
   recipient User @relation(fields: [recipientId], references: [id], name: "recipient", onUpdate: Cascade, onDelete: NoAction)
   sender    User @relation(fields: [senderId], references: [id], name: "sender", onUpdate: Cascade, onDelete: NoAction)
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt() @map("updated_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
 
   @@id([recipientId, senderId])
   @@map("match_requests")
@@ -176,13 +181,14 @@ model MatchRequest {
 model Notification {
   id String @id @default(cuid()) @db.VarChar()
 
-  recipientId String   @map("recipient_id") @db.VarChar()
-  title       String   @db.VarChar()
-  body        String?  @db.Text()
+  recipientId String  @map("recipient_id") @db.VarChar()
+  title       String  @db.VarChar()
+  body        String? @db.Text()
   data        Json?
-  viewed      Boolean  @default(false)
-  type        String?
-  createdAt   DateTime @default(now()) @map("created_at")
+  viewed      Boolean @default(false)
+  type        String? @db.VarChar()
+
+  createdAt DateTime @default(now()) @map("created_at")
 
   recipient User @relation(fields: [recipientId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
@@ -190,18 +196,47 @@ model Notification {
 }
 
 model GesturePurchase {
-  id      String  @id @default(cuid())
-  userId  String  @map("user_id")
-  gesture String
+  id      String  @id @default(cuid()) @db.VarChar()
+  userId  String? @map("user_id") @db.VarChar()
+  gesture String  @db.VarChar()
   amount  Int
   price   Decimal
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt() @map("updated_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id])
+  user User? @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: SetNull)
 
   @@map("gesture_purchases")
+}
+
+model FeedPost {
+  id       String @id @default(cuid()) @db.VarChar()
+  content  String @db.Text()
+  authorId String @map("author_id") @db.VarChar()
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
+
+  author   User          @relation(fields: [authorId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  comments FeedComment[]
+
+  @@map("feed_posts")
+}
+
+model FeedComment {
+  id       String @id @default(cuid()) @db.VarChar()
+  content  String @db.Text()
+  authorId String @map("author_id")
+  postId   String @map("post_id")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
+
+  author User     @relation(fields: [authorId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  post   FeedPost @relation(fields: [postId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+
+  @@map("feed_comments")
 }
 
 enum Gender {

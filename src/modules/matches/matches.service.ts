@@ -79,6 +79,14 @@ export class MatchesService {
       where: {
         senderId: userId,
       },
+      include: {
+        recipient: {
+          select: {
+            name: true,
+            basicDetails: true,
+          },
+        },
+      },
     });
   }
 
@@ -87,6 +95,14 @@ export class MatchesService {
       where: {
         recipientId: userId,
         rejected: false,
+      },
+      include: {
+        sender: {
+          select: {
+            name: true,
+            basicDetails: true,
+          },
+        },
       },
     });
   }
