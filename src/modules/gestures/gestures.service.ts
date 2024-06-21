@@ -90,6 +90,7 @@ export class GesturesService {
 
       const job = new CronJob(endOfDayDate, () => {
         this.resetUserGestures(userId);
+        this.schedulerRegistry.deleteCronJob(`clearGestures_${userId}`);
       });
 
       this.schedulerRegistry.addCronJob(`clearGestures_${userId}`, job);
