@@ -241,24 +241,13 @@ export class GesturesService {
 
   private async handleSendRose(senderId: string, recipientId: string) {
     // If both parties have matched previously, do nothing
-    const match = await this.prismaService.match.findFirst({
-      where: {
-        OR: [
-          {
-            initiatorId: senderId,
-            matchId: recipientId,
-          },
-          {
-            initiatorId: recipientId,
-            matchId: senderId,
-          },
-        ],
-        dissolved: false,
-      },
-    });
+    const match = await this.matchesService.getMatchByPair(
+      senderId,
+      recipientId,
+    );
 
     // Initiate a match
-    if (!match)
+    if (!match || match.dissolved)
       await this.matchesService.initiateMatch({
         initiatorId: senderId,
         matchId: recipientId,

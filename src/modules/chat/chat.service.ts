@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { WsException } from '@nestjs/websockets';
 import mongoose, { Model } from 'mongoose';
@@ -17,7 +21,17 @@ export class ChatService {
     private readonly matchesService: MatchesService,
   ) {}
 
-  async getMessagesByMatch(matchId: string): Promise<Message[]> {
+  async getMessagesByMatch(
+    matchId: string,
+    userId: string,
+  ): Promise<Message[]> {
+    const match = await this.matchesService.getMatchById(matchId);
+    if (!match) throw new NotFoundException('Match not found');
+
+    if (match.initiatorId !== userId && match.matchId !== userId) {
+      throw new UnauthorizedException('Unauthorized access');
+    }
+
     const chat = await this.chatModel.findOne({ matchId });
 
     // Get all messages in chat
