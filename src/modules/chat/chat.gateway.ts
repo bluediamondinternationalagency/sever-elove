@@ -34,7 +34,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly chatService: ChatService,
     private readonly jwtService: JwtService,
     private readonly matchesService: MatchesService,
-    @InjectQueue('messages') readonly queue: Queue,
+    @InjectQueue('chat') readonly queue: Queue,
   ) {}
 
   async handleConnection(client: Socket) {
@@ -70,6 +70,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         await this.queue.add('userOnline', {
           userId: payload.id,
         });
+
+      // Check for online matches and broadcast event
+      await this.queue.add('checkForOnlineMatches', {
+        userId: this.connectedUsers[client.id],
+      });
     } catch {
       this.server
         .to(client.id)
@@ -316,9 +321,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  getUserSocketId(userId: string) {
+  getUserSocketId(userId: string): string | undefined {
     return Object.keys(this.connectedUsers).find(
-      (socketId) => this.connectedUsers[socketId] === userId || undefined,
+      (socketId) => this.connectedUsers[socketId] === userId,
     );
   }
 

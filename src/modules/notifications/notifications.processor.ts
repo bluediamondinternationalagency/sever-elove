@@ -33,47 +33,38 @@ export class NotificationsProcessor extends BaseProcessor {
       data: dto,
     });
 
-    const action = async () => {
-      const fcmToken = await this.notificationsService.getFcmToken(
-        dto.recipientId,
-      );
+    const fcmToken = await this.notificationsService.getFcmToken(
+      dto.recipientId,
+    );
 
-      if (fcmToken) {
-        await this.courier.send({
-          message: {
-            to: {
-              firebaseToken: fcmToken,
-            },
-            content: {
-              title: dto.title,
-              body: dto.body,
-            },
-            routing: {
-              method: 'all',
-              channels: ['firebase-fcm'],
-            },
-            providers: {
-              'firebase-fcm': {
-                override: {
-                  body: {
-                    data: {
-                      notificationId: notification.id,
-                      ...dto.data,
-                    },
+    if (fcmToken) {
+      await this.courier.send({
+        message: {
+          to: {
+            firebaseToken: fcmToken,
+          },
+          content: {
+            title: dto.title,
+            body: dto.body,
+          },
+          routing: {
+            method: 'all',
+            channels: ['firebase-fcm'],
+          },
+          providers: {
+            'firebase-fcm': {
+              override: {
+                body: {
+                  data: {
+                    notificationId: notification.id,
+                    ...dto.data,
                   },
                 },
               },
             },
           },
-        });
-      }
-    };
-
-    return this.retryAsyncAction<void>(
-      action,
-      5000,
-      5000,
-      'sending notification',
-    );
+        },
+      });
+    }
   }
 }

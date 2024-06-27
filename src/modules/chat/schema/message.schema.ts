@@ -26,7 +26,7 @@ export class Message extends Document {
   matchId: string;
 
   @Prop({ required: true })
-  timestamp: Date;
+  timestamp: number;
 
   @Prop({ required: true })
   type: 'text' | 'audio' | 'video';

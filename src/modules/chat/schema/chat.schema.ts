@@ -4,7 +4,7 @@ import { Message } from './message.schema';
 
 @Schema()
 export class Chat extends Document {
-  @Prop({ type: String, required: true })
+  @Prop({ type: String, required: true, unique: true })
   matchId: string;
 
   @Prop({ type: [String], required: true })

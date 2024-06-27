@@ -103,7 +103,7 @@ export class ChatService {
         recipientId,
         chatId: chat.id,
         matchId: match.id,
-        timestamp: new Date(),
+        timestamp: Date.now(),
       });
 
       chat.messages.push(message);

@@ -5,20 +5,25 @@ import { MatchesModule } from '../matches/matches.module';
 import { UsersModule } from '../users/users.module';
 import { ChatController } from './chat.controller';
 import { ChatGateway } from './chat.gateway';
+import { ChatProcessor } from './chat.processor';
 import { ChatService } from './chat.service';
-import { MessagesProcessor } from './messages.processor';
 import { Chat, ChatSchema } from './schema/chat.schema';
 import { Message, MessageSchema } from './schema/message.schema';
 
 @Module({
-  providers: [ChatService, ChatGateway, MessagesProcessor],
+  providers: [ChatService, ChatGateway, ChatProcessor],
   controllers: [ChatController],
   imports: [
     UsersModule,
     MatchesModule,
     BullModule.registerQueue({
-      name: 'messages',
+      name: 'chat',
       defaultJobOptions: {
+        attempts: 50000,
+        backoff: {
+          type: 'exponential',
+          delay: 1000,
+        },
         removeOnComplete: true,
       },
     }),

@@ -23,28 +23,24 @@ export class SmsProcessor extends BaseProcessor {
   async sendSms(job: Job<{ dto: SendSmsDto }>) {
     const { dto } = job.data;
 
-    const action = async () => {
-      await this.courier.send({
-        message: {
-          to: {
-            phone_number: dto.phoneNumber,
-          },
-          // TODO: Update shortcode when request has been accepted
-          // providers: {
-          //   'africastalking-sms': {
-          //     override: {
-          //       body: {
-          //         from: '12345',
-          //       },
-          //     },
-          //   },
-          // },
-          template: dto.templateId,
-          data: dto.data,
+    await this.courier.send({
+      message: {
+        to: {
+          phone_number: dto.phoneNumber,
         },
-      });
-    };
-
-    return this.retryAsyncAction<void>(action, 100, 5000, 'sending sms');
+        // TODO: Update shortcode when request has been accepted
+        // providers: {
+        //   'africastalking-sms': {
+        //     override: {
+        //       body: {
+        //         from: '12345',
+        //       },
+        //     },
+        //   },
+        // },
+        template: dto.templateId,
+        data: dto.data,
+      },
+    });
   }
 }
