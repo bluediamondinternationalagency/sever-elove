@@ -115,8 +115,8 @@ export class MatchesController {
     @Param('id') matchRequestId: string,
   ) {
     return this.matchesService.rejectMatchRequest({
-      userId: req.user.id,
-      matchRequestId,
+      recipientId: req.user.id,
+      senderId: matchRequestId,
     });
   }
 }

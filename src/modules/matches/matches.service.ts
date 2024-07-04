@@ -210,15 +210,31 @@ export class MatchesService {
   }
 
   async rejectMatchRequest({
-    userId,
-    matchRequestId,
+    recipientId,
+    senderId,
   }: {
-    userId: string;
-    matchRequestId: string;
+    recipientId: string;
+    senderId: string;
   }) {
-    const matchRequest = await this.prismaService.matchRequest.findUnique({
+    const matchRequest = await this.getMatchRequestBySenderAndRecipient({
+      senderId,
+      recipientId,
+    });
+
+    if (!matchRequest) throw new NotFoundException('Match request not found');
+    if (matchRequest.recipientId !== recipientId)
+      throw new BadRequestException(
+        'You are not authorized to reject this request',
+      );
+    if (matchRequest.rejected)
+      throw new BadRequestException('Request already rejected');
+
+    const rejectedMatchRequest = await this.prismaService.matchRequest.update({
       where: {
-        id: matchRequestId,
+        id: senderId,
+      },
+      data: {
+        rejected: true,
       },
       include: {
         recipient: {
@@ -228,30 +244,14 @@ export class MatchesService {
         },
       },
     });
-    if (!matchRequest) throw new NotFoundException('Match request not found');
-    if (matchRequest.recipientId !== userId)
-      throw new BadRequestException(
-        'You are not authorized to reject this request',
-      );
-    if (matchRequest.rejected)
-      throw new BadRequestException('Request already rejected');
-
-    await this.prismaService.matchRequest.update({
-      where: {
-        id: matchRequestId,
-      },
-      data: {
-        rejected: true,
-      },
-    });
 
     this.notificationsService.sendNotification({
       title: `Your match request was rejected`,
-      body: `Your match request to ${matchRequest.recipient.name} was rejected`,
+      body: `Your match request to ${rejectedMatchRequest.recipient.name} was rejected`,
       recipientId: matchRequest.senderId,
       type: NotificationType.REJECTED_MATCH_REQUEST,
       data: {
-        userId,
+        userId: recipientId,
       },
     });
 
