@@ -20,14 +20,25 @@ export class RecommendationsService extends BaseService {
     // Get matches for this user
     const matches = await this.matchesService.getAllMatches(userId);
 
+    // Get match requests for this user
+    const receivedMatchRequests =
+      await this.matchesService.getReceivedMatchRequests(userId);
+    const sentMmatchRequests =
+      await this.matchesService.getSentMatchRequests(userId);
+
+    // Loop through matches, received match requests and sent match requests and make an array of sender/recipient user ids
+    const userIds = [
+      ...matches.map((match) => match.matchId),
+      ...receivedMatchRequests.map((request) => request.senderId),
+      ...sentMmatchRequests.map((request) => request.recipientId),
+    ];
+
     const [recommendations, total] = await this.prismaService.$transaction([
       this.prismaService.user.findMany({
         // TODO: Use AI model to improve recommendations
         where: {
           id: {
-            notIn: matches.map((match) =>
-              match.matchId === userId ? match.initiatorId : match.matchId,
-            ),
+            notIn: userIds,
           },
           gender: {
             not: user.gender,
@@ -57,6 +68,9 @@ export class RecommendationsService extends BaseService {
       }),
       this.prismaService.user.count({
         where: {
+          id: {
+            notIn: userIds,
+          },
           gender: {
             not: user.gender,
           },
