@@ -93,7 +93,7 @@ export class MatchesController {
     });
   }
 
-  @Patch('requests/reject/:id')
+  @Patch('requests/reject/:senderId')
   @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Reject match request',
@@ -112,11 +112,11 @@ export class MatchesController {
   })
   async rejectMatchRequest(
     @Req() req: Request,
-    @Param('id') matchRequestId: string,
+    @Param('senderId') senderId: string,
   ) {
     return this.matchesService.rejectMatchRequest({
       recipientId: req.user.id,
-      senderId: matchRequestId,
+      senderId,
     });
   }
 }

@@ -269,7 +269,7 @@ export class GesturesService {
         recipientId: senderId,
         data: {
           type: dto.type,
-          recipientId: dto.recipientId,
+          recipient,
 
           // If gesture type is rose, include message
           ...(dto.type === GestureType.ROSE &&
@@ -285,7 +285,7 @@ export class GesturesService {
         recipientId: dto.recipientId,
         data: {
           type: dto.type,
-          senderId,
+          sender,
 
           // If gesture type is rose, include message
           ...(dto.type === GestureType.ROSE &&

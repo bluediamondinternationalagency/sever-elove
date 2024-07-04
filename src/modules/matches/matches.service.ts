@@ -9,11 +9,13 @@ import {
   NotificationsService,
 } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class MatchesService {
   constructor(
     private readonly prismaService: PrismaService,
+    private readonly usersService: UsersService,
     private readonly notificationsService: NotificationsService,
   ) {}
 
@@ -164,22 +166,8 @@ export class MatchesService {
         'A match request already exists from this sender to this receiver',
       );
 
-    const sender = await this.prismaService.user.findUnique({
-      where: {
-        id: senderId,
-      },
-      select: {
-        name: true,
-      },
-    });
-    const recipient = await this.prismaService.user.findUnique({
-      where: {
-        id: recipientId,
-      },
-      select: {
-        name: true,
-      },
-    });
+    const sender = await this.usersService.getUser(senderId);
+    const recipient = await this.usersService.getUser(senderId);
 
     // Send notifications to each party
     this.notificationsService.sendNotification({
@@ -188,16 +176,16 @@ export class MatchesService {
       recipientId: senderId,
       type: NotificationType.SENT_MATCH_REQUEST,
       data: {
-        userId: recipientId,
+        recipient,
       },
     });
     this.notificationsService.sendNotification({
       title: `${sender.name} sent you a match request`,
       body: '',
-      recipientId: senderId,
+      recipientId,
       type: NotificationType.RECEIVED_MATCH_REQUEST,
       data: {
-        userId: recipientId,
+        sender,
       },
     });
 
@@ -239,7 +227,22 @@ export class MatchesService {
       include: {
         recipient: {
           select: {
+            id: true,
+            email: true,
+            phoneNumber: true,
             name: true,
+            gender: true,
+            profileVisibility: true,
+            plan: true,
+            deleted: true,
+            phoneNumberVerified: true,
+            emailVerified: true,
+            createdAt: true,
+            updatedAt: true,
+            basicDetails: true,
+            advancedDetails: true,
+            materialPoints: true,
+            gestureOverview: true,
           },
         },
       },
@@ -251,7 +254,7 @@ export class MatchesService {
       recipientId: matchRequest.senderId,
       type: NotificationType.REJECTED_MATCH_REQUEST,
       data: {
-        userId: recipientId,
+        user: rejectedMatchRequest.recipient,
       },
     });
 
@@ -317,7 +320,7 @@ export class MatchesService {
       recipientId: initiatorId,
       type: NotificationType.MATCH,
       data: {
-        userId: matchId,
+        user: await this.usersService.getUser(matchId),
         mode,
       },
     });
@@ -327,7 +330,7 @@ export class MatchesService {
       recipientId: matchId,
       type: NotificationType.MATCH,
       data: {
-        userId: initiatorId,
+        user: await this.usersService.getUser(initiatorId),
         mode,
       },
     });
