@@ -13,7 +13,7 @@ export enum NotificationType {
   REJECTED_MATCH_REQUEST = 'rejected_match_request',
   PURCHASED_ROSE = 'purchased_rose',
   MATCH = 'match',
-  POST_IN_REVIEW = 'post_in_review',
+  POST_UNDER_REVIEW = 'post_in_review',
   POST_APPROVED = 'post_approved',
   POST_REJECTED = 'post_rejected',
 }

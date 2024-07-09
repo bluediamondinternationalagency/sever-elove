@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { FeedPostState, Role } from '@prisma/client';
 import { AdminsService } from '../admins/admins.service';
+import {
+  NotificationsService,
+  NotificationType,
+} from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommentDto, EditCommentDto, EditPostDto, PostDto } from './feeds.dto';
 
@@ -13,6 +17,7 @@ export class FeedsService {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly adminsService: AdminsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   // TODO: Paginate feed
@@ -227,7 +232,7 @@ export class FeedsService {
   }
 
   async reviewPost(id: string, adminId: string) {
-    const post = await this.prismaService.feedPost.findUnique({
+    let post = await this.prismaService.feedPost.findUnique({
       where: { id },
     });
     if (!post) throw new NotFoundException('Post not found');
@@ -239,13 +244,23 @@ export class FeedsService {
         `Cannot review post in ${post.state.toLowerCase()} state`,
       );
 
-    return this.prismaService.feedPost.update({
+    post = await this.prismaService.feedPost.update({
       where: { id },
       data: {
         state: FeedPostState.UNDER_REVIEW,
         reviewerId: adminId,
       },
     });
+
+    await this.notificationsService.sendNotification({
+      title: 'Post under review',
+      body: `Your post is under review.`,
+      type: NotificationType.POST_UNDER_REVIEW,
+      data: { post },
+      recipientId: post.authorId,
+    });
+
+    return post;
   }
 
   async approvePost(id: string, adminId: string) {
@@ -266,13 +281,22 @@ export class FeedsService {
         `Post is under review by ${post.reviewer.name}`,
       );
 
-    return this.prismaService.feedPost.update({
+    const updatedPost = await this.prismaService.feedPost.update({
       where: { id },
       data: {
         state: FeedPostState.APPROVED,
         reviewerId: adminId,
       },
     });
+    await this.notificationsService.sendNotification({
+      title: 'Post approved',
+      body: `Your post has been approved!.`,
+      type: NotificationType.POST_APPROVED,
+      data: { post },
+      recipientId: post.authorId,
+    });
+
+    return updatedPost;
   }
 
   async rejectPost(id: string, adminId: string) {
@@ -293,12 +317,21 @@ export class FeedsService {
         `Post is under review by ${post.reviewer.name}`,
       );
 
-    return this.prismaService.feedPost.update({
+    const updatedPost = await this.prismaService.feedPost.update({
       where: { id },
       data: {
         state: FeedPostState.REJECTED,
         reviewerId: adminId,
       },
     });
+    await this.notificationsService.sendNotification({
+      title: 'Post rejected',
+      body: `Your post was rejected by moderation for not conforming to our guidelines.`,
+      type: NotificationType.POST_REJECTED,
+      data: { post },
+      recipientId: post.authorId,
+    });
+
+    return updatedPost;
   }
 }
