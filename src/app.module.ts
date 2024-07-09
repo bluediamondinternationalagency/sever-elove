@@ -7,8 +7,10 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { AccessRestrictionGuard } from './modules/auth/auth.guard';
+import { AdminsModule } from './modules/admins/admins.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AccessRestrictionGuard } from './modules/auth/guards/auth.guard';
+import { ChallengesModule } from './modules/challenges/challenges.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { CrushesModule } from './modules/crushes/crushes.module';
 import { EmailModule } from './modules/email/email.module';
@@ -62,6 +64,8 @@ import { UsersModule } from './modules/users/users.module';
     StoreModule,
     FinancesModule,
     FeedsModule,
+    AdminsModule,
+    ChallengesModule,
   ],
   controllers: [AppController],
   providers: [

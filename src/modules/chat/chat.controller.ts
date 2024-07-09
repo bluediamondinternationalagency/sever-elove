@@ -1,9 +1,9 @@
 import { Controller, Get, Param, Req, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { AuthGuard } from '../auth/auth.guard';
+import { Request } from 'express';
+import { AuthGuard } from '../auth/guards/auth.guard';
 import { ChatService } from './chat.service';
 import { Message } from './schema/message.schema';
-import { Request } from 'express';
 
 @ApiTags('chat')
 @Controller('chat')

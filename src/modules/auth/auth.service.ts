@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { User } from '@prisma/client';
+import { Role, User } from '@prisma/client';
 import { compare, hash } from 'src/lib/bcrypt';
 import {
   convertToInternationalFormat,
@@ -626,13 +626,13 @@ export class AuthService {
   private async generateAuthTokens(id: string): Promise<AuthTokensEntity> {
     return {
       accessToken: await this.jwtService.signAsync(
-        { id },
+        { id, role: Role.USER },
         {
           expiresIn: this.configService.getOrThrow('JWT_AUTH_TOKEN_EXPIRATION'),
         },
       ),
       refreshToken: await this.jwtService.signAsync(
-        { id },
+        { id, role: Role.USER },
         {
           secret: this.configService.getOrThrow('JWT_REFRESH_TOKEN_SECRET'),
           expiresIn: this.configService.getOrThrow(

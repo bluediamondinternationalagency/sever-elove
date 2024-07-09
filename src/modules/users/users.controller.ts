@@ -21,8 +21,8 @@ import {
 } from '@nestjs/swagger';
 import { isNotEmpty } from 'class-validator';
 import { Request } from 'express';
-import { NotAccessRestricted } from '../auth/auth.decorator';
-import { AuthGuard } from '../auth/auth.guard';
+import { NotAccessRestricted } from '../auth/decorators/auth.decorator';
+import { AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,

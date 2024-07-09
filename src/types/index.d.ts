@@ -1,13 +1,19 @@
-import { User, UserMaterialPoint } from '@prisma/client';
+import { Admin, User, UserMaterialPoint } from '@prisma/client';
 import 'socket.io';
 
 declare global {
   namespace Express {
     interface Request {
-      user?: Pick<
-        User & { materialPoints: UserMaterialPoint },
-        'id' | 'materialPoints'
-      >;
+      user?:
+        | (Pick<
+            User & {
+              materialPoints: UserMaterialPoint;
+            },
+            'id' | 'materialPoints'
+          > & {
+            role: Role.USER;
+          })
+        | Admin;
     }
   }
 }

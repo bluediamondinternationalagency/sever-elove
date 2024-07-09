@@ -3,6 +3,7 @@ import {
   IsArray,
   IsDate,
   IsEnum,
+  IsIn,
   IsLatitude,
   IsLongitude,
   IsNumber,
@@ -12,15 +13,7 @@ import {
   Matches,
   Min,
 } from 'class-validator';
-import {
-  Drinks,
-  EducationLevel,
-  Prospect,
-  Religion,
-  Smokes,
-  TakeOnPets,
-  TakeOnReligion,
-} from './types';
+import { Prospect, Religion, TakeOnReligion } from './types';
 
 export class UpdateBasicDetailsDto {
   @ApiPropertyOptional({
@@ -158,50 +151,139 @@ export class UpdateBasicDetailsDto {
 
 export class UpdateAdvancedDetailsDto {
   @ApiPropertyOptional({
-    enum: EducationLevel,
-    description: `User's highest education level`,
-    example: Object.values(EducationLevel)[0],
+    description: "The user's top personality traits",
+    example: [
+      'Extroversion',
+      'Conscientiousness',
+      'Agreeableness',
+      'Neuroticism',
+    ],
   })
   @IsOptional()
-  @IsEnum(EducationLevel)
-  highestEducationLevel?: EducationLevel;
+  @IsArray()
+  @IsString({ each: true })
+  personalCharacteristics?: string[];
 
   @ApiPropertyOptional({
-    type: String,
-    description: 'The school the user attended',
-    example: 'University of XYZ',
+    description: "The user's height in cm",
+    example: 175,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  height?: number;
+
+  @ApiPropertyOptional({
+    description: "The user's weight in kg",
+    example: 75.3,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  weight?: number;
+
+  @ApiPropertyOptional({
+    description: "The user's hair color",
+    example: 'Black',
   })
   @IsOptional()
   @IsString()
-  school?: string;
+  hairColor?: string;
 
   @ApiPropertyOptional({
-    enum: Drinks,
-    description: `Whether the user drinks or not`,
-    example: Object.values(Drinks)[0],
+    description: "The user's eye color",
+    example: 'Blue',
   })
   @IsOptional()
   @IsString()
-  @IsEnum(Drinks)
-  drinks?: Drinks;
+  eyeColor?: string;
 
   @ApiPropertyOptional({
-    enum: Smokes,
-    description: `Whether the user smokes or not`,
-    example: Object.values(Smokes)[0],
+    description: "The user's body type",
+    example: 'Slim',
   })
   @IsOptional()
   @IsString()
-  @IsEnum(Smokes)
-  smokes?: Smokes;
+  bodyType?: string;
 
   @ApiPropertyOptional({
-    enum: TakeOnPets,
-    description: `Whether the user likes pets or not`,
-    example: Object.values(TakeOnPets)[0],
+    description: "The user's genotype",
+    example: 'AA',
   })
   @IsOptional()
   @IsString()
-  @IsEnum(TakeOnPets)
-  likesPets?: TakeOnPets;
+  genotype?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's blood group",
+    example: 'O+',
+    anyOf: [
+      {
+        type: 'string',
+        enum: ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'],
+      },
+    ],
+  })
+  @IsOptional()
+  @IsString()
+  @IsIn(['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'])
+  bloodGroup?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's skin tone",
+    example: 'Fair',
+  })
+  @IsOptional()
+  @IsString()
+  skinTone?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's country of origin",
+    example: 'Nigeria',
+  })
+  @IsOptional()
+  @IsString()
+  countryOfOrigin?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's state of origin",
+    example: 'Lagos',
+  })
+  @IsOptional()
+  @IsString()
+  stateOfOrigin?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's local government area",
+    example: 'Ikeja',
+  })
+  @IsOptional()
+  @IsString()
+  localGovArea?: string;
+
+  @ApiPropertyOptional({
+    description: 'Languages the user speaks',
+    example: ['English', 'Hausa', 'Yoruba'],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  languagesSpoken?: string[];
+
+  @ApiPropertyOptional({
+    description: "The user's marital status",
+    example: 'Married',
+  })
+  @IsOptional()
+  @IsString()
+  maritalStatus?: string;
+
+  @ApiPropertyOptional({
+    description: 'Number of children the user has',
+    example: 2,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  numChildren?: number;
 }

@@ -16,13 +16,13 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { AuthGuard } from '../auth/auth.guard';
+import { AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
 } from '../core/core.entity';
-import { SendGestureDto } from './gestures.dto';
-import { GesturesService } from './gestures.service';
+import { SendGestureDto, SendGestureWithoutMessageDto } from './gestures.dto';
+import { GesturesService, GestureType } from './gestures.service';
 
 @Controller('gestures')
 @ApiTags('gestures')
@@ -50,10 +50,62 @@ export class GesturesController {
     return this.gesturesService.getClaimableGestures(req.user!.id);
   }
 
-  @Post()
+  @Post('/wave')
   @UseGuards(AuthGuard)
   @ApiOperation({
-    summary: 'Send gesture',
+    summary: 'Send wave',
+  })
+  @ApiCreatedResponse({
+    schema: {
+      example: {
+        message: 'Successfully sent wave',
+      },
+    },
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  sendWave(@Req() req: Request, @Body() dto: SendGestureWithoutMessageDto) {
+    return this.gesturesService.sendGesture(req.user.id, {
+      ...dto,
+      type: GestureType.WAVE,
+    });
+  }
+
+  @Post('/heart')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Send heart',
+  })
+  @ApiCreatedResponse({
+    schema: {
+      example: {
+        message: 'Successfully sent heart',
+      },
+    },
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  sendHeart(@Req() req: Request, @Body() dto: SendGestureWithoutMessageDto) {
+    return this.gesturesService.sendGesture(req.user.id, {
+      ...dto,
+      type: GestureType.HEART,
+    });
+  }
+
+  @Post('/rose')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Send rose',
   })
   @ApiCreatedResponse({
     schema: {
@@ -69,8 +121,11 @@ export class GesturesController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  sendGesture(@Req() req: Request, @Body() dto: SendGestureDto) {
-    return this.gesturesService.sendGesture(req.user.id, dto);
+  sendRose(@Req() req: Request, @Body() dto: SendGestureDto) {
+    return this.gesturesService.sendGesture(req.user.id, {
+      ...dto,
+      type: GestureType.ROSE,
+    });
   }
 
   @Patch('replenish')

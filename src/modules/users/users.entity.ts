@@ -1,14 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Gender, Plan } from '@prisma/client';
-import {
-  Drinks,
-  EducationLevel,
-  Prospect,
-  Religion,
-  Smokes,
-  TakeOnPets,
-  TakeOnReligion,
-} from './types';
+import { Prospect, Religion, TakeOnReligion } from './types';
 
 class BasicDetailsEntity {
   @ApiProperty({
@@ -133,39 +125,100 @@ class AdvancedDetailsEntity {
   })
   userId: string;
 
-  @ApiPropertyOptional({
-    description: "The user's highest education level",
-    example: Object.values(EducationLevel)[0],
-    enum: EducationLevel,
+  @ApiProperty({
+    description: "The user's top personality traits",
+    example: [
+      'Extroversion',
+      'Conscientiousness',
+      'Agreeableness',
+      'Neuroticism',
+    ],
   })
-  highestEducationLevel: EducationLevel;
+  personalCharacteristics: string[];
+
+  @ApiPropertyOptional({
+    description: "The user's height in cm",
+    example: 175,
+  })
+  height?: number;
+
+  @ApiPropertyOptional({
+    description: "The user's weight in kg",
+    example: 75.3,
+  })
+  weight?: number;
+
+  @ApiPropertyOptional({
+    description: "The user's hair color",
+    example: 'Black',
+  })
+  hairColor?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's eye color",
+    example: 'Blue',
+  })
+  eyeColor?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's body type",
+    example: 'Slim',
+  })
+  bodyType?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's genotype",
+    example: 'AA',
+  })
+  genotype?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's blood group",
+    example: 'O+',
+  })
+  bloodGroup?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's skin tone",
+    example: 'Fair',
+  })
+  skinTone?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's country of origin",
+    example: 'Nigeria',
+  })
+  countryOfOrigin?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's state of origin",
+    example: 'Lagos',
+  })
+  stateOfOrigin?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's local government area",
+    example: 'Ikeja',
+  })
+  localGovArea?: string;
 
   @ApiProperty({
-    description: 'The school the user attended',
-    example: 'University of Technology',
+    description: 'Languages te user speaks',
+    example: ['English', 'Hausa', 'Yoruba'],
   })
-  school: string;
+  languagesSpoken: string[];
 
   @ApiPropertyOptional({
-    description: 'Whether or not the user drinks',
-    example: Object.values(Drinks)[0],
-    enum: Drinks,
+    description: "The user's marital status",
+    example: 'Married',
   })
-  drinks: Drinks;
+  maritalStatus?: string;
 
   @ApiPropertyOptional({
-    description: 'Whether or not the user smokes',
-    example: Object.values(Smokes)[0],
-    enum: Smokes,
+    description: 'Number of children the user has',
+    example: 2,
   })
-  smokes: Smokes;
-
-  @ApiPropertyOptional({
-    description: "The user's take on pets",
-    example: Object.values(TakeOnPets)[0],
-    enum: TakeOnPets,
-  })
-  likesPets: TakeOnPets;
+  numChildren?: number;
 
   @ApiPropertyOptional({
     description: "The user's advanced profile completion level (in percentage)",

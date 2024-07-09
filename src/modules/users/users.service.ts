@@ -128,6 +128,9 @@ export class UsersService extends BaseService {
       if (age < 18) throw new NotFoundException('User must be 18 or older');
     }
 
+    // Set uploads to an empty array if null
+    if (dto.uploads === null) dto.uploads = [];
+
     const { name, ...basicDetailsDto } = dto;
 
     // Calculate how complete the user's advanced details will be with the new changes
@@ -193,6 +196,10 @@ export class UsersService extends BaseService {
   async updateAdvancedDetails(id: string, dto: UpdateAdvancedDetailsDto) {
     let user = await this.getUser(id);
     if (!user) throw new NotFoundException('User not found');
+
+    // if personalCharacteristics and languagesSpoken are null, set them to an empty array
+    if (dto.personalCharacteristics === null) dto.personalCharacteristics = [];
+    if (dto.languagesSpoken === null) dto.languagesSpoken = [];
 
     // Calculate how complete the user's advanced details will be with the new changes
     const completion = await this.calculateDetailsCompletion(
@@ -294,9 +301,10 @@ export class UsersService extends BaseService {
 
     // Calculate percentage of completion
     const totalFields = Object.keys(details).length;
-    const completedFields = Object.keys(details).filter(
-      (key) => details[key] || details[key] === 0,
-    );
+    const completedFields = Object.keys(details).filter((key) => {
+      if (Array.isArray(details[key])) return details[key].length > 0;
+      else return details[key] || details[key] === 0;
+    });
 
     return (completedFields.length / totalFields) * 100;
   }

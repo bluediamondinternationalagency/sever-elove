@@ -19,29 +19,3 @@ export enum Religion {
   OTHERS = 'OTHERS',
   PREFER_NOT_TO_SAY = 'PREFER_NOT_TO_SAY',
 }
-
-export enum EducationLevel {
-  HIGH_SCHOOL = 'HIGH_SCHOOL',
-  FIRST_DEGREE = 'FIRST_DEGREE',
-  MASTER_DEGREE = 'MASTER_DEGREE',
-  PHD_DEGREE = 'PHD_DEGREE',
-  PREFER_NOT_TO_SAY = 'PREFER_NOT_TO_SAY',
-}
-
-export enum Drinks {
-  SOMETIMES = 'SOMETIMES',
-  OFTEN = 'OFTEN',
-  DOESNT_DRINK = 'DOESNT_DRINK',
-}
-
-export enum Smokes {
-  SOMETIMES = 'SOMETIMES',
-  OFTEN = 'OFTEN',
-  DOESNT_DRINK = 'DOESNT_SMOKE',
-}
-
-export enum TakeOnPets {
-  LOVES_PETS = 'LOVES_PETS',
-  HAS_PREFERENCES = 'HAS_PREFERENCES',
-  DISLIKES_PETS = 'DISLIKES_PETS',
-}

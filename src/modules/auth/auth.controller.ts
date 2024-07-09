@@ -31,7 +31,6 @@ import {
 } from 'src/modules/core/core.entity';
 import { convertToInternationalFormat } from 'src/utils/misc';
 import { UserEntity } from '../users/users.entity';
-import { NotAccessRestricted } from './auth.decorator';
 import {
   ForgotCredentialsDto,
   LoginWithPasswordDto,
@@ -44,8 +43,9 @@ import {
   VerifyResetCredentialsRequestDto,
 } from './auth.dto';
 import { AuthTokensEntity } from './auth.entity';
-import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
+import { NotAccessRestricted } from './decorators/auth.decorator';
+import { AuthGuard } from './guards/auth.guard';
 
 @Controller('auth')
 @ApiTags('auth')

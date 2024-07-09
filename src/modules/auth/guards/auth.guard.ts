@@ -1,15 +1,21 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Role, UserMaterialPoint } from '@prisma/client';
 import { Request } from 'express';
 import constants from 'src/utils/constants';
 import { inTouringMode } from 'src/utils/misc';
+
+type AuthTokensPayload = {
+  id: string;
+  role: Role;
+};
 
 const prisma = new PrismaClient();
 
@@ -26,6 +32,10 @@ export class AuthGuard implements CanActivate {
       'bypassAuth',
       context.getHandler(),
     );
+    const allowedRoles = this.reflector.get<string[]>(
+      'allowedRoles',
+      context.getHandler(),
+    );
 
     const token = this.extractTokenFromRequest(request);
     if (!token && !bypassAuth) {
@@ -33,15 +43,34 @@ export class AuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwtService.verifyAsync(token);
+      const payload: AuthTokensPayload =
+        await this.jwtService.verifyAsync(token);
 
-      const user = await prisma.user.findUniqueOrThrow({
-        where: { id: payload.id },
-        select: { id: true, materialPoints: true },
-      });
+      if (!payload.role || payload.role === Role.USER) {
+        const user = await prisma.user.findUniqueOrThrow({
+          where: { id: payload.id },
+          select: { id: true, materialPoints: true },
+        });
 
-      request['user'] = user;
-    } catch {
+        request['user'] = { ...user, role: Role.USER };
+      } else {
+        const admin = await prisma.admin.findUniqueOrThrow({
+          where: { id: payload.id },
+        });
+
+        request['user'] = { ...admin, role: admin.role };
+      }
+
+      if (
+        (!allowedRoles && payload.role !== Role.USER) ||
+        (allowedRoles && !allowedRoles.includes(payload.role))
+      ) {
+        throw new ForbiddenException(
+          'You do not have permission to access this resource',
+        );
+      }
+    } catch (error) {
+      console.log(error);
       if (!bypassAuth)
         throw new UnauthorizedException('Malformed or expired token provided');
     }
@@ -53,19 +82,6 @@ export class AuthGuard implements CanActivate {
     // Extract token from Authorization header
     const [type, token] = request.headers.authorization?.split(' ') ?? [];
     return type === 'Bearer' ? token : undefined;
-  }
-}
-
-@Injectable()
-export class RoleGuard implements CanActivate {
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest();
-    if (request.user?.role !== '')
-      throw new UnauthorizedException(
-        'You do not have access to perform this action',
-      );
-
-    return true;
   }
 }
 
@@ -91,10 +107,12 @@ export class AccessRestrictionGuard implements CanActivate {
       },
     });
 
+    if (user.role === Role.USER) return false;
+
     // If user is not in touring mode and user material point is less than minimum material points required, prevent access.
     if (
       !(await inTouringMode(createdAt)) &&
-      user.materialPoints.total <
+      (user as { materialPoints: UserMaterialPoint }).materialPoints.total <
         constants.MIN_MATERIAL_POINTS_TO_ACCESS_FULL_FEATURES
     )
       throw new UnauthorizedException(

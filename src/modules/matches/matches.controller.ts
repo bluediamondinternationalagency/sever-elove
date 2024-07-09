@@ -6,7 +6,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { AuthGuard } from '../auth/auth.guard';
+import { AuthGuard } from '../auth/guards/auth.guard';
 import { InternalServerErrorResponseEntity } from '../core/core.entity';
 import { MatchEntity } from './matches.entity';
 import { MatchesService } from './matches.service';

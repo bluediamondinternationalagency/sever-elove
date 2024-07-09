@@ -10,11 +10,26 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Admin {
+  id       String @id @default(cuid()) @db.VarChar()
+  name     String @db.VarChar()
+  email    String @unique @db.VarChar()
+  password String @db.VarChar()
+  role     Role   @default(ADMIN)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt() @map("updated_at")
+
+  approvedPosts FeedPost[]
+
+  @@map("admins")
+}
+
 model User {
   id String @id @default(cuid()) @db.VarChar()
 
-  email               String  @unique() @db.VarChar()
-  phoneNumber         String  @unique() @map("phone_number") @db.VarChar()
+  email               String  @unique @db.VarChar()
+  phoneNumber         String  @unique @map("phone_number") @db.VarChar()
   name                String  @db.VarChar()
   gender              Gender
   pin                 String?
@@ -39,15 +54,16 @@ model User {
   initiatedMatches      Match[]             @relation(name: "initiator")
   receivedMatchRequests MatchRequest[]      @relation(name: "recipient")
   sentMatchRequests     MatchRequest[]      @relation(name: "sender")
-  feedPosts             FeedPost[]
   feedComment           FeedComment[]
+  userChallenges        UserChallenge[]
 
   @@map("users")
 }
 
 model UserBasicDetail {
-  id     String @id @default(cuid()) @db.VarChar()
-  userId String @unique @map("user_id") @db.VarChar()
+  id         String @id @default(cuid()) @db.VarChar()
+  userId     String @unique @map("user_id") @db.VarChar()
+  completion Int    @default(0)
 
   profession              String?   @db.VarChar()
   dob                     DateTime?
@@ -63,7 +79,6 @@ model UserBasicDetail {
   prospect                String?
   religion                String?
   takeOnReligion          String?   @map("take_on_religion")
-  completion              Int       @default(0)
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
@@ -74,14 +89,32 @@ model UserBasicDetail {
 }
 
 model UserAdvancedDetail {
-  id                    String  @id @default(cuid()) @db.VarChar()
-  userId                String  @unique @map("user_id") @db.VarChar()
-  highestEducationLevel String? @map("highest_education_level")
-  school                String?
-  drinks                String?
-  smokes                String?
-  likesPets             String? @map("likes_pets")
-  completion            Int     @default(0)
+  id         String @id @default(cuid()) @db.VarChar()
+  userId     String @unique @map("user_id") @db.VarChar()
+  completion Int    @default(0)
+
+  // Personal Characteristics
+  personalCharacteristics String[] @map("personal_charateristics")
+
+  // Biological Characteristics
+  height     Float?
+  weight     Float?
+  hairColor  String? @map("hair_color")
+  eyeColor   String? @map("eye_color")
+  bodyType   String? @map("body_type")
+  genotype   String?
+  bloodGroup String? @map("blood_group")
+  skinTone   String? @map("skin_tone")
+
+  // Culture and Tribe
+  countryOfOrigin String?  @map("country_of_origin")
+  stateOfOrigin   String?  @map("state_of_origin")
+  localGovArea    String?  @map("local_gov_area")
+  languagesSpoken String[] @map("languages_spoken")
+
+  // Relationship and Family
+  maritalStatus String? @map("marital_status")
+  numChildren   Int?    @map("num_children")
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
@@ -89,6 +122,18 @@ model UserAdvancedDetail {
   user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
   @@map("user_advanced_details")
+}
+
+model MaterialPoint {
+  id          String  @id @default(cuid()) @db.VarChar()
+  name        String  @unique @db.VarChar()
+  description String? @db.VarChar()
+
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime?   @updatedAt() @map("updated_at")
+  challenges Challenge[]
+
+  @@map("material_points")
 }
 
 model UserMaterialPoint {
@@ -118,17 +163,6 @@ model UserGesture {
   user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
   @@map("user_gestures")
-}
-
-model MaterialPoint {
-  id          String  @id @default(cuid()) @db.VarChar()
-  name        String  @unique @db.VarChar()
-  description String? @db.VarChar()
-
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @updatedAt() @map("updated_at")
-
-  @@map("material_points")
 }
 
 model Crush {
@@ -163,7 +197,7 @@ model Match {
 }
 
 model MatchRequest {
-  id          String  @unique() @default(cuid()) @db.VarChar()
+  id          String  @unique @default(cuid()) @db.VarChar()
   recipientId String  @map("recipient_id") @db.VarChar()
   senderId    String  @map("sender_id") @db.VarChar()
   rejected    Boolean @default(false)
@@ -211,14 +245,17 @@ model GesturePurchase {
 }
 
 model FeedPost {
-  id       String @id @default(cuid()) @db.VarChar()
-  content  String @db.Text()
-  authorId String @map("author_id") @db.VarChar()
+  id            String        @id @default(cuid()) @db.VarChar()
+  content       String        @db.Text()
+  state         FeedPostState @default(SUBMITTED)
+  postedByAdmin Boolean       @default(false)
+  approvedBy    String?       @map("approved_by")
+  authorId      String        @map("author_id") @db.VarChar()
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
 
-  author   User          @relation(fields: [authorId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  approver Admin?        @relation(fields: [approvedBy], references: [id], onUpdate: Cascade, onDelete: SetNull)
   comments FeedComment[]
 
   @@map("feed_posts")
@@ -239,6 +276,41 @@ model FeedComment {
   @@map("feed_comments")
 }
 
+model Challenge {
+  id                  String  @id @default(cuid()) @db.VarChar()
+  title               String
+  action              String  @unique
+  requiredActionCount Int     @default(1)
+  active              Boolean @default(true)
+
+  materialPointId String?
+  materialPoints  Int
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
+
+  userChallenges UserChallenge[]
+  materialPoint  MaterialPoint?  @relation(fields: [materialPointId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+
+  @@map("challenges")
+}
+
+model UserChallenge {
+  id          Int      @id @default(autoincrement())
+  userId      String
+  challengeId String
+  actionCount Int      @default(0)
+  completed   Boolean  @default(false)
+  claimed     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id])
+  challenge Challenge @relation(fields: [challengeId], references: [id])
+
+  @@unique([userId, challengeId])
+  @@map("user_challenges")
+}
+
 enum Gender {
   MALE   @map("male")
   FEMALE @map("female")
@@ -252,4 +324,18 @@ enum Plan {
 enum MatchInitiationMode {
   ROSE  @map("rose")
   HEART @map("heart")
+}
+
+enum Role {
+  USER       @map("user")
+  ADMIN      @map("admin")
+  MODERATOR  @map("moderator")
+  SUPERADMIN @map("superadmin")
+}
+
+enum FeedPostState {
+  SUBMITTED    @map("submitted")
+  UNDER_REVIEW @map("in_review")
+  APPROVED     @map("approved")
+  REJECTED     @map("rejected")
 }
