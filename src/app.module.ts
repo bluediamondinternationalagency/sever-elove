@@ -1,7 +1,7 @@
 import { BullModule } from '@nestjs/bull';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -10,6 +10,7 @@ import { AppService } from './app.service';
 import { AdminsModule } from './modules/admins/admins.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AccessRestrictionGuard } from './modules/auth/guards/auth.guard';
+import { ChallengesInterceptor } from './modules/challenges/challenges.interceptor';
 import { ChallengesModule } from './modules/challenges/challenges.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { CrushesModule } from './modules/crushes/crushes.module';
@@ -74,6 +75,10 @@ import { UsersModule } from './modules/users/users.module';
     {
       provide: APP_GUARD,
       useClass: AccessRestrictionGuard,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ChallengesInterceptor,
     },
   ],
 })

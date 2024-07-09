@@ -125,16 +125,16 @@ model UserAdvancedDetail {
   @@map("user_advanced_details")
 }
 
-model MaterialPoint {
+model MaterialPointCategory {
   id          String  @id @default(cuid()) @db.VarChar()
-  name        String  @unique @db.VarChar()
+  title       String  @unique @db.VarChar()
   description String? @db.VarChar()
 
   createdAt  DateTime    @default(now()) @map("created_at")
   updatedAt  DateTime?   @updatedAt() @map("updated_at")
   challenges Challenge[]
 
-  @@map("material_points")
+  @@map("material_point_categories")
 }
 
 model UserMaterialPoint {
@@ -280,20 +280,22 @@ model FeedComment {
 }
 
 model Challenge {
-  id                  String  @id @default(cuid()) @db.VarChar()
+  id                  String        @id @default(cuid()) @db.VarChar()
   title               String
-  action              String  @unique
-  requiredActionCount Int     @default(1)
-  active              Boolean @default(true)
+  action              String?       @unique
+  requiredActionCount Int           @default(1)
+  active              Boolean       @default(true)
+  type                ChallengeType
+  endsBy              DateTime
 
-  materialPointId String?
-  materialPoints  Int
+  materialPointCategoryId String?
+  reward                  String?
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
 
-  userChallenges UserChallenge[]
-  materialPoint  MaterialPoint?  @relation(fields: [materialPointId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  userChallenges        UserChallenge[]
+  materialPointCategory MaterialPointCategory? @relation(fields: [materialPointCategoryId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
   @@map("challenges")
 }
@@ -341,4 +343,9 @@ enum FeedPostState {
   UNDER_REVIEW @map("in_review")
   APPROVED     @map("approved")
   REJECTED     @map("rejected")
+}
+
+enum ChallengeType {
+  DAILY_CHALLENGE       @map("daily_challenge")
+  LEADERBOARD_CHALLENGE @map("leaderboard_challenge")
 }

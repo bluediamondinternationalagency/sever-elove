@@ -1,4 +1,5 @@
 export default {
+  APP_GLOBAL_PREFIX: 'api',
   IMAGE_UPLOAD_PATH: 'images',
   AUDIO_UPLOAD_PATH: 'audio',
   DAYS_IN_TOURING_MODE: 30,

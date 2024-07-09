@@ -174,6 +174,8 @@ export class FeedsService {
       }
     }
 
+    if (post.content === dto.content) return post;
+
     return this.prismaService.feedPost.update({
       where: { id: dto.postId },
       data: { content: dto.content },
@@ -190,6 +192,8 @@ export class FeedsService {
       throw new NotFoundException(
         'You do not have permission to edit this post',
       );
+
+    if (comment.content === dto.content) return comment;
 
     return this.prismaService.feedComment.update({
       where: { id: dto.commentId },

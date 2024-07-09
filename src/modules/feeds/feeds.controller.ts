@@ -15,7 +15,7 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Request } from 'express';
-import { AllowedRoles } from '../auth/decorators/auth.decorator';
+import { AllowAllRoles, AllowedRoles } from '../auth/decorators/auth.decorator';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { CommentDto, EditCommentDto, EditPostDto, PostDto } from './feeds.dto';
 import { FeedsService } from './feeds.service';
@@ -28,7 +28,7 @@ export class FeedsController {
 
   @Get()
   @UseGuards(AuthGuard)
-  @AllowedRoles(...Object.values(Role))
+  @AllowAllRoles()
   @ApiOperation({ summary: 'Get feed for user' })
   async getFeed(@Req() req: Request) {
     return this.feedsService.getFeed(req.user.id, req.user.role);
@@ -36,7 +36,7 @@ export class FeedsController {
 
   @Get('posts/id/:id')
   @UseGuards(AuthGuard)
-  @AllowedRoles(...Object.values(Role))
+  @AllowAllRoles()
   @ApiOperation({ summary: 'Get post by id' })
   async getPostById(@Param('id') id: string) {
     const post = await this.feedsService.getPostById(id);
@@ -47,7 +47,7 @@ export class FeedsController {
 
   @Get('posts/user/:id')
   @UseGuards(AuthGuard)
-  @AllowedRoles(...Object.values(Role))
+  @AllowAllRoles()
   @ApiOperation({ summary: 'Get posts by user id' })
   async getPostsByUserId(@Param('id') id: string) {
     return this.feedsService.getPostsByUserId(id);
@@ -55,7 +55,7 @@ export class FeedsController {
 
   @Get('comments/id/:id')
   @UseGuards(AuthGuard)
-  @AllowedRoles(...Object.values(Role))
+  @AllowAllRoles()
   @ApiOperation({ summary: 'Get comment by id' })
   async getCommentById(@Param('id') id: string) {
     const comment = await this.feedsService.getCommentById(id);
@@ -66,7 +66,7 @@ export class FeedsController {
 
   @Get('comments/post/:id')
   @UseGuards(AuthGuard)
-  @AllowedRoles(...Object.values(Role))
+  @AllowAllRoles()
   @ApiOperation({ summary: 'Get comments by post id' })
   getCommentsByPostId(@Param('id') id: string) {
     return this.feedsService.getCommentsByPostId(id);

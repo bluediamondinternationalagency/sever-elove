@@ -31,7 +31,7 @@ export class UploadService {
 
     // delete image after upload
     await unlink(image.path).catch((err) => {
-      console.log('Unable to delete image after upload', err);
+      console.error('Unable to delete image after upload', err);
     });
 
     // save public_url:id pair to redis
@@ -80,7 +80,7 @@ export class UploadService {
 
     // delete audio after upload
     await unlink(audio.path).catch((err) => {
-      console.log('Unable to delete audio after upload', err);
+      console.error('Unable to delete audio after upload', err);
     });
 
     // save public_url:id pair to redis

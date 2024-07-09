@@ -1,14 +1,23 @@
-import { BadRequestException, Injectable, RequestMethod } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  RequestMethod,
+} from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { MetadataScanner, ModulesContainer, Reflector } from '@nestjs/core';
 import { SchedulerRegistry } from '@nestjs/schedule';
+import { ChallengeType, Role } from '@prisma/client';
 import { CronJob } from 'cron';
+import { MaterialPointsService } from '../material_points/material_points.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { UsersService } from '../users/users.service';
-import { CreateDailyChallengeDto } from './challenges.dto';
+import {
+  CreateDailyChallengeDto,
+  EditDailyChallengeDto,
+} from './challenges.dto';
 
 type ChallengeActions = {
-  route: string;
+  action: string;
   summary?: string;
 };
 
@@ -16,6 +25,7 @@ type ChallengeActions = {
 export class ChallengesService {
   private readonly EXCLUDED_ROUTES = [
     'auth',
+    'admins',
     'challenges',
     'admin',
     'notifications',
@@ -29,12 +39,38 @@ export class ChallengesService {
     private readonly metadataScanner: MetadataScanner,
     private readonly prismaService: PrismaService,
     private readonly schedulerRegistry: SchedulerRegistry,
-    private readonly usersService: UsersService,
+    private readonly materialPointsService: MaterialPointsService,
   ) {}
 
-  async getChallengeActions(): Promise<ChallengeActions[]> {
+  async getUserDailyChallenges(userId: string) {
+    const user = await this.prismaService.user.findUnique({
+      where: { id: userId },
+      include: {
+        userChallenges: {
+          where: {
+            challenge: {
+              type: ChallengeType.DAILY_CHALLENGE,
+            },
+          },
+          orderBy: {
+            challenge: {
+              createdAt: 'desc',
+            },
+          },
+          include: {
+            challenge: true,
+          },
+        },
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    return user.userChallenges;
+  }
+
+  async getDailyChallengeActions(): Promise<ChallengeActions[]> {
     const modules = [...this.modulesContainer.values()];
-    const routes: any[] = [];
+    const actions: any[] = [];
 
     for (const module of modules) {
       const controllers = [...module.controllers.values()];
@@ -54,6 +90,12 @@ export class ChallengesService {
 
         for (const method of methods) {
           const handler = controller.metatype.prototype[method];
+          const allowedRoles = this.reflector.get<Role[]>(
+            'allowedRoles',
+            handler,
+          );
+          if (allowedRoles && !allowedRoles.includes(Role.USER)) continue;
+
           const methodType = this.reflector.get<RequestMethod>(
             METHOD_METADATA,
             handler,
@@ -71,9 +113,8 @@ export class ChallengesService {
               this.reflector.get<string[]>('swagger/apiOperation', handler) ||
               [];
 
-            routes.push({
-              controller: controllerPath,
-              route: routePath,
+            actions.push({
+              action: `${RequestMethod[methodType]} ${controllerPath}${routePath.charAt(0) === '/' ? '' : '/'}${routePath === '/' ? '' : routePath}`,
               summary: apiOperationTags['summary'],
             });
           }
@@ -81,18 +122,23 @@ export class ChallengesService {
       }
     }
 
-    return routes;
+    return actions;
   }
 
-  async getAllChallenges() {
-    return this.prismaService.challenge.findMany();
+  async getAllDailyChallenges() {
+    return this.prismaService.challenge.findMany({
+      where: { type: ChallengeType.DAILY_CHALLENGE },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
-  async getActiveChallenges() {
+  async getActiveDailyChallenges() {
     return this.prismaService.challenge.findMany({
       where: {
         active: true,
+        type: ChallengeType.DAILY_CHALLENGE,
       },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -101,25 +147,21 @@ export class ChallengesService {
   }
 
   async createDailyChallenge(dto: CreateDailyChallengeDto) {
-    const challengeActions = await this.getChallengeActions();
+    const challengeActions = await this.getDailyChallengeActions();
 
     // Check if dto action route exists in challengeActions
     const challengeAction = challengeActions.find(
-      (action) => action.route === dto.action,
+      (action) => action.action === dto.action,
     );
     if (!challengeAction) throw new BadRequestException('Invalid action');
 
-    // TODO: Update to make use of material points service
-    const materialPoint = await this.prismaService.materialPoint.findUnique({
-      where: { id: dto.materialPointId },
-    });
-    if (!materialPoint) throw new BadRequestException('Invalid material point');
+    const materialPointCategory =
+      await this.materialPointsService.getMaterialPointCategoryById(
+        dto.materialPointCategoryId,
+      );
+    if (!materialPointCategory)
+      throw new BadRequestException('Invalid material point category');
 
-    const challenge = await this.prismaService.challenge.create({
-      data: dto,
-    });
-
-    // Schedule cron job to deactivate challenge by the end of the day
     const endOfDayDate = new Date(
       new Date().getFullYear(),
       new Date().getMonth(),
@@ -128,15 +170,27 @@ export class ChallengesService {
       59,
       59,
     );
+    const challenge = await this.prismaService.challenge.create({
+      data: {
+        ...dto,
+        reward: dto.reward.toString(),
+        endsBy: endOfDayDate,
+        type: ChallengeType.DAILY_CHALLENGE,
+      },
+    });
+
+    const DEACTIVATE_DAILY_CHALLENGE_PREFIX = 'DEACTIVATE_DAILY_CHALLENGE';
+
+    // Schedule cron job to deactivate challenge by the end of the day
     const job = new CronJob(endOfDayDate, () => {
       this.deactivateChallenge(challenge.id);
       this.schedulerRegistry.deleteCronJob(
-        `deactivateChallenge_${challenge.id}`,
+        `${DEACTIVATE_DAILY_CHALLENGE_PREFIX}_${challenge.id}`,
       );
     });
 
     this.schedulerRegistry.addCronJob(
-      `deactivateChallenge_${challenge.id}`,
+      `${DEACTIVATE_DAILY_CHALLENGE_PREFIX}_${challenge.id}`,
       job,
     );
     job.start();
@@ -144,15 +198,15 @@ export class ChallengesService {
     return challenge;
   }
 
-  async updateUserChallenge(userId: string, route: string) {
-    const challengeActions = await this.getChallengeActions();
+  async updateUserDailyChallengeStats(userId: string, action: string) {
+    const challengeActions = await this.getDailyChallengeActions();
     const challengeAction = challengeActions.find(
-      (action) => action.route === route,
+      (challenge) => challenge.action === action,
     );
     if (!challengeAction) return;
 
     const challenge = await this.prismaService.challenge.findUnique({
-      where: { id: challengeAction.route },
+      where: { action: challengeAction.action },
     });
     if (!challenge) return;
 
@@ -167,7 +221,7 @@ export class ChallengesService {
       update: {},
     });
 
-    if (userChallenge.actionCount === challenge.requiredActionCount) return;
+    if (userChallenge.actionCount >= challenge.requiredActionCount) return;
 
     await this.prismaService.userChallenge.update({
       where: { id: userChallenge.id },
@@ -181,22 +235,87 @@ export class ChallengesService {
     });
   }
 
-  // TODO: Implement update challenge
-  async updateChallenge() {}
+  async updateChallenge(dto: EditDailyChallengeDto) {
+    const challenge = await this.prismaService.challenge.findUnique({
+      where: { id: dto.challengeId },
+    });
+    if (!challenge) throw new NotFoundException('Challenge not found');
 
-  async claimChallengeRewards(userId: string, challengeId: string) {
-    const challenge = await this.prismaService.userChallenge.findUnique({
+    if (dto.action) {
+      const challengeActions = await this.getDailyChallengeActions();
+
+      // Check if dto action route exists in challengeActions
+      const challengeAction = challengeActions.find(
+        (action) => action.action === dto.action,
+      );
+      if (!challengeAction) throw new BadRequestException('Invalid action');
+    }
+
+    if (dto.materialPointCategoryId) {
+      const materialPointCategory =
+        await this.materialPointsService.getMaterialPointCategoryById(
+          dto.materialPointCategoryId,
+        );
+      if (!materialPointCategory)
+        throw new BadRequestException('Invalid material point category');
+    }
+
+    delete dto.challengeId;
+
+    return this.prismaService.challenge.update({
+      where: { id: challenge.id },
+      data: {
+        ...dto,
+        reward: dto.reward ? dto.reward.toString() : challenge.reward,
+      },
+    });
+  }
+
+  async claimDailyChallengeRewards(userId: string, challengeId: string) {
+    const userChallenge = await this.prismaService.userChallenge.findUnique({
       where: { userId_challengeId: { userId, challengeId } },
     });
-    if (!challenge) throw new Error('User is yet to perform challenge');
+    if (!userChallenge)
+      throw new BadRequestException('User is yet to perform challenge');
 
-    if (!challenge.completed) throw new Error('Challenge not yet completed');
-    if (challenge.claimed) throw new Error('Challenge rewards already claimed');
+    if (!userChallenge.completed)
+      throw new BadRequestException('Challenge not yet completed');
+    if (userChallenge.claimed)
+      throw new BadRequestException('Challenge rewards already claimed');
 
-    // TODO: Update user material points
+    const challenge = await this.prismaService.challenge.findUnique({
+      where: { id: challengeId },
+    });
+    if (!challenge || !challenge.active || challenge.endsBy < new Date())
+      throw new BadRequestException('Challenge no longer active');
+
+    await this.materialPointsService.increaseUserMaterialPoint(
+      challenge.materialPointCategoryId,
+      Number(challenge.reward) || 0,
+      userId,
+    );
+
+    await this.prismaService.userChallenge.update({
+      where: { id: userChallenge.id },
+      data: {
+        claimed: true,
+      },
+    });
+
+    return {
+      message: 'Challenge rewards claimed successfully',
+    };
   }
 
   async deactivateChallenge(id: string) {
+    const challenge = await this.prismaService.challenge.findUnique({
+      where: { id },
+    });
+    if (!challenge) throw new NotFoundException('Challenge not found');
+
+    if (!challenge.active)
+      throw new BadRequestException('Challenge already deactivated');
+
     return this.prismaService.challenge.update({
       where: { id },
       data: {
@@ -206,6 +325,11 @@ export class ChallengesService {
   }
 
   async deleteChallenge(id: string) {
+    const challenge = await this.prismaService.challenge.findUnique({
+      where: { id },
+    });
+    if (!challenge) throw new NotFoundException('Challenge not found');
+
     return this.prismaService.challenge.delete({ where: { id } });
   }
 }
