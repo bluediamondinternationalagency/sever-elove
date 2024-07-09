@@ -14,7 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AdminLoginDto, CreateAdminDto } from './admins.dto';
 
 @Injectable()
-export class AdminService {
+export class AdminsService {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly jwtService: JwtService,
@@ -91,6 +91,15 @@ export class AdminService {
       where: { id },
     });
     if (!admin) throw new NotFoundException('Admin not found');
+
+    if (admin.role === Role.SUPERADMIN) {
+      const superadmins = await this.prismaService.admin.count({
+        where: { role: Role.SUPERADMIN },
+      });
+      if (superadmins === 1)
+        throw new BadRequestException('Cannot delete last superadmin');
+    }
+
     await this.prismaService.admin.delete({ where: { id } });
   }
 

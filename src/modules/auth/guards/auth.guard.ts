@@ -58,6 +58,8 @@ export class AuthGuard implements CanActivate {
           where: { id: payload.id },
         });
 
+        payload.role = admin.role;
+
         request['user'] = { ...admin, role: admin.role };
       }
 
@@ -69,8 +71,9 @@ export class AuthGuard implements CanActivate {
           'You do not have permission to access this resource',
         );
       }
-    } catch (error) {
-      console.log(error);
+    } catch (error: unknown) {
+      if (error instanceof ForbiddenException) throw error;
+
       if (!bypassAuth)
         throw new UnauthorizedException('Malformed or expired token provided');
     }

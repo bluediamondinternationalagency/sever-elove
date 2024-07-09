@@ -54,7 +54,8 @@ model User {
   initiatedMatches      Match[]             @relation(name: "initiator")
   receivedMatchRequests MatchRequest[]      @relation(name: "recipient")
   sentMatchRequests     MatchRequest[]      @relation(name: "sender")
-  feedComment           FeedComment[]
+  feedPosts             FeedPost[]
+  feedComments          FeedComment[]
   userChallenges        UserChallenge[]
 
   @@map("users")
@@ -249,14 +250,16 @@ model FeedPost {
   content       String        @db.Text()
   state         FeedPostState @default(SUBMITTED)
   postedByAdmin Boolean       @default(false)
-  approvedBy    String?       @map("approved_by")
+  reviewerId    String?       @map("reviewer_id")
   authorId      String        @map("author_id") @db.VarChar()
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
 
-  approver Admin?        @relation(fields: [approvedBy], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  author   User?         @relation(fields: [userId], references: [id])
+  reviewer Admin?        @relation(fields: [reviewerId], references: [id], onUpdate: Cascade, onDelete: SetNull)
   comments FeedComment[]
+  userId   String?       @db.VarChar()
 
   @@map("feed_posts")
 }

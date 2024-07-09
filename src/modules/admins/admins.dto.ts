@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import {
   IsEmail,
@@ -7,17 +8,19 @@ import {
   IsStrongPassword,
 } from 'class-validator';
 
-// TODO: Add documentation
 export class CreateAdminDto {
+  @ApiProperty({ example: 'John Doe' })
   @IsNotEmpty()
   @IsString()
   name: string;
 
+  @ApiProperty({ example: 'johndoe@example.com' })
   @IsNotEmpty()
   @IsString()
   @IsEmail()
   email: string;
 
+  @ApiProperty({ example: 'JohnDoe@123' })
   @IsNotEmpty()
   @IsString()
   @IsStrongPassword({
@@ -29,16 +32,22 @@ export class CreateAdminDto {
   })
   password: string;
 
+  @ApiProperty({
+    example: 'ADMIN',
+    enum: [Role.ADMIN, Role.MODERATOR, Role.SUPERADMIN],
+  })
   @IsNotEmpty()
-  @IsIn([Role.ADMIN, Role.MODERATOR])
+  @IsIn([Role.ADMIN, Role.MODERATOR, Role.SUPERADMIN])
   role: Role;
 }
 
 export class AdminLoginDto {
+  @ApiProperty({ example: 'johndoe@example.com' })
   @IsNotEmpty()
   @IsEmail()
   email: string;
 
+  @ApiProperty({ example: 'JohnDoe@123' })
   @IsNotEmpty()
   @IsString()
   password: string;
