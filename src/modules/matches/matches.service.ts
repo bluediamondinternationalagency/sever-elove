@@ -48,6 +48,7 @@ export class MatchesService {
           },
         },
       },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -73,6 +74,7 @@ export class MatchesService {
           },
         ],
       },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -89,6 +91,7 @@ export class MatchesService {
           },
         },
       },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -106,6 +109,7 @@ export class MatchesService {
           },
         },
       },
+      orderBy: { createdAt: 'desc' },
     });
   }
 

@@ -33,6 +33,9 @@ export class NotificationsService {
       where: {
         recipientId: userId,
       },
+      orderBy: {
+        createdAt: 'desc',
+      },
     });
   }
 
