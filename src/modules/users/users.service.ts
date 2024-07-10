@@ -303,7 +303,12 @@ export class UsersService extends BaseService {
     const totalFields = Object.keys(details).length;
     const completedFields = Object.keys(details).filter((key) => {
       if (Array.isArray(details[key])) return details[key].length > 0;
-      else return details[key] || details[key] === 0;
+      else
+        return (
+          details[key] !== null &&
+          details[key] !== undefined &&
+          details[key] !== ''
+        );
     });
 
     return (completedFields.length / totalFields) * 100;

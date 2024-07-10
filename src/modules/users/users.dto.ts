@@ -83,12 +83,13 @@ export class UpdateBasicDetailsDto {
 
   @ApiPropertyOptional({
     type: Number,
-    description: 'The maximum location radius of people the user wants to see',
+    description:
+      'The maximum location radius of people the user wants to see (0 for no limit)',
     example: 10,
   })
   @IsOptional()
   @IsNumber()
-  @Min(1)
+  @Min(0)
   preferredLocationRadius?: number;
 
   @ApiPropertyOptional({
