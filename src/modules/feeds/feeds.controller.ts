@@ -9,6 +9,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -32,6 +33,7 @@ import {
 import { CommentDto, EditCommentDto, EditPostDto, PostDto } from './feeds.dto';
 import { FeedCommentEntity, FeedPostEntity } from './feeds.entity';
 import { FeedsService } from './feeds.service';
+import constants from 'src/utils/constants';
 
 @ApiTags('feeds')
 @Controller('feeds')
@@ -43,8 +45,17 @@ export class FeedsController {
   @AllowAllRoles()
   @ApiOperation({ summary: 'Get feed for user' })
   @ApiOkResponse({ type: [FeedPostEntity] })
-  async getFeed(@Req() req: Request) {
-    return this.feedsService.getFeed(req.user.id, req.user.role);
+  async getFeed(
+    @Req() req: Request,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.feedsService.getFeed({
+      userId: req.user.id,
+      role: req.user.role,
+      page: Number(page) || constants.DEFAULT_PAGINATION_PAGE,
+      limit: Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
+    });
   }
 
   @Get('posts/id/:id')
@@ -69,8 +80,16 @@ export class FeedsController {
     type: NotFoundResponseEntity,
     description: 'User not found',
   })
-  async getPostsByUserId(@Param('id') id: string) {
-    return this.feedsService.getPostsByUserId(id);
+  async getPostsByUserId(
+    @Param('id') id: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.feedsService.getPostsByUserId(
+      id,
+      Number(page) || constants.DEFAULT_PAGINATION_PAGE,
+      Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
+    );
   }
 
   @Get('comments/id/:id')
@@ -95,8 +114,16 @@ export class FeedsController {
     type: NotFoundResponseEntity,
     description: 'Post not found',
   })
-  getCommentsByPostId(@Param('id') id: string) {
-    return this.feedsService.getCommentsByPostId(id);
+  getCommentsByPostId(
+    @Param('id') id: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.feedsService.getCommentsByPostId(
+      id,
+      Number(page) || constants.DEFAULT_PAGINATION_PAGE,
+      Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
+    );
   }
 
   @Post('posts')

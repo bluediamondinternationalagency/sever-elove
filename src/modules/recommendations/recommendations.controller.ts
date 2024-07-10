@@ -15,6 +15,7 @@ import {
 } from '../core/core.entity';
 import { UserEntity } from '../users/users.entity';
 import { RecommendationsService } from './recommendations.service';
+import constants from 'src/utils/constants';
 
 @Controller('recommendations')
 @ApiTags('recommendations')
@@ -48,8 +49,8 @@ export class RecommendationsController {
   ) {
     return this.recommendationsService.getRecommendations(
       req.user.id,
-      Number(page) || 1,
-      Number(limit) || 10,
+      Number(page) || constants.DEFAULT_PAGINATION_PAGE,
+      Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
     );
   }
 }

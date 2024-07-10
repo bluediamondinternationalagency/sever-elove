@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { FeedPostState, Role } from '@prisma/client';
 import { AdminsService } from '../admins/admins.service';
+import { BaseService } from '../core/base.service';
 import {
   NotificationsService,
   NotificationType,
@@ -13,15 +14,26 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CommentDto, EditCommentDto, EditPostDto, PostDto } from './feeds.dto';
 
 @Injectable()
-export class FeedsService {
+export class FeedsService extends BaseService {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly adminsService: AdminsService,
     private readonly notificationsService: NotificationsService,
-  ) {}
+  ) {
+    super();
+  }
 
-  // TODO: Paginate feed
-  async getFeed(userId: string, role: Role) {
+  async getFeed({
+    userId,
+    role,
+    page,
+    limit,
+  }: {
+    userId: string;
+    role: Role;
+    page: number;
+    limit: number;
+  }) {
     const feedPosts = await this.prismaService.feedPost.findMany({
       where: {
         state: {
@@ -87,7 +99,15 @@ export class FeedsService {
         return b.createdAt.getTime() - a.createdAt.getTime();
       });
 
-    return sortedPosts;
+    // Implement pagination
+    const startIndex = (page - 1) * limit;
+    const endIndex = page * limit;
+    const posts = sortedPosts.slice(startIndex, endIndex);
+
+    return {
+      posts,
+      meta: this.getPagination(posts.length, feedPosts.length, page, limit),
+    };
   }
 
   async getPostById(id: string) {
@@ -111,7 +131,7 @@ export class FeedsService {
     });
   }
 
-  async getPostsByUserId(userId: string) {
+  async getPostsByUserId(userId: string, page: number, limit: number) {
     const user = await this.prismaService.user.findUnique({
       where: { id: userId },
       include: {
@@ -133,11 +153,24 @@ export class FeedsService {
             },
           },
         },
+        _count: {
+          select: {
+            feedPosts: true,
+          },
+        },
       },
     });
     if (!user) throw new NotFoundException('User not found');
 
-    return user.feedPosts;
+    return {
+      posts: user.feedPosts,
+      meta: this.getPagination(
+        user.feedPosts.length,
+        user._count.feedPosts,
+        page,
+        limit,
+      ),
+    };
   }
 
   async getCommentById(id: string) {
@@ -146,7 +179,7 @@ export class FeedsService {
     });
   }
 
-  async getCommentsByPostId(postId: string) {
+  async getCommentsByPostId(postId: string, page: number, limit: number) {
     const post = await this.prismaService.feedPost.findUnique({
       where: { id: postId },
       include: {
@@ -162,12 +195,27 @@ export class FeedsService {
               },
             },
           },
+          skip: (page - 1) * limit,
+          take: limit,
+        },
+        _count: {
+          select: {
+            comments: true,
+          },
         },
       },
     });
     if (!post) throw new NotFoundException('Post not found');
 
-    return post.comments;
+    return {
+      comments: post.comments,
+      meta: this.getPagination(
+        post.comments.length,
+        post._count.comments,
+        page,
+        limit,
+      ),
+    };
   }
 
   async createPost(dto: PostDto, admin?: boolean) {

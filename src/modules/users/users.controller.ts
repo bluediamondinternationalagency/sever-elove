@@ -30,6 +30,7 @@ import {
 import { UpdateAdvancedDetailsDto, UpdateBasicDetailsDto } from './users.dto';
 import { UserEntity } from './users.entity';
 import { UsersService } from './users.service';
+import constants from 'src/utils/constants';
 
 @ApiTags('users')
 @Controller('users')
@@ -53,7 +54,10 @@ export class UsersController {
     description: 'Internal server error',
   })
   getUsers(@Query('page') page?: string, @Query('limit') limit?: string) {
-    return this.usersService.getUsers(Number(page) || 1, Number(limit) || 10);
+    return this.usersService.getUsers(
+      Number(page) || constants.DEFAULT_PAGINATION_PAGE,
+      Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
+    );
   }
 
   @Get('id/:id')
@@ -100,8 +104,8 @@ export class UsersController {
 
     return this.usersService.searchUsers(
       query,
-      Number(page) || 1,
-      Number(limit) || 10,
+      Number(page) || constants.DEFAULT_PAGINATION_PAGE,
+      Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
     );
   }
 
