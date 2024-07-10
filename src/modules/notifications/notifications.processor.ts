@@ -27,44 +27,51 @@ export class NotificationsProcessor extends BaseProcessor {
 
   @Process('sendNotification')
   async sendNotification(job: Job<{ dto: SendNotificationDto }>) {
-    const { dto } = job.data;
+    try {
+      const { dto } = job.data;
 
-    const notification = await this.prismaService.notification.create({
-      data: dto,
-    });
+      const notification = await this.prismaService.notification.create({
+        data: dto,
+      });
 
-    const fcmToken = await this.notificationsService.getFcmToken(
-      dto.recipientId,
-    );
+      const fcmToken = await this.notificationsService.getFcmToken(
+        dto.recipientId,
+      );
 
-    if (fcmToken) {
-      await this.courier.send({
-        message: {
-          to: {
-            firebaseToken: fcmToken,
-          },
-          content: {
-            title: dto.title,
-            body: dto.body,
-          },
-          routing: {
-            method: 'all',
-            channels: ['firebase-fcm'],
-          },
-          providers: {
-            'firebase-fcm': {
-              override: {
-                body: {
-                  data: {
-                    notificationId: notification.id,
-                    ...dto.data,
+      if (fcmToken) {
+        await this.courier.send({
+          message: {
+            to: {
+              firebaseToken: fcmToken,
+            },
+            content: {
+              title: dto.title,
+              body: dto.body || '',
+            },
+            routing: {
+              method: 'all',
+              channels: ['firebase-fcm'],
+            },
+            providers: {
+              'firebase-fcm': {
+                override: {
+                  body: {
+                    data: {
+                      extraData: JSON.stringify({
+                        notificationId: notification.id,
+                        ...dto,
+                      }),
+                    },
                   },
                 },
               },
             },
           },
-        },
-      });
+        });
+      }
+    } catch (err) {
+      console.error('Error sending notification: ', err);
+      throw err;
     }
   }
 }
