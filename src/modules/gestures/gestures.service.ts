@@ -166,7 +166,11 @@ export class GesturesService {
 
     switch (dto.type) {
       case GestureType.WAVE: {
-        // Nothing for now
+        await this.sendGestureNotifications(sender.id, {
+          recipientId: recipient.id,
+          type: GestureType.WAVE,
+        });
+        // Nothing else for now
         break;
       }
 
@@ -192,8 +196,6 @@ export class GesturesService {
         },
       },
     });
-
-    await this.sendGestureNotifications(userId, dto);
 
     return {
       message: `Successfully sent ${dto.type.toLowerCase()}`,
@@ -235,6 +237,10 @@ export class GesturesService {
           );
 
         await this.matchesService.sendMatchRequest({ senderId, recipientId });
+        await this.sendGestureNotifications(senderId, {
+          recipientId,
+          type: GestureType.HEART,
+        });
       }
     }
   }
