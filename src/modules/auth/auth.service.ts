@@ -238,8 +238,6 @@ export class AuthService {
       this.prismaService.userMaterialPoint.create({
         data: {
           userId: user.id,
-          total: 0,
-          breakdown: [],
         },
       }),
     ]);

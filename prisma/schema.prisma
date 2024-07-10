@@ -140,7 +140,7 @@ model MaterialPointCategory {
 model UserMaterialPoint {
   id        String @id @default(cuid()) @db.VarChar()
   userId    String @unique @map("user_id") @db.VarChar()
-  breakdown Json   @default("{}") // Breakdown of user's material points in the format {materialPointId: total,...}
+  breakdown Json[] @default([]) // Breakdown of user's material points in the format [{id: '', points: 0,...}]
   total     Int    @default(0)
 
   createdAt DateTime  @default(now()) @map("created_at")

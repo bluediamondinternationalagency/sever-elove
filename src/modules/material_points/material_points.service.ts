@@ -69,14 +69,18 @@ export class MaterialPointsService {
     if (!materialPointCategory)
       throw new NotFoundException('Material Point Category not found');
 
-    const userMaterialPoints =
+    let userMaterialPoints =
       await this.prismaService.userMaterialPoint.findUnique({
         where: { userId },
       });
 
+    if (!userMaterialPoints)
+      userMaterialPoints = await this.prismaService.userMaterialPoint.create({
+        data: { userId },
+      });
+
     let userMaterialPointBreakdown =
-      Array.from(userMaterialPoints.breakdown as UserMaterialPointBreakdown) ||
-      [];
+      (userMaterialPoints.breakdown as UserMaterialPointBreakdown) || [];
     const newCategory = {
       id: materialPointCategoryId,
       description: materialPointCategory.description,
@@ -123,9 +127,8 @@ export class MaterialPointsService {
         userId,
       );
 
-    const userMaterialPointBreakdown = Array.from(
-      userMaterialPoints.breakdown as UserMaterialPointBreakdown,
-    );
+    const userMaterialPointBreakdown =
+      userMaterialPoints.breakdown as UserMaterialPointBreakdown;
 
     const index = userMaterialPointBreakdown.findIndex(
       (category) => category.id === materialPointCategoryId,
