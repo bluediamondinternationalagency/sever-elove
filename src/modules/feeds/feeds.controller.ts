@@ -12,15 +12,27 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Request } from 'express';
 import { AllowAllRoles, AllowedRoles } from '../auth/decorators/auth.decorator';
 import { AuthGuard } from '../auth/guards/auth.guard';
+import {
+  BadRequestErrorResponseEntity,
+  NotFoundResponseEntity,
+} from '../core/core.entity';
 import { CommentDto, EditCommentDto, EditPostDto, PostDto } from './feeds.dto';
+import { FeedCommentEntity, FeedPostEntity } from './feeds.entity';
 import { FeedsService } from './feeds.service';
 
-// TODO: Complete documentation
 @ApiTags('feeds')
 @Controller('feeds')
 export class FeedsController {
@@ -30,6 +42,7 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowAllRoles()
   @ApiOperation({ summary: 'Get feed for user' })
+  @ApiOkResponse({ type: [FeedPostEntity] })
   async getFeed(@Req() req: Request) {
     return this.feedsService.getFeed(req.user.id, req.user.role);
   }
@@ -38,6 +51,8 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowAllRoles()
   @ApiOperation({ summary: 'Get post by id' })
+  @ApiOkResponse({ type: FeedPostEntity })
+  @ApiNotFoundResponse({ type: NotFoundResponseEntity })
   async getPostById(@Param('id') id: string) {
     const post = await this.feedsService.getPostById(id);
     if (!post) throw new NotFoundException('Post not found');
@@ -49,6 +64,11 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowAllRoles()
   @ApiOperation({ summary: 'Get posts by user id' })
+  @ApiOkResponse({ type: [FeedPostEntity] })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'User not found',
+  })
   async getPostsByUserId(@Param('id') id: string) {
     return this.feedsService.getPostsByUserId(id);
   }
@@ -57,6 +77,8 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowAllRoles()
   @ApiOperation({ summary: 'Get comment by id' })
+  @ApiOkResponse({ type: FeedCommentEntity })
+  @ApiNotFoundResponse({ type: NotFoundResponseEntity })
   async getCommentById(@Param('id') id: string) {
     const comment = await this.feedsService.getCommentById(id);
     if (!comment) throw new NotFoundException('Comment not found');
@@ -68,6 +90,11 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowAllRoles()
   @ApiOperation({ summary: 'Get comments by post id' })
+  @ApiOkResponse({ type: [FeedCommentEntity] })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'Post not found',
+  })
   getCommentsByPostId(@Param('id') id: string) {
     return this.feedsService.getCommentsByPostId(id);
   }
@@ -76,6 +103,11 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER, Role.ADMIN)
   @ApiOperation({ summary: 'Create post' })
+  @ApiCreatedResponse({ type: FeedPostEntity })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid request body',
+  })
   createPost(@Body() dto: PostDto, @Req() req: Request) {
     dto.authorId = req.user.id;
 
@@ -86,6 +118,15 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER)
   @ApiOperation({ summary: 'Create comment' })
+  @ApiCreatedResponse({ type: FeedCommentEntity })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid request body',
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'Post not found',
+  })
   createComment(@Body() dto: CommentDto, @Req() req: Request) {
     dto.authorId = req.user.id;
 
@@ -96,6 +137,11 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER, Role.ADMIN)
   @ApiOperation({ summary: 'Edit post' })
+  @ApiOkResponse({ type: FeedPostEntity })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid request body',
+  })
   editPost(@Body() dto: EditPostDto, @Req() req: Request) {
     dto.authorId = req.user.id;
 
@@ -106,6 +152,11 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER)
   @ApiOperation({ summary: 'Edit comment' })
+  @ApiCreatedResponse({ type: FeedCommentEntity })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid request body',
+  })
   editComment(@Body() dto: EditCommentDto, @Req() req: Request) {
     dto.authorId = req.user.id;
 
@@ -117,6 +168,13 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER, Role.MODERATOR, Role.ADMIN)
   @ApiOperation({ summary: 'Delete post' })
+  @ApiNoContentResponse({
+    description: 'Post deleted successfully',
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'Post not found',
+  })
   deletePost(@Param('id') id: string, @Req() req: Request) {
     return this.feedsService.deletePost(id, req.user.id);
   }
@@ -126,6 +184,13 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER, Role.MODERATOR)
   @ApiOperation({ summary: 'Delete comment' })
+  @ApiNoContentResponse({
+    description: 'Comment deleted successfully',
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'Comment not found',
+  })
   deleteComment(@Param('id') id: string, @Req() req: Request) {
     return this.feedsService.deleteComment(id, req.user.id);
   }
@@ -134,6 +199,7 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.ADMIN)
   @ApiOperation({ summary: 'Review post' })
+  @ApiOkResponse({ type: FeedPostEntity })
   reviewPost(@Param('id') id: string, @Req() req: Request) {
     return this.feedsService.reviewPost(id, req.user.id);
   }
@@ -142,6 +208,7 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.ADMIN)
   @ApiOperation({ summary: 'Approve post' })
+  @ApiOkResponse({ type: FeedPostEntity })
   approvePost(@Param('id') id: string, @Req() req: Request) {
     return this.feedsService.approvePost(id, req.user.id);
   }
@@ -150,6 +217,7 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.ADMIN)
   @ApiOperation({ summary: 'Reject post' })
+  @ApiOkResponse({ type: FeedPostEntity })
   rejectPost(@Param('id') id: string, @Req() req: Request) {
     return this.feedsService.rejectPost(id, req.user.id);
   }

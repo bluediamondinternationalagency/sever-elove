@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
+import { AuthTokensEntity } from '../auth/auth.entity';
 
 export class AdminsEntity {
   @ApiProperty({
@@ -32,4 +33,9 @@ export class AdminsEntity {
     description: 'Admin updated at',
   })
   updatedAt: Date;
+}
+
+export class AuthResponseEntity extends AuthTokensEntity {
+  @ApiProperty({ description: "Admin's data" })
+  admin: AdminsEntity;
 }

@@ -93,14 +93,51 @@ export class FeedsService {
   async getPostById(id: string) {
     return this.prismaService.feedPost.findUnique({
       where: { id },
+      include: {
+        _count: {
+          select: {
+            comments: true,
+          },
+        },
+        author: {
+          select: {
+            id: true,
+            name: true,
+            basicDetails: true,
+            materialPoints: true,
+          },
+        },
+      },
     });
   }
 
   async getPostsByUserId(userId: string) {
-    return this.prismaService.feedPost.findMany({
-      where: { authorId: userId },
-      orderBy: { createdAt: 'desc' },
+    const user = await this.prismaService.user.findUnique({
+      where: { id: userId },
+      include: {
+        feedPosts: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            _count: {
+              select: {
+                comments: true,
+              },
+            },
+            author: {
+              select: {
+                id: true,
+                name: true,
+                basicDetails: true,
+                materialPoints: true,
+              },
+            },
+          },
+        },
+      },
     });
+    if (!user) throw new NotFoundException('User not found');
+
+    return user.feedPosts;
   }
 
   async getCommentById(id: string) {
@@ -137,7 +174,8 @@ export class FeedsService {
     const post = await this.prismaService.feedPost.create({
       data: {
         ...dto,
-        author: { connect: { id: dto.authorId } },
+        userId: admin ? undefined : dto.authorId,
+        authorId: dto.authorId,
         state: admin ? FeedPostState.APPROVED : FeedPostState.SUBMITTED,
         postedByAdmin: admin,
       },

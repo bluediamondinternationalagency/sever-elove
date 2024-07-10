@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -19,14 +20,17 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
-import { AuthResponseEntity, AuthTokensEntity } from '../auth/auth.entity';
+import { AuthTokensEntity } from '../auth/auth.entity';
 import { AllowedRoles } from '../auth/decorators/auth.decorator';
 import { AuthGuard } from '../auth/guards/auth.guard';
+import {
+  BadRequestErrorResponseEntity,
+  NotFoundResponseEntity,
+} from '../core/core.entity';
 import { AdminLoginDto, CreateAdminDto } from './admins.dto';
-import { AdminsEntity } from './admins.entity';
+import { AdminsEntity, AuthResponseEntity } from './admins.entity';
 import { AdminsService } from './admins.service';
 
-// TODO: Complete documentation
 @ApiTags('admins')
 @Controller('admins')
 export class AdminsController {
@@ -36,7 +40,10 @@ export class AdminsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login as admin' })
   @ApiOkResponse({ description: 'Login successful', type: AuthResponseEntity })
-  @ApiBadRequestResponse({ description: 'Invalid credentials' })
+  @ApiBadRequestResponse({
+    description: 'Invalid credentials',
+    type: BadRequestErrorResponseEntity,
+  })
   login(@Body() dto: AdminLoginDto) {
     return this.adminsService.login(dto);
   }
@@ -48,7 +55,10 @@ export class AdminsController {
     description: 'Token refreshed successfully',
     type: AuthTokensEntity,
   })
-  @ApiBadRequestResponse({ description: 'Invalid refresh token' })
+  @ApiBadRequestResponse({
+    description: 'Invalid refresh token',
+    type: BadRequestErrorResponseEntity,
+  })
   refreshToken(@Headers('x-refresh-token') refreshToken: string) {
     return this.adminsService.refreshToken(refreshToken);
   }
@@ -69,11 +79,14 @@ export class AdminsController {
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.SUPERADMIN)
   @ApiOperation({ summary: 'Create new admin' })
-  @ApiOkResponse({
+  @ApiCreatedResponse({
     description: 'Admin created successfully',
     type: AdminsEntity,
   })
-  @ApiBadRequestResponse({ description: 'Invalid refresh token' })
+  @ApiBadRequestResponse({
+    description: 'Invalid refresh token',
+    type: BadRequestErrorResponseEntity,
+  })
   createAdmin(@Body() dto: CreateAdminDto) {
     return this.adminsService.createAdmin(dto);
   }
@@ -84,7 +97,10 @@ export class AdminsController {
   @AllowedRoles(Role.SUPERADMIN)
   @ApiOperation({ summary: 'Delete admin' })
   @ApiNoContentResponse({ description: 'Admin deleted successfully' })
-  @ApiNotFoundResponse({ description: 'Admin not found' })
+  @ApiNotFoundResponse({
+    description: 'Admin not found',
+    type: NotFoundResponseEntity,
+  })
   deleteAdmin(@Param('id') id: string) {
     return this.adminsService.deleteAdmin(id);
   }

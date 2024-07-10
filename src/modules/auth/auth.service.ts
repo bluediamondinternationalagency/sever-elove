@@ -13,7 +13,7 @@ import {
   generateRandomNumString,
 } from 'src/utils/misc';
 import { EmailService } from '../email/email.service';
-import { GestureType } from '../gestures/gestures.service';
+import { GesturesService, GestureType } from '../gestures/gestures.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { SmsService } from '../sms/sms.service';
@@ -37,6 +37,7 @@ export class AuthService {
     private readonly redisService: RedisService,
     private readonly prismaService: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly gestureService: GesturesService,
   ) {}
 
   private readonly otpKeyPrefix = 'OTP';
@@ -217,12 +218,11 @@ export class AuthService {
         data: {
           userId: user.id,
           breakdown: {
-            [GestureType.WAVE]: 15,
-            [GestureType.HEART]: 5,
+            [GestureType.WAVE]: 0,
+            [GestureType.HEART]: 0,
             [GestureType.ROSE]: 0,
           },
-          total: 20,
-          lastReplenishDate: new Date(),
+          total: 0,
         },
       }),
       this.prismaService.userBasicDetail.create({
@@ -243,6 +243,8 @@ export class AuthService {
         },
       }),
     ]);
+
+    await this.gestureService.replenishUserFreeDailyGestures(user.id);
 
     this.emailService
       .sendEmail({

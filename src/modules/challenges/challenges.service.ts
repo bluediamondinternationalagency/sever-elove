@@ -272,6 +272,14 @@ export class ChallengesService {
   }
 
   async claimDailyChallengeRewards(userId: string, challengeId: string) {
+    const challenge = await this.prismaService.challenge.findUnique({
+      where: { id: challengeId },
+    });
+    if (!challenge || !challenge.active || challenge.endsBy < new Date())
+      throw new BadRequestException(
+        'Challenge does not exist or is no longer active',
+      );
+
     const userChallenge = await this.prismaService.userChallenge.findUnique({
       where: { userId_challengeId: { userId, challengeId } },
     });
@@ -282,12 +290,6 @@ export class ChallengesService {
       throw new BadRequestException('Challenge not yet completed');
     if (userChallenge.claimed)
       throw new BadRequestException('Challenge rewards already claimed');
-
-    const challenge = await this.prismaService.challenge.findUnique({
-      where: { id: challengeId },
-    });
-    if (!challenge || !challenge.active || challenge.endsBy < new Date())
-      throw new BadRequestException('Challenge no longer active');
 
     await this.materialPointsService.increaseUserMaterialPoint(
       challenge.materialPointCategoryId,

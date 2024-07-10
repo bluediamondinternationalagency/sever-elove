@@ -252,6 +252,7 @@ model FeedPost {
   postedByAdmin Boolean       @default(false)
   reviewerId    String?       @map("reviewer_id")
   authorId      String        @map("author_id") @db.VarChar()
+  userId        String?       @map("user_id") @db.VarChar()
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
@@ -259,7 +260,6 @@ model FeedPost {
   author   User?         @relation(fields: [userId], references: [id])
   reviewer Admin?        @relation(fields: [reviewerId], references: [id], onUpdate: Cascade, onDelete: SetNull)
   comments FeedComment[]
-  userId   String?       @db.VarChar()
 
   @@map("feed_posts")
 }
@@ -301,7 +301,7 @@ model Challenge {
 }
 
 model UserChallenge {
-  id          Int      @id @default(autoincrement())
+  id          String   @id @default(cuid()) @db.VarChar()
   userId      String
   challengeId String
   actionCount Int      @default(0)
