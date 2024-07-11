@@ -21,8 +21,38 @@ jobs:
           ssh-add - <<< "${{ secrets.SERVER_SSH_PRIVATE_KEY }}"
           echo "${{ secrets.SERVER_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
 
-      - name: Trigger deployment script
+      - name: Trigger deployment script with retry
+        uses: actions/github-script@v6
         env:
           SSH_AUTH_SOCK: /tmp/ssh_agent.sock
-        run: |
-          ssh ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "scripts/server-deploy.sh"
+        with:
+          script: |
+            const { execSync } = require('child_process');
+            const maxRetries = 5;
+            const retryDelay = 10000; // 10 seconds
+
+            function sleep(ms) {
+              return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            async function runWithRetry(cmd) {
+              for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                try {
+                  console.log(`Attempt ${attempt} of ${maxRetries}`);
+                  execSync(cmd, { stdio: 'inherit' });
+                  console.log('Command executed successfully');
+                  return;
+                } catch (error) {
+                  console.error(`Attempt ${attempt} failed:`, error.message);
+                  if (attempt < maxRetries) {
+                    console.log(`Retrying in ${retryDelay / 1000} seconds...`);
+                    await sleep(retryDelay);
+                  } else {
+                    throw new Error('Max retries reached. Deployment failed.');
+                  }
+                }
+              }
+            }
+
+            const sshCommand = 'ssh ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "scripts/trigger-server-deploy.sh"';
+            await runWithRetry(sshCommand);
