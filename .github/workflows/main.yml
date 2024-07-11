@@ -54,5 +54,5 @@ jobs:
               }
             }
 
-            const sshCommand = 'ssh ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "scripts/trigger-server-deploy.sh"';
+            const sshCommand = 'ssh ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "scripts/server-deploy.sh"';
             await runWithRetry(sshCommand);
