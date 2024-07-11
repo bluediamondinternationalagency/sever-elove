@@ -46,7 +46,7 @@ export class NotificationsProcessor extends BaseProcessor {
             },
             content: {
               title: dto.title,
-              body: dto.body || '',
+              body: dto.body,
             },
             routing: {
               method: 'all',

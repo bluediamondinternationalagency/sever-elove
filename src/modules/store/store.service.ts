@@ -96,6 +96,7 @@ export class StoreService {
     await this.notificationsService.sendNotification({
       recipientId: userId,
       title: `You've purchased ${pack} roses!`,
+      body: `You've purchased a pack of ${pack} roses!`,
       type: NotificationType.PURCHASED_ROSE,
       data: {
         pack,

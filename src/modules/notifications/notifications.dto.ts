@@ -25,7 +25,7 @@ export class SendNotificationDto {
   })
   @IsOptional()
   @IsString()
-  body?: string;
+  body: string;
 
   @ApiProperty({
     description: 'Extra data relevant to the notification type',
