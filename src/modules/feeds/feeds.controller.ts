@@ -24,16 +24,21 @@ import {
 } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Request } from 'express';
+import constants from 'src/utils/constants';
 import { AllowAllRoles, AllowedRoles } from '../auth/decorators/auth.decorator';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
   NotFoundResponseEntity,
 } from '../core/core.entity';
-import { CommentDto, EditCommentDto, EditPostDto, PostDto } from './feeds.dto';
-import { FeedCommentEntity, FeedPostEntity } from './feeds.entity';
+import {
+  AnswerDto,
+  EditAnswerDto,
+  EditQuestionDto,
+  QuestionDto,
+} from './feeds.dto';
+import { AnswerEntity, QuestionEntity } from './feeds.entity';
 import { FeedsService } from './feeds.service';
-import constants from 'src/utils/constants';
 
 @ApiTags('feeds')
 @Controller('feeds')
@@ -44,7 +49,7 @@ export class FeedsController {
   @UseGuards(AuthGuard)
   @AllowAllRoles()
   @ApiOperation({ summary: 'Get feed for user' })
-  @ApiOkResponse({ type: [FeedPostEntity] })
+  @ApiOkResponse({ type: [QuestionEntity] })
   async getFeed(
     @Req() req: Request,
     @Query('page') page?: string,
@@ -58,194 +63,194 @@ export class FeedsController {
     });
   }
 
-  @Get('posts/id/:id')
+  @Get('questions/id/:id')
   @UseGuards(AuthGuard)
   @AllowAllRoles()
-  @ApiOperation({ summary: 'Get post by id' })
-  @ApiOkResponse({ type: FeedPostEntity })
+  @ApiOperation({ summary: 'Get question by id' })
+  @ApiOkResponse({ type: QuestionEntity })
   @ApiNotFoundResponse({ type: NotFoundResponseEntity })
-  async getPostById(@Param('id') id: string) {
-    const post = await this.feedsService.getPostById(id);
-    if (!post) throw new NotFoundException('Post not found');
+  async getQuestionById(@Param('id') id: string) {
+    const question = await this.feedsService.getQuestionById(id);
+    if (!question) throw new NotFoundException('Question not found');
 
-    return post;
+    return question;
   }
 
-  @Get('posts/user/:id')
+  @Get('questions/user/:id')
   @UseGuards(AuthGuard)
   @AllowAllRoles()
-  @ApiOperation({ summary: 'Get posts by user id' })
-  @ApiOkResponse({ type: [FeedPostEntity] })
+  @ApiOperation({ summary: 'Get questions by user id' })
+  @ApiOkResponse({ type: [QuestionEntity] })
   @ApiNotFoundResponse({
     type: NotFoundResponseEntity,
     description: 'User not found',
   })
-  async getPostsByUserId(
+  async getQuestionsByUserId(
     @Param('id') id: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    return this.feedsService.getPostsByUserId(
+    return this.feedsService.getQuestionsByUserId(
       id,
       Number(page) || constants.DEFAULT_PAGINATION_PAGE,
       Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
     );
   }
 
-  @Get('comments/id/:id')
+  @Get('answers/id/:id')
   @UseGuards(AuthGuard)
   @AllowAllRoles()
-  @ApiOperation({ summary: 'Get comment by id' })
-  @ApiOkResponse({ type: FeedCommentEntity })
+  @ApiOperation({ summary: 'Get answer by id' })
+  @ApiOkResponse({ type: AnswerEntity })
   @ApiNotFoundResponse({ type: NotFoundResponseEntity })
-  async getCommentById(@Param('id') id: string) {
-    const comment = await this.feedsService.getCommentById(id);
-    if (!comment) throw new NotFoundException('Comment not found');
+  async getAnswerById(@Param('id') id: string) {
+    const answer = await this.feedsService.getAnswerById(id);
+    if (!answer) throw new NotFoundException('Answer not found');
 
-    return comment;
+    return answer;
   }
 
-  @Get('comments/post/:id')
+  @Get('answers/question/:id')
   @UseGuards(AuthGuard)
   @AllowAllRoles()
-  @ApiOperation({ summary: 'Get comments by post id' })
-  @ApiOkResponse({ type: [FeedCommentEntity] })
+  @ApiOperation({ summary: 'Get answers for a question' })
+  @ApiOkResponse({ type: [AnswerEntity] })
   @ApiNotFoundResponse({
     type: NotFoundResponseEntity,
-    description: 'Post not found',
+    description: 'Question not found',
   })
-  getCommentsByPostId(
+  getAnswersByQuestionId(
     @Param('id') id: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    return this.feedsService.getCommentsByPostId(
+    return this.feedsService.getAnswersByQuestionId(
       id,
       Number(page) || constants.DEFAULT_PAGINATION_PAGE,
       Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
     );
   }
 
-  @Post('posts')
+  @Post('questions')
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER, Role.ADMIN)
-  @ApiOperation({ summary: 'Create post' })
-  @ApiCreatedResponse({ type: FeedPostEntity })
+  @ApiOperation({ summary: 'Create question' })
+  @ApiCreatedResponse({ type: QuestionEntity })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
     description: 'Invalid request body',
   })
-  createPost(@Body() dto: PostDto, @Req() req: Request) {
+  createQuestion(@Body() dto: QuestionDto, @Req() req: Request) {
     dto.authorId = req.user.id;
 
-    return this.feedsService.createPost(dto, req.user.role === Role.ADMIN);
+    return this.feedsService.createQuestion(dto, req.user.role === Role.ADMIN);
   }
 
-  @Post('comments')
+  @Post('answers')
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER)
-  @ApiOperation({ summary: 'Create comment' })
-  @ApiCreatedResponse({ type: FeedCommentEntity })
+  @ApiOperation({ summary: 'Add answer to a question' })
+  @ApiCreatedResponse({ type: QuestionEntity })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
     description: 'Invalid request body',
   })
   @ApiNotFoundResponse({
     type: NotFoundResponseEntity,
-    description: 'Post not found',
+    description: 'Question not found',
   })
-  createComment(@Body() dto: CommentDto, @Req() req: Request) {
+  createAnswer(@Body() dto: AnswerDto, @Req() req: Request) {
     dto.authorId = req.user.id;
 
-    return this.feedsService.createComment(dto);
+    return this.feedsService.createAnswer(dto);
   }
 
-  @Patch('posts')
+  @Patch('questions')
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER, Role.ADMIN)
-  @ApiOperation({ summary: 'Edit post' })
-  @ApiOkResponse({ type: FeedPostEntity })
+  @ApiOperation({ summary: 'Edit question' })
+  @ApiOkResponse({ type: QuestionEntity })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
     description: 'Invalid request body',
   })
-  editPost(@Body() dto: EditPostDto, @Req() req: Request) {
+  editQuestion(@Body() dto: EditQuestionDto, @Req() req: Request) {
     dto.authorId = req.user.id;
 
-    return this.feedsService.editPost(dto);
+    return this.feedsService.editQuestion(dto);
   }
 
-  @Patch('comments')
+  @Patch('answers')
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER)
-  @ApiOperation({ summary: 'Edit comment' })
-  @ApiCreatedResponse({ type: FeedCommentEntity })
+  @ApiOperation({ summary: 'Edit answer' })
+  @ApiCreatedResponse({ type: QuestionEntity })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
     description: 'Invalid request body',
   })
-  editComment(@Body() dto: EditCommentDto, @Req() req: Request) {
+  editAnswer(@Body() dto: EditAnswerDto, @Req() req: Request) {
     dto.authorId = req.user.id;
 
-    return this.feedsService.editComment(dto);
+    return this.feedsService.editAnswer(dto);
   }
 
-  @Delete('posts/:id')
+  @Delete('questions/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER, Role.MODERATOR, Role.ADMIN)
-  @ApiOperation({ summary: 'Delete post' })
+  @ApiOperation({ summary: 'Delete question' })
   @ApiNoContentResponse({
-    description: 'Post deleted successfully',
+    description: 'Question deleted successfully',
   })
   @ApiNotFoundResponse({
     type: NotFoundResponseEntity,
-    description: 'Post not found',
+    description: 'Question not found',
   })
-  deletePost(@Param('id') id: string, @Req() req: Request) {
-    return this.feedsService.deletePost(id, req.user.id);
+  deleteQuestion(@Param('id') id: string, @Req() req: Request) {
+    return this.feedsService.deleteQuestion(id, req.user.id);
   }
 
-  @Delete('comments/:id')
+  @Delete('answers/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER, Role.MODERATOR)
-  @ApiOperation({ summary: 'Delete comment' })
+  @ApiOperation({ summary: 'Delete answer' })
   @ApiNoContentResponse({
-    description: 'Comment deleted successfully',
+    description: 'Answer deleted successfully',
   })
   @ApiNotFoundResponse({
     type: NotFoundResponseEntity,
-    description: 'Comment not found',
+    description: 'Answer not found',
   })
-  deleteComment(@Param('id') id: string, @Req() req: Request) {
-    return this.feedsService.deleteComment(id, req.user.id);
+  deleteAnswer(@Param('id') id: string, @Req() req: Request) {
+    return this.feedsService.deleteAnswer(id, req.user.id);
   }
 
-  @Patch('posts/review/:id')
+  @Patch('questions/review/:id')
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.ADMIN)
-  @ApiOperation({ summary: 'Review post' })
-  @ApiOkResponse({ type: FeedPostEntity })
-  reviewPost(@Param('id') id: string, @Req() req: Request) {
-    return this.feedsService.reviewPost(id, req.user.id);
+  @ApiOperation({ summary: 'Review question' })
+  @ApiOkResponse({ type: QuestionEntity })
+  reviewQuestion(@Param('id') id: string, @Req() req: Request) {
+    return this.feedsService.reviewQuestion(id, req.user.id);
   }
 
-  @Patch('posts/approve/:id')
+  @Patch('questions/approve/:id')
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.ADMIN)
-  @ApiOperation({ summary: 'Approve post' })
-  @ApiOkResponse({ type: FeedPostEntity })
-  approvePost(@Param('id') id: string, @Req() req: Request) {
-    return this.feedsService.approvePost(id, req.user.id);
+  @ApiOperation({ summary: 'Approve question' })
+  @ApiOkResponse({ type: QuestionEntity })
+  approveQuestion(@Param('id') id: string, @Req() req: Request) {
+    return this.feedsService.approveQuestion(id, req.user.id);
   }
 
-  @Patch('posts/reject/:id')
+  @Patch('questions/reject/:id')
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.ADMIN)
-  @ApiOperation({ summary: 'Reject post' })
-  @ApiOkResponse({ type: FeedPostEntity })
-  rejectPost(@Param('id') id: string, @Req() req: Request) {
-    return this.feedsService.rejectPost(id, req.user.id);
+  @ApiOperation({ summary: 'Reject question' })
+  @ApiOkResponse({ type: QuestionEntity })
+  rejectQuestion(@Param('id') id: string, @Req() req: Request) {
+    return this.feedsService.rejectQuestion(id, req.user.id);
   }
 }

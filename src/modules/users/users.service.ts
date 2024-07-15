@@ -262,7 +262,7 @@ export class UsersService extends BaseService {
     const user = await this.getUser(id);
     if (!user) throw new NotFoundException('User not found');
 
-    this.emailService
+    await this.emailService
       .sendEmail({
         subject: "We're Sorry to See You Go!",
         templateId: this.configService.getOrThrow(

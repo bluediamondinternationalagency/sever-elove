@@ -20,7 +20,7 @@ model Admin {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
 
-  approvedPosts FeedPost[]
+  approvedQuestions Question[]
 
   @@map("admins")
 }
@@ -54,8 +54,8 @@ model User {
   initiatedMatches      Match[]             @relation(name: "initiator")
   receivedMatchRequests MatchRequest[]      @relation(name: "recipient")
   sentMatchRequests     MatchRequest[]      @relation(name: "sender")
-  feedPosts             FeedPost[]
-  feedComments          FeedComment[]
+  questions             Question[]
+  answers               Answer[]
   userChallenges        UserChallenge[]
 
   @@map("users")
@@ -245,10 +245,10 @@ model GesturePurchase {
   @@map("gesture_purchases")
 }
 
-model FeedPost {
+model Question {
   id            String        @id @default(cuid()) @db.VarChar()
   content       String        @db.Text()
-  state         FeedPostState @default(SUBMITTED)
+  state         QuestionState @default(SUBMITTED)
   postedByAdmin Boolean       @default(false)
   reviewerId    String?       @map("reviewer_id")
   authorId      String        @map("author_id") @db.VarChar()
@@ -257,26 +257,26 @@ model FeedPost {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
 
-  author   User?         @relation(fields: [userId], references: [id])
-  reviewer Admin?        @relation(fields: [reviewerId], references: [id], onUpdate: Cascade, onDelete: SetNull)
-  comments FeedComment[]
+  author   User?    @relation(fields: [userId], references: [id])
+  reviewer Admin?   @relation(fields: [reviewerId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  answers  Answer[]
 
-  @@map("feed_posts")
+  @@map("questions")
 }
 
-model FeedComment {
-  id       String @id @default(cuid()) @db.VarChar()
-  content  String @db.Text()
-  authorId String @map("author_id")
-  postId   String @map("post_id")
+model Answer {
+  id         String @id @default(cuid()) @db.VarChar()
+  content    String @db.Text()
+  authorId   String @map("author_id")
+  questionId String @map("question_id")
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
 
-  author User     @relation(fields: [authorId], references: [id], onUpdate: Cascade, onDelete: Cascade)
-  post   FeedPost @relation(fields: [postId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  author   User     @relation(fields: [authorId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
-  @@map("feed_comments")
+  @@map("answers")
 }
 
 model Challenge {
@@ -338,7 +338,7 @@ enum Role {
   SUPERADMIN @map("superadmin")
 }
 
-enum FeedPostState {
+enum QuestionState {
   SUBMITTED    @map("submitted")
   UNDER_REVIEW @map("in_review")
   APPROVED     @map("approved")

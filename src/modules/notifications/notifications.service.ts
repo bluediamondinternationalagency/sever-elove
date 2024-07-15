@@ -13,9 +13,9 @@ export enum NotificationType {
   REJECTED_MATCH_REQUEST = 'rejected_match_request',
   PURCHASED_ROSE = 'purchased_rose',
   MATCH = 'match',
-  POST_UNDER_REVIEW = 'post_in_review',
-  POST_APPROVED = 'post_approved',
-  POST_REJECTED = 'post_rejected',
+  QUESTION_UNDER_REVIEW = 'question_in_review',
+  QUESTION_APPROVED = 'question_approved',
+  QUESTION_REJECTED = 'question_rejected',
 }
 
 @Injectable()
