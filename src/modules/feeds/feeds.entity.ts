@@ -1,90 +1,90 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { FeedPostState } from '@prisma/client';
+import { QuestionState } from '@prisma/client';
 import { UserEntity } from '../users/users.entity';
 
-export class FeedPostEntity {
+export class QuestionEntity {
   @ApiProperty({ example: 'ck2d44c5e0v730752c2r3bq0i' })
   id: string;
 
   @ApiProperty({
-    example: 'My first post',
-    description: 'The content of the post',
+    example: 'My first question',
+    description: 'The content of the question',
   })
   content: string;
 
   @ApiProperty({
-    example: FeedPostState.SUBMITTED,
-    enum: FeedPostState,
+    example: QuestionState.SUBMITTED,
+    enum: QuestionState,
   })
-  state: FeedPostState;
+  state: QuestionState;
 
   @ApiProperty({
     example: false,
-    description: "Whether the post's author is an admin",
+    description: "Whether the question's author is an admin",
   })
   postedByAdmin: boolean;
 
   @ApiPropertyOptional({
     example: 'ck2d44c5e0v730752c2r3bq0i',
     description:
-      'ID of the admin that reviewed/approved/rejected the post (only present on posts not created by an admin)',
+      'ID of the admin that reviewed/approved/rejected the question (only present on questions not created by an admin)',
   })
   reviewerId?: string;
 
   @ApiPropertyOptional({
     example: 'ck2d44c5e0v730752c2r3bq0i',
-    description: "ID of the post's author",
+    description: "ID of the question's author",
   })
   authorId?: string;
 
   @ApiProperty({
     example: '2021-01-01T00:00:00.000Z',
-    description: 'Date when the post was created',
+    description: 'Date when the question was created',
   })
   createdAt: Date;
 
   @ApiProperty({
     example: '2021-01-01T00:00:00.000Z',
-    description: 'Date when the post was last updated',
+    description: 'Date when the question was last updated',
   })
   updatedAt: Date;
 
   @ApiPropertyOptional({
     example: 'ck2d44c5e0v730752c2r3bq0i',
     description:
-      'The ID of the user who made the post (only present on posts not created by an admin)',
+      'The ID of the user who made the question (only present on questions not created by an admin)',
   })
   userId?: string;
 
   @ApiProperty({
-    example: { comments: 3 },
-    description: 'Count of comments on the post',
+    example: { answers: 3 },
+    description: 'Count of answers on the question',
   })
   _count: {
-    comments: 0;
+    answers: 0;
   };
 
   @ApiPropertyOptional({
     description:
-      'The author of the post (only present on posts not made by an admin)',
+      'The author of the question (only present on questions not made by an admin)',
   })
   author?: UserEntity;
 }
 
-export class FeedCommentEntity {
+export class AnswerEntity {
   @ApiProperty({ example: 'ck2d44c5e0v730752c2r3bq0i' })
   id: string;
 
   @ApiProperty({
-    example: 'My first comment',
-    description: 'The content of the comment',
+    example: 'My first answer',
+    description: 'The content of the answer',
   })
   content: string;
 
   @ApiProperty({
     example: 'ck2d44c5e0v730752c2r3bq0i',
   })
-  postId: string;
+  questionId: string;
 
   @ApiProperty({
     example: 'ck2d44c5e0v730752c2r3bq0i',
@@ -93,18 +93,18 @@ export class FeedCommentEntity {
 
   @ApiProperty({
     example: '2021-01-01T00:00:00.000Z',
-    description: 'Date when the comment was created',
+    description: 'Date when the answer was created',
   })
   createdAt: Date;
 
   @ApiProperty({
     example: '2021-01-01T00:00:00.000Z',
-    description: 'Date when the comment was last updated',
+    description: 'Date when the answer was last updated',
   })
   updatedAt: Date;
 
   @ApiPropertyOptional({
-    description: 'The author of the comment',
+    description: 'The author of the answer',
   })
   author: UserEntity;
 }

@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { FeedPostState, Role } from '@prisma/client';
+import { QuestionState, Role } from '@prisma/client';
 import { AdminsService } from '../admins/admins.service';
 import { BaseService } from '../core/base.service';
 import {
@@ -11,7 +11,12 @@ import {
   NotificationType,
 } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { CommentDto, EditCommentDto, EditPostDto, PostDto } from './feeds.dto';
+import {
+  AnswerDto,
+  EditAnswerDto,
+  EditQuestionDto,
+  QuestionDto,
+} from './feeds.dto';
 
 @Injectable()
 export class FeedsService extends BaseService {
@@ -34,10 +39,10 @@ export class FeedsService extends BaseService {
     page: number;
     limit: number;
   }) {
-    const feedPosts = await this.prismaService.feedPost.findMany({
+    const questions = await this.prismaService.question.findMany({
       where: {
         state: {
-          not: FeedPostState.REJECTED,
+          not: QuestionState.REJECTED,
         },
       },
       orderBy: {
@@ -46,7 +51,7 @@ export class FeedsService extends BaseService {
       include: {
         _count: {
           select: {
-            comments: true,
+            answers: true,
           },
         },
         author: {
@@ -60,36 +65,36 @@ export class FeedsService extends BaseService {
       },
     });
 
-    // Filter and sort the posts
-    const sortedPosts = feedPosts
-      .filter((post) => {
-        // Keep the current user's posts and approved posts from other users or keep all posts for admins
+    // Filter and sort the questions
+    const sortedQuestions = questions
+      .filter((question) => {
+        // Keep the current user's questions and approved questions from other users or keep all questions for admins
         return (
           role !== Role.USER ||
-          post.authorId === userId ||
-          post.state === FeedPostState.APPROVED
+          question.authorId === userId ||
+          question.state === QuestionState.APPROVED
         );
       })
       .sort((a, b) => {
         if (a.authorId === userId && b.authorId !== userId) {
-          // Current user's posts come before other users' posts
+          // Current user's questions come before other users' questions
           return -1;
         }
         if (a.authorId !== userId && b.authorId === userId) {
-          // Other users' posts come after current user's posts
+          // Other users' questions come after current user's questions
           return 1;
         }
         if (a.authorId === userId && b.authorId === userId) {
-          // For current user's posts, records in review/submitted come first
+          // For current user's questions, records in review/submitted come first
           if (
-            a.state === FeedPostState.UNDER_REVIEW &&
-            b.state !== FeedPostState.UNDER_REVIEW
+            a.state === QuestionState.UNDER_REVIEW &&
+            b.state !== QuestionState.UNDER_REVIEW
           ) {
             return -1;
           }
           if (
-            a.state !== FeedPostState.UNDER_REVIEW &&
-            b.state === FeedPostState.UNDER_REVIEW
+            a.state !== QuestionState.UNDER_REVIEW &&
+            b.state === QuestionState.UNDER_REVIEW
           ) {
             return 1;
           }
@@ -102,21 +107,26 @@ export class FeedsService extends BaseService {
     // Implement pagination
     const startIndex = (page - 1) * limit;
     const endIndex = page * limit;
-    const posts = sortedPosts.slice(startIndex, endIndex);
+    const paginatedQuestions = sortedQuestions.slice(startIndex, endIndex);
 
     return {
-      posts,
-      meta: this.getPagination(posts.length, feedPosts.length, page, limit),
+      questions: paginatedQuestions,
+      meta: this.getPagination(
+        paginatedQuestions.length,
+        questions.length,
+        page,
+        limit,
+      ),
     };
   }
 
-  async getPostById(id: string) {
-    return this.prismaService.feedPost.findUnique({
+  async getQuestionById(id: string) {
+    return this.prismaService.question.findUnique({
       where: { id },
       include: {
         _count: {
           select: {
-            comments: true,
+            answers: true,
           },
         },
         author: {
@@ -131,16 +141,16 @@ export class FeedsService extends BaseService {
     });
   }
 
-  async getPostsByUserId(userId: string, page: number, limit: number) {
+  async getQuestionsByUserId(userId: string, page: number, limit: number) {
     const user = await this.prismaService.user.findUnique({
       where: { id: userId },
       include: {
-        feedPosts: {
+        questions: {
           orderBy: { createdAt: 'desc' },
           include: {
             _count: {
               select: {
-                comments: true,
+                answers: true,
               },
             },
             author: {
@@ -155,7 +165,7 @@ export class FeedsService extends BaseService {
         },
         _count: {
           select: {
-            feedPosts: true,
+            questions: true,
           },
         },
       },
@@ -163,27 +173,31 @@ export class FeedsService extends BaseService {
     if (!user) throw new NotFoundException('User not found');
 
     return {
-      posts: user.feedPosts,
+      questions: user.questions,
       meta: this.getPagination(
-        user.feedPosts.length,
-        user._count.feedPosts,
+        user.questions.length,
+        user._count.questions,
         page,
         limit,
       ),
     };
   }
 
-  async getCommentById(id: string) {
-    return this.prismaService.feedComment.findUnique({
+  async getAnswerById(id: string) {
+    return this.prismaService.answer.findUnique({
       where: { id },
     });
   }
 
-  async getCommentsByPostId(postId: string, page: number, limit: number) {
-    const post = await this.prismaService.feedPost.findUnique({
-      where: { id: postId },
+  async getAnswersByQuestionId(
+    questionId: string,
+    page: number,
+    limit: number,
+  ) {
+    const question = await this.prismaService.question.findUnique({
+      where: { id: questionId },
       include: {
-        comments: {
+        answers: {
           orderBy: { createdAt: 'desc' },
           include: {
             author: {
@@ -200,228 +214,230 @@ export class FeedsService extends BaseService {
         },
         _count: {
           select: {
-            comments: true,
+            answers: true,
           },
         },
       },
     });
-    if (!post) throw new NotFoundException('Post not found');
+    if (!question) throw new NotFoundException('Question not found');
 
     return {
-      comments: post.comments,
+      answers: question.answers,
       meta: this.getPagination(
-        post.comments.length,
-        post._count.comments,
+        question.answers.length,
+        question._count.answers,
         page,
         limit,
       ),
     };
   }
 
-  async createPost(dto: PostDto, admin?: boolean) {
-    const post = await this.prismaService.feedPost.create({
+  async createQuestion(dto: QuestionDto, admin?: boolean) {
+    return this.prismaService.question.create({
       data: {
         ...dto,
         userId: admin ? undefined : dto.authorId,
         authorId: dto.authorId,
-        state: admin ? FeedPostState.APPROVED : FeedPostState.SUBMITTED,
+        state: admin ? QuestionState.APPROVED : QuestionState.SUBMITTED,
         postedByAdmin: admin,
       },
     });
-
-    return post;
   }
 
-  async createComment(dto: CommentDto) {
-    const post = await this.prismaService.feedPost.findUnique({
-      where: { id: dto.postId },
+  async createAnswer(dto: AnswerDto) {
+    const question = await this.prismaService.question.findUnique({
+      where: { id: dto.questionId },
     });
-    if (!post) throw new NotFoundException('Post not found');
+    if (!question) throw new NotFoundException('Question not found');
 
-    return this.prismaService.feedComment.create({
+    return this.prismaService.answer.create({
       data: dto,
     });
   }
 
-  async editPost(dto: EditPostDto) {
-    const post = await this.prismaService.feedPost.findUnique({
-      where: { id: dto.postId },
+  async editQuestion(dto: EditQuestionDto) {
+    const question = await this.prismaService.question.findUnique({
+      where: { id: dto.questionId },
     });
-    if (!post) throw new NotFoundException('Post not found');
+    if (!question) throw new NotFoundException('Question not found');
 
-    if (post.authorId !== dto.authorId) {
+    if (question.authorId !== dto.authorId) {
       if (
-        !post.postedByAdmin ||
+        !question.postedByAdmin ||
         !(await this.adminsService.getAdminById(dto.authorId))
       ) {
         throw new NotFoundException(
-          'You do not have permission to edit this post',
+          'You do not have permission to edit this question',
         );
       }
     }
 
-    if (post.content === dto.content) return post;
+    if (question.content === dto.content) return question;
 
-    return this.prismaService.feedPost.update({
-      where: { id: dto.postId },
+    return this.prismaService.question.update({
+      where: { id: dto.questionId },
       data: { content: dto.content },
     });
   }
 
-  async editComment(dto: EditCommentDto) {
-    const comment = await this.prismaService.feedComment.findUnique({
-      where: { id: dto.commentId },
+  async editAnswer(dto: EditAnswerDto) {
+    const answer = await this.prismaService.answer.findUnique({
+      where: { id: dto.answerId },
     });
-    if (!comment) throw new NotFoundException('Post not found');
+    if (!answer) throw new NotFoundException('Answer not found');
 
-    if (comment.authorId !== dto.authorId)
+    if (answer.authorId !== dto.authorId)
       throw new NotFoundException(
-        'You do not have permission to edit this post',
+        'You do not have permission to edit this answer',
       );
 
-    if (comment.content === dto.content) return comment;
+    if (answer.content === dto.content) return answer;
 
-    return this.prismaService.feedComment.update({
-      where: { id: dto.commentId },
+    return this.prismaService.answer.update({
+      where: { id: dto.answerId },
       data: { content: dto.content },
     });
   }
 
-  async deletePost(id: string, userId: string) {
-    const post = await this.prismaService.feedPost.findUnique({
+  async deleteQuestion(id: string, userId: string) {
+    const question = await this.prismaService.question.findUnique({
       where: { id },
     });
-    if (!post) throw new NotFoundException('Post not found');
+    if (!question) throw new NotFoundException('Question not found');
 
-    if (post.authorId !== userId) {
+    if (question.authorId !== userId) {
       if (!(await this.adminsService.getAdminById(userId))) {
         throw new NotFoundException(
-          'You do not have permission to delete this post',
+          'You do not have permission to delete this question',
         );
       }
     }
 
-    await this.prismaService.feedPost.delete({ where: { id } });
+    await this.prismaService.question.delete({ where: { id } });
   }
 
-  async deleteComment(id: string, userId: string) {
-    const comment = await this.prismaService.feedComment.findUnique({
+  async deleteAnswer(id: string, userId: string) {
+    const answer = await this.prismaService.answer.findUnique({
       where: { id },
     });
-    if (!comment) throw new NotFoundException('Comment not found');
+    if (!answer) throw new NotFoundException('Answer not found');
 
-    if (comment.authorId !== userId) {
+    if (answer.authorId !== userId) {
       if (!(await this.adminsService.getAdminById(userId))) {
         throw new NotFoundException(
-          'You do not have permission to delete this comment',
+          'You do not have permission to delete this answer',
         );
       }
     }
 
-    await this.prismaService.feedComment.delete({ where: { id } });
+    await this.prismaService.answer.delete({ where: { id } });
   }
 
-  async reviewPost(id: string, adminId: string) {
-    let post = await this.prismaService.feedPost.findUnique({
+  async reviewQuestion(id: string, adminId: string) {
+    let question = await this.prismaService.question.findUnique({
       where: { id },
     });
-    if (!post) throw new NotFoundException('Post not found');
+    if (!question) throw new NotFoundException('Question not found');
 
-    if (post.state === FeedPostState.UNDER_REVIEW)
-      throw new BadRequestException('Post already under review');
-    if (post.state !== FeedPostState.SUBMITTED)
+    if (question.state === QuestionState.UNDER_REVIEW)
+      throw new BadRequestException('Question already under review');
+    if (question.state !== QuestionState.SUBMITTED)
       throw new BadRequestException(
-        `Cannot review post in ${post.state.toLowerCase()} state`,
+        `Cannot review question in ${question.state.toLowerCase()} state`,
       );
 
-    post = await this.prismaService.feedPost.update({
+    question = await this.prismaService.question.update({
       where: { id },
       data: {
-        state: FeedPostState.UNDER_REVIEW,
+        state: QuestionState.UNDER_REVIEW,
         reviewerId: adminId,
       },
     });
 
     await this.notificationsService.sendNotification({
-      title: 'Post under review',
-      body: `Your post is under review.`,
-      type: NotificationType.POST_UNDER_REVIEW,
-      data: { post },
-      recipientId: post.authorId,
+      title: 'Question under review',
+      body: `Your question is under review.`,
+      type: NotificationType.QUESTION_UNDER_REVIEW,
+      data: { question },
+      recipientId: question.authorId,
     });
 
-    return post;
+    return question;
   }
 
-  async approvePost(id: string, adminId: string) {
-    const post = await this.prismaService.feedPost.findUnique({
+  async approveQuestion(id: string, adminId: string) {
+    const question = await this.prismaService.question.findUnique({
       where: { id },
       include: { reviewer: true },
     });
-    if (!post) throw new NotFoundException('Post not found');
+    if (!question) throw new NotFoundException('Question not found');
 
     if (
-      post.state === FeedPostState.APPROVED ||
-      post.state === FeedPostState.REJECTED
+      question.state === QuestionState.APPROVED ||
+      question.state === QuestionState.REJECTED
     )
-      throw new BadRequestException(`Post already ${post.state.toLowerCase()}`);
-
-    if (post.reviewerId && post.reviewerId !== adminId)
       throw new BadRequestException(
-        `Post is under review by ${post.reviewer.name}`,
+        `Question already ${question.state.toLowerCase()}`,
       );
 
-    const updatedPost = await this.prismaService.feedPost.update({
+    if (question.reviewerId && question.reviewerId !== adminId)
+      throw new BadRequestException(
+        `Question is under review by ${question.reviewer.name}`,
+      );
+
+    const updatedQuestion = await this.prismaService.question.update({
       where: { id },
       data: {
-        state: FeedPostState.APPROVED,
+        state: QuestionState.APPROVED,
         reviewerId: adminId,
       },
     });
     await this.notificationsService.sendNotification({
-      title: 'Post approved',
-      body: `Your post has been approved!.`,
-      type: NotificationType.POST_APPROVED,
-      data: { post },
-      recipientId: post.authorId,
+      title: 'Question approved',
+      body: `Your question has been approved!.`,
+      type: NotificationType.QUESTION_APPROVED,
+      data: { question },
+      recipientId: question.authorId,
     });
 
-    return updatedPost;
+    return updatedQuestion;
   }
 
-  async rejectPost(id: string, adminId: string) {
-    const post = await this.prismaService.feedPost.findUnique({
+  async rejectQuestion(id: string, adminId: string) {
+    const question = await this.prismaService.question.findUnique({
       where: { id },
       include: { reviewer: true },
     });
-    if (!post) throw new NotFoundException('Post not found');
+    if (!question) throw new NotFoundException('Question not found');
 
     if (
-      post.state === FeedPostState.APPROVED ||
-      post.state === FeedPostState.REJECTED
+      question.state === QuestionState.APPROVED ||
+      question.state === QuestionState.REJECTED
     )
-      throw new BadRequestException(`Post already ${post.state.toLowerCase()}`);
-
-    if (post.reviewerId && post.reviewerId !== adminId)
       throw new BadRequestException(
-        `Post is under review by ${post.reviewer.name}`,
+        `Question already ${question.state.toLowerCase()}`,
       );
 
-    const updatedPost = await this.prismaService.feedPost.update({
+    if (question.reviewerId && question.reviewerId !== adminId)
+      throw new BadRequestException(
+        `Question is under review by ${question.reviewer.name}`,
+      );
+
+    const updatedQuestion = await this.prismaService.question.update({
       where: { id },
       data: {
-        state: FeedPostState.REJECTED,
+        state: QuestionState.REJECTED,
         reviewerId: adminId,
       },
     });
     await this.notificationsService.sendNotification({
-      title: 'Post rejected',
-      body: `Your post was rejected by moderation for not conforming to our guidelines.`,
-      type: NotificationType.POST_REJECTED,
-      data: { post },
-      recipientId: post.authorId,
+      title: 'Question rejected',
+      body: `Your question was rejected by moderation for not conforming to our guidelines.`,
+      type: NotificationType.QUESTION_REJECTED,
+      data: { question },
+      recipientId: question.authorId,
     });
 
-    return updatedPost;
+    return updatedQuestion;
   }
 }

@@ -86,6 +86,7 @@ export class AdminsService {
       message: 'Admin created successfully',
     };
   }
+
   async deleteAdmin(id: string) {
     const admin = await this.prismaService.admin.findUnique({
       where: { id },
