@@ -155,6 +155,18 @@ export class ChallengesService {
     );
     if (!challengeAction) throw new BadRequestException('Invalid action');
 
+    // Check if an active challenge for the same action already exists
+    const activeChallenge = await this.prismaService.challenge.findFirst({
+      where: {
+        action: dto.action,
+        active: true,
+      },
+    });
+    if (activeChallenge)
+      throw new BadRequestException(
+        'An active challenge currently exists for this action',
+      );
+
     const materialPointCategory =
       await this.materialPointsService.getMaterialPointCategoryById(
         dto.materialPointCategoryId,
