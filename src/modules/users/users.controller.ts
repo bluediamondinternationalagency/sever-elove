@@ -21,7 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { isNotEmpty } from 'class-validator';
 import { Request } from 'express';
-import { NotAccessRestricted } from '../auth/decorators/auth.decorator';
+import constants from 'src/utils/constants';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
@@ -30,7 +30,6 @@ import {
 import { UpdateAdvancedDetailsDto, UpdateBasicDetailsDto } from './users.dto';
 import { UserEntity } from './users.entity';
 import { UsersService } from './users.service';
-import constants from 'src/utils/constants';
 
 @ApiTags('users')
 @Controller('users')
@@ -110,10 +109,9 @@ export class UsersController {
   }
 
   @Patch('/basic')
-  @NotAccessRestricted()
   @UseGuards(AuthGuard)
   @ApiOperation({
-    summary: "Update user's basic details",
+    summary: 'Update user basic details',
   })
   @ApiOkResponse({
     type: UserEntity,
@@ -135,10 +133,9 @@ export class UsersController {
   }
 
   @Patch('/advanced')
-  @NotAccessRestricted()
   @UseGuards(AuthGuard)
   @ApiOperation({
-    summary: "Update user's advanced details",
+    summary: 'Update user advanced details',
   })
   @ApiOkResponse({
     type: UserEntity,
@@ -161,7 +158,6 @@ export class UsersController {
 
   @Delete('me')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @NotAccessRestricted()
   @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Delete user',

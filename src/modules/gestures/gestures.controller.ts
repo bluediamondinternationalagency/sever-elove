@@ -16,7 +16,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { AuthGuard } from '../auth/guards/auth.guard';
+import { AccessRestrictionGuard, AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
@@ -51,7 +51,7 @@ export class GesturesController {
   }
 
   @Post('/wave')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @ApiOperation({
     summary: 'Send wave',
   })
@@ -77,7 +77,7 @@ export class GesturesController {
   }
 
   @Post('/heart')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @ApiOperation({
     summary: 'Send heart',
   })
@@ -103,7 +103,7 @@ export class GesturesController {
   }
 
   @Post('/rose')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @ApiOperation({
     summary: 'Send rose',
   })
@@ -129,7 +129,7 @@ export class GesturesController {
   }
 
   @Patch('replenish')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @ApiOperation({
     summary: 'Replenish user gestures',
   })

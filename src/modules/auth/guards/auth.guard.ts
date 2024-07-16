@@ -90,18 +90,11 @@ export class AuthGuard implements CanActivate {
 
 @Injectable()
 export class AccessRestrictionGuard implements CanActivate {
-  constructor(private reflector: Reflector) {}
-
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const notAccessRestricted = this.reflector.get<undefined | boolean>(
-      'notAccessRestricted',
-      context.getHandler(),
-    );
-
-    if (notAccessRestricted) return true;
-
     const { user }: Request = context.switchToHttp().getRequest();
-    if (!user) return true;
+    if (!user) return false;
+
+    if (user.role !== Role.USER) return true;
 
     const { createdAt } = await prisma.user.findUnique({
       where: { id: user.id },
@@ -109,8 +102,6 @@ export class AccessRestrictionGuard implements CanActivate {
         createdAt: true,
       },
     });
-
-    if (user.role === Role.USER) return false;
 
     // If user is not in touring mode and user material point is less than minimum material points required, prevent access.
     if (

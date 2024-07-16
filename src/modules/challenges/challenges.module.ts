@@ -2,14 +2,18 @@ import { Module } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
 import { MaterialPointsModule } from '../material_points/material_points.module';
 import { PrismaModule } from '../prisma/prisma.module';
-import { ChallengesController } from './challenges.controller';
+import {
+  ChallengesController,
+  LeaderboardController,
+} from './challenges.controller';
 import { ChallengesInterceptor } from './challenges.interceptor';
-import { ChallengesService } from './challenges.service';
+import { ChallengesService, LeaderboardService } from './challenges.service';
+import { UsersModule } from '../users/users.module';
 
 @Module({
-  providers: [ChallengesService, ChallengesInterceptor],
-  controllers: [ChallengesController],
-  imports: [DiscoveryModule, PrismaModule, MaterialPointsModule],
+  providers: [ChallengesService, ChallengesInterceptor, LeaderboardService],
+  controllers: [ChallengesController, LeaderboardController],
+  imports: [DiscoveryModule, PrismaModule, MaterialPointsModule, UsersModule],
   exports: [ChallengesService],
 })
 export class ChallengesModule {}

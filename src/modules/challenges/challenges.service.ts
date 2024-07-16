@@ -7,13 +7,18 @@ import {
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { MetadataScanner, ModulesContainer, Reflector } from '@nestjs/core';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { ChallengeType, Role } from '@prisma/client';
+import { ChallengeType, Prisma, Role } from '@prisma/client';
 import { CronJob } from 'cron';
+import { BaseService } from '../core/base.service';
 import { MaterialPointsService } from '../material_points/material_points.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { UsersService } from '../users/users.service';
 import {
   CreateDailyChallengeDto,
+  CreateLeaderboardChallengeDto,
   EditDailyChallengeDto,
+  EditLeaderboardChallengeDto,
+  VoteForUserDto,
 } from './challenges.dto';
 
 type ChallengeActions = {
@@ -32,6 +37,10 @@ export class ChallengesService {
     'users',
     'recommendations',
   ];
+  private readonly DEACTIVATE_LEADERBOARD_CHALLENGE_PREFIX =
+    'DEACTIVATE_LEADERBOARD_CHALLENGE';
+  private readonly DEACTIVATE_DAILY_CHALLENGE_PREFIX =
+    'DEACTIVATE_DAILY_CHALLENGE';
 
   constructor(
     private readonly modulesContainer: ModulesContainer,
@@ -40,6 +49,7 @@ export class ChallengesService {
     private readonly prismaService: PrismaService,
     private readonly schedulerRegistry: SchedulerRegistry,
     private readonly materialPointsService: MaterialPointsService,
+    private readonly usersService: UsersService,
   ) {}
 
   async getUserDailyChallenges(userId: string) {
@@ -135,8 +145,36 @@ export class ChallengesService {
   async getActiveDailyChallenges() {
     return this.prismaService.challenge.findMany({
       where: {
-        active: true,
+        AND: [
+          {
+            active: true,
+          },
+          {
+            endsBy: {
+              gt: new Date(),
+            },
+          },
+        ],
         type: ChallengeType.DAILY_CHALLENGE,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getActiveLeaderboardChallenges() {
+    return this.prismaService.challenge.findMany({
+      where: {
+        AND: [
+          {
+            active: true,
+          },
+          {
+            endsBy: {
+              gt: new Date(),
+            },
+          },
+        ],
+        type: ChallengeType.LEADERBOARD_CHALLENGE,
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -159,12 +197,22 @@ export class ChallengesService {
     const activeChallenge = await this.prismaService.challenge.findFirst({
       where: {
         action: dto.action,
-        active: true,
+        type: ChallengeType.DAILY_CHALLENGE,
+        AND: [
+          {
+            active: true,
+          },
+          {
+            endsBy: {
+              gt: new Date(),
+            },
+          },
+        ],
       },
     });
     if (activeChallenge)
       throw new BadRequestException(
-        'An active challenge currently exists for this action',
+        'An active daily challenge currently exists for this action',
       );
 
     const materialPointCategory =
@@ -191,23 +239,99 @@ export class ChallengesService {
       },
     });
 
-    const DEACTIVATE_DAILY_CHALLENGE_PREFIX = 'DEACTIVATE_DAILY_CHALLENGE';
-
     // Schedule cron job to deactivate challenge by the end of the day
     const job = new CronJob(endOfDayDate, () => {
       this.deactivateChallenge(challenge.id);
       this.schedulerRegistry.deleteCronJob(
-        `${DEACTIVATE_DAILY_CHALLENGE_PREFIX}_${challenge.id}`,
+        `${this.DEACTIVATE_DAILY_CHALLENGE_PREFIX}_${challenge.id}`,
       );
     });
 
     this.schedulerRegistry.addCronJob(
-      `${DEACTIVATE_DAILY_CHALLENGE_PREFIX}_${challenge.id}`,
+      `${this.DEACTIVATE_DAILY_CHALLENGE_PREFIX}_${challenge.id}`,
       job,
     );
     job.start();
 
     return challenge;
+  }
+
+  async createLeaderboardChallenge(dto: CreateLeaderboardChallengeDto) {
+    const activeChallenge = await this.prismaService.challenge.findFirst({
+      where: {
+        title: dto.title,
+        type: ChallengeType.LEADERBOARD_CHALLENGE,
+        AND: [
+          {
+            active: true,
+          },
+          {
+            endsBy: {
+              gt: new Date(),
+            },
+          },
+        ],
+      },
+    });
+    if (activeChallenge)
+      throw new BadRequestException(
+        'An active leaderboard challenge currently exists with this title',
+      );
+
+    const challenge = await this.prismaService.challenge.create({
+      data: {
+        ...dto,
+        type: ChallengeType.LEADERBOARD_CHALLENGE,
+      },
+    });
+
+    // Schedule cron job to deactivate challenge by the end date
+    const job = new CronJob(dto.endsBy, () => {
+      this.deactivateChallenge(challenge.id);
+      this.schedulerRegistry.deleteCronJob(
+        `${this.DEACTIVATE_LEADERBOARD_CHALLENGE_PREFIX}_${challenge.id}`,
+      );
+    });
+
+    this.schedulerRegistry.addCronJob(
+      `${this.DEACTIVATE_LEADERBOARD_CHALLENGE_PREFIX}_${challenge.id}`,
+      job,
+    );
+    job.start();
+
+    return challenge;
+  }
+
+  async voteForUser({ userId, challengeId }: VoteForUserDto) {
+    const user = await this.usersService.getUser(userId);
+    if (!user) throw new NotFoundException('User not found');
+
+    const challenge = await this.prismaService.challenge.findUnique({
+      where: { id: challengeId },
+    });
+    if (!challenge) throw new NotFoundException('Challenge not found');
+    if (!challenge.active || challenge.endsBy < new Date())
+      throw new BadRequestException('Challenge no longer active');
+
+    await this.prismaService.userChallenge.upsert({
+      where: {
+        userId_challengeId: { userId, challengeId },
+      },
+      create: {
+        userId,
+        challengeId,
+        votes: 1,
+      },
+      update: {
+        votes: {
+          increment: 0,
+        },
+      },
+    });
+
+    return {
+      message: 'Successfully voted for user',
+    };
   }
 
   async updateUserDailyChallengeStats(userId: string, action: string) {
@@ -247,11 +371,13 @@ export class ChallengesService {
     });
   }
 
-  async updateChallenge(dto: EditDailyChallengeDto) {
+  async updateDailyChallenge(dto: EditDailyChallengeDto) {
     const challenge = await this.prismaService.challenge.findUnique({
       where: { id: dto.challengeId },
     });
     if (!challenge) throw new NotFoundException('Challenge not found');
+    if (!challenge.active || challenge.endsBy < new Date())
+      throw new BadRequestException('Challenge no longer active');
 
     if (dto.action) {
       const challengeActions = await this.getDailyChallengeActions();
@@ -281,6 +407,72 @@ export class ChallengesService {
         reward: dto.reward ? dto.reward.toString() : challenge.reward,
       },
     });
+  }
+
+  async updateLeaderboardChallenge(dto: EditLeaderboardChallengeDto) {
+    let challenge = await this.prismaService.challenge.findUnique({
+      where: { id: dto.challengeId },
+    });
+    if (!challenge) throw new NotFoundException('Challenge not found');
+    if (!challenge.active || challenge.endsBy < new Date())
+      throw new BadRequestException('Challenge no longer active');
+
+    if (dto.title) {
+      const activeChallenge = await this.prismaService.challenge.findFirst({
+        where: {
+          id: {
+            not: challenge.id,
+          },
+          title: dto.title,
+          type: ChallengeType.LEADERBOARD_CHALLENGE,
+          AND: [
+            {
+              active: true,
+            },
+            {
+              endsBy: {
+                gt: new Date(),
+              },
+            },
+          ],
+        },
+      });
+      if (activeChallenge)
+        throw new BadRequestException(
+          'An active leaderboard challenge currently exists with this title',
+        );
+    }
+
+    delete dto.challengeId;
+    challenge = await this.prismaService.challenge.update({
+      where: {
+        id: challenge.id,
+      },
+      data: dto,
+    });
+
+    if (dto.endsBy && challenge.endsBy !== dto.endsBy) {
+      // Delete existing cron job
+      this.schedulerRegistry.deleteCronJob(
+        `${this.DEACTIVATE_LEADERBOARD_CHALLENGE_PREFIX}_${challenge.id}`,
+      );
+
+      // Schedule cron job to deactivate challenge by the end date
+      const job = new CronJob(dto.endsBy, () => {
+        this.deactivateChallenge(challenge.id);
+        this.schedulerRegistry.deleteCronJob(
+          `${this.DEACTIVATE_LEADERBOARD_CHALLENGE_PREFIX}_${challenge.id}`,
+        );
+      });
+
+      this.schedulerRegistry.addCronJob(
+        `${this.DEACTIVATE_LEADERBOARD_CHALLENGE_PREFIX}_${challenge.id}`,
+        job,
+      );
+      job.start();
+    }
+
+    return challenge;
   }
 
   async claimDailyChallengeRewards(userId: string, challengeId: string) {
@@ -345,5 +537,123 @@ export class ChallengesService {
     if (!challenge) throw new NotFoundException('Challenge not found');
 
     return this.prismaService.challenge.delete({ where: { id } });
+  }
+}
+
+@Injectable()
+export class LeaderboardService extends BaseService {
+  constructor(
+    private readonly prismaService: PrismaService,
+    private readonly usersService: UsersService,
+  ) {
+    super();
+  }
+
+  async getUserRankInChallenge(userId: string, challengeId: string) {
+    const user = await this.usersService.getUser(userId);
+    if (!user) throw new NotFoundException('User not found');
+
+    const challenge = await this.prismaService.challenge.findUnique({
+      where: { id: challengeId },
+    });
+    if (!challenge) throw new NotFoundException('Challenge not found');
+
+    const userChallenge = await this.prismaService.userChallenge.upsert({
+      where: {
+        userId_challengeId: { userId, challengeId },
+      },
+      create: {
+        userId,
+        challengeId,
+        votes: 0,
+      },
+      update: {},
+    });
+
+    // Get the rank of the user based on votes
+    const rankResult = await this.prismaService.$queryRaw<
+      { rank: bigint }[]
+    >`SELECT rank FROM (
+       SELECT user_id, challenge_id, votes, RANK() OVER (ORDER BY votes DESC) as rank
+       FROM user_challenges
+       WHERE votes IS NOT NULL
+     ) ranked
+     WHERE user_id = ${userId} AND challenge_id = ${challengeId}`;
+
+    return {
+      ...userChallenge,
+      rank: rankResult[0].rank.toString(),
+    };
+  }
+
+  async getChallengeLeaderboard(
+    challengeId: string,
+    page: number,
+    limit: number,
+  ) {
+    const challenge = await this.prismaService.challenge.findUnique({
+      where: { id: challengeId },
+    });
+    if (!challenge) throw new NotFoundException('Challenge not found');
+
+    const [leaderboard, total] = await this.prismaService.$transaction([
+      this.prismaService.userChallenge.findMany({
+        where: {
+          challengeId: challengeId,
+          votes: {
+            gt: 0,
+          },
+        },
+        orderBy: {
+          votes: 'desc',
+        },
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          user: {
+            select: {
+              name: true,
+              basicDetails: true,
+            },
+          },
+        },
+      }),
+      this.prismaService.userChallenge.count({
+        where: {
+          challengeId: challengeId,
+        },
+      }),
+    ]);
+
+    // Get leaderboard ranks using raw SQL query
+    const rankResults = await this.prismaService.$queryRaw<
+      { user_id: string; rank: bigint }[]
+    >`WITH ranked_user_challenges AS (
+       SELECT user_id, challenge_id, RANK() OVER (ORDER BY votes DESC) as rank
+       FROM user_challenges
+       WHERE votes IS NOT NULL
+     )
+     SELECT user_id, challenge_id, rank FROM ranked_user_challenges
+     WHERE user_id IN (${Prisma.join(leaderboard.map((uc) => uc.userId))}) AND challenge_id = ${challengeId}`;
+
+    // Map the rank results to a dictionary for quick lookup
+    const rankMap = rankResults.reduce(
+      (acc, cur) => {
+        acc[cur.user_id] = cur.rank;
+        return acc;
+      },
+      {} as Record<string, bigint>,
+    );
+
+    // Add rank to the leaderboard
+    const leaderBoardWithRank = leaderboard.map((uc) => ({
+      ...uc,
+      rank: rankMap[uc.userId].toString() || null,
+    }));
+
+    return {
+      leaderboard: leaderBoardWithRank,
+      meta: this.getPagination(leaderboard.length, total, page, limit),
+    };
   }
 }

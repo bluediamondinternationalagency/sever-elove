@@ -67,3 +67,28 @@ export class InternalServerErrorResponseEntity extends ErrorResponseEntity {
   })
   error: string;
 }
+
+export class PaginationMetaEntity {
+  @ApiProperty({
+    description: 'The number of records returned',
+  })
+  count: number;
+
+  @ApiProperty({
+    description: 'The total number of available records',
+  })
+  total: number;
+
+  @ApiProperty({
+    description: 'Total number of pages when limit is in place',
+  })
+  totalPages: number;
+
+  @ApiProperty({
+    description: 'Current page',
+  })
+  page: number;
+
+  @ApiProperty({ description: 'Specified limit for data returned at a time' })
+  limit: number;
+}
