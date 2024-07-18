@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ChallengeType } from '@prisma/client';
+import { PaginationMetaEntity } from '../core/core.entity';
+import { UserEntity } from '../users/users.entity';
 
 export class ChallengeEntity {
   @ApiProperty({
@@ -87,19 +89,25 @@ export class UserChallengeEntity {
     description:
       'The number of times the user has performed the challenge action',
   })
-  actionCount: number;
+  actionCount?: number;
 
   @ApiProperty({
     example: true,
     description: 'Whether the user has completed the challenge or not',
   })
-  completed: boolean;
+  completed?: boolean;
 
   @ApiProperty({
     example: true,
     description: 'Whether the user has claimed the challenge rewards or not',
   })
-  claimed: boolean;
+  claimed?: boolean;
+
+  @ApiPropertyOptional({
+    example: 345,
+    description: 'The number of votes the user has gotten on this challenge',
+  })
+  votes: number;
 
   @ApiProperty({
     example: '2022-01-01T00:00:00.000Z',
@@ -111,6 +119,22 @@ export class UserChallengeEntity {
   })
   updatedAt: Date;
 
-  @ApiProperty({ description: 'The associated challenge' })
+  @ApiPropertyOptional({ description: 'The associated challenge' })
   challenge?: ChallengeEntity;
+
+  @ApiPropertyOptional({ description: 'The associated user' })
+  user?: UserEntity;
+}
+
+export class UserChallengeEntityWithRank extends UserChallengeEntity {
+  @ApiProperty({
+    example: '32',
+    description: "The user's rank in the challenge",
+  })
+  rank: string;
+}
+
+export class PaginatedLeaderboardEntity {
+  leaderboard: UserChallengeEntityWithRank;
+  meta: PaginationMetaEntity;
 }

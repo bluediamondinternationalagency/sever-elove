@@ -7,11 +7,12 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { AuthGuard } from '../auth/guards/auth.guard';
+import { AccessRestrictionGuard, AuthGuard } from '../auth/guards/auth.guard';
 import { PurchaseRosesDto as PurchaseRosePackDto } from './store.dto';
 import { StoreService } from './store.service';
 
 @ApiTags('store')
+@UseGuards(AccessRestrictionGuard)
 @Controller('store')
 export class StoreController {
   constructor(private readonly storeService: StoreService) {}

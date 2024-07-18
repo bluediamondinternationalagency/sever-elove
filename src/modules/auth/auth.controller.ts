@@ -44,7 +44,6 @@ import {
 } from './auth.dto';
 import { AuthTokensEntity } from './auth.entity';
 import { AuthService } from './auth.service';
-import { NotAccessRestricted } from './decorators/auth.decorator';
 import { AuthGuard } from './guards/auth.guard';
 
 @Controller('auth')
@@ -53,7 +52,6 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Get('/exists')
-  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Check if a phone number or email exists in database',
     parameters: [
@@ -113,7 +111,6 @@ export class AuthController {
   }
 
   @Post('/request-otp')
-  @NotAccessRestricted()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Request otp',
@@ -175,7 +172,6 @@ export class AuthController {
   }
 
   @Post('/verify-otp')
-  @NotAccessRestricted()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Verify otp',
@@ -201,7 +197,6 @@ export class AuthController {
   }
 
   @Post('signup/pin')
-  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Sign up with pin',
   })
@@ -226,7 +221,6 @@ export class AuthController {
   }
 
   @Post('signup/password')
-  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Sign up with password',
   })
@@ -251,7 +245,6 @@ export class AuthController {
   }
 
   @Post('login/pin')
-  @NotAccessRestricted()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Login with pin',
@@ -282,7 +275,6 @@ export class AuthController {
   }
 
   @Post('login/password')
-  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Login with password',
   })
@@ -310,7 +302,6 @@ export class AuthController {
   }
 
   @Post('forgot/pin')
-  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Request an otp to change pin',
   })
@@ -335,7 +326,6 @@ export class AuthController {
   }
 
   @Post('forgot/pin/verify')
-  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Verify otp that was sent to user to reset their pin',
   })
@@ -360,7 +350,6 @@ export class AuthController {
   }
 
   @Patch('reset/pin')
-  @NotAccessRestricted()
   @ApiOperation({
     summary: "Reset a user's login pin",
   })
@@ -385,7 +374,6 @@ export class AuthController {
   }
 
   @Post('forgot/password')
-  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Request an otp to change password',
   })
@@ -414,7 +402,6 @@ export class AuthController {
   }
 
   @Post('forgot/password/verify')
-  @NotAccessRestricted()
   @ApiOperation({
     summary: 'Verify otp that was sent to user to reset their password',
   })
@@ -441,7 +428,6 @@ export class AuthController {
   }
 
   @Patch('reset/password')
-  @NotAccessRestricted()
   @ApiOperation({
     summary: "Reset a user's login password",
   })
@@ -466,7 +452,6 @@ export class AuthController {
   }
 
   @Get('profile')
-  @NotAccessRestricted()
   @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Get user profile',

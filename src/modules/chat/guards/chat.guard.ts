@@ -1,8 +1,10 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Role, UserMaterialPoint } from '@prisma/client';
 import { Socket } from 'socket.io/dist/socket';
+import { UserMaterialPointBreakdown } from 'src/modules/material_points/material_points.service';
 import constants from 'src/utils/constants';
+import { inTouringMode } from 'src/utils/misc';
 
 const prisma = new PrismaClient();
 
@@ -20,24 +22,41 @@ export class WsGuard implements CanActivate {
     try {
       const payload = await this.jwtService.verifyAsync(token);
 
+      if (payload.role && payload.role !== Role.USER) {
+        client.to(client.id).emit('error', 'Only users can chat');
+        client.disconnect();
+      }
+
       const user = await prisma.user.findUniqueOrThrow({
         where: { id: payload.id },
-        select: { id: true, materialPoints: true },
+        select: { id: true, createdAt: true, materialPoints: true },
       });
+
+      const userWithMaterialPoints = user as {
+        materialPoints: UserMaterialPoint;
+      };
+
+      const materialPointsFromCompletingProfile =
+        userWithMaterialPoints.materialPoints.total -
+        (
+          userWithMaterialPoints.materialPoints
+            .breakdown as UserMaterialPointBreakdown
+        ).reduce((a, b) => a + b.points, 0);
 
       // If user is not in touring mode and user material point is less than minimum material points required, prevent access.
       if (
-        !(await this.inTouringMode(user.id)) &&
-        user.materialPoints.total <
+        !(await inTouringMode(user.createdAt)) &&
+        materialPointsFromCompletingProfile <
           constants.MIN_MATERIAL_POINTS_TO_ACCESS_FULL_FEATURES
-      )
+      ) {
         client
           .to(client.id)
           .emit(
             'error',
-            'You do not have enough material points to access this resource',
+            `You are no longer in touring mode and need to complete your basic and advanced profiles to at least ${constants.MIN_MATERIAL_POINTS_TO_ACCESS_FULL_FEATURES}% each to continue chatting`,
           );
-
+        client.disconnect();
+      }
       client.user = user;
     } catch {
       client.to(client.id).emit('error', 'Malformed or expired token provided');
@@ -53,17 +72,5 @@ export class WsGuard implements CanActivate {
     const [type, token] = bearerToken?.split(' ') ?? [];
 
     return type === 'Bearer' ? token : undefined;
-  }
-  private async inTouringMode(userId: string): Promise<boolean> {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-    });
-    if (
-      new Date().getFullYear() - user.createdAt.getFullYear() >
-      constants.DAYS_IN_TOURING_MODE
-    )
-      return false;
-
-    return true;
   }
 }

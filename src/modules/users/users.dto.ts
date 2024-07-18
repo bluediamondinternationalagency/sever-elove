@@ -44,13 +44,21 @@ export class UpdateBasicDetailsDto {
   profession: string;
 
   @ApiPropertyOptional({
+    description: "User's country of origin",
+    example: 'Nigeria',
+  })
+  @IsOptional()
+  @IsString()
+  country?: string;
+
+  @ApiPropertyOptional({
     type: String,
     description: 'The state the user lives in',
     example: 'Kaduna',
   })
   @IsOptional()
   @IsString()
-  state: string;
+  state?: string;
 
   @ApiPropertyOptional({
     description: 'The location longitude of the user',
@@ -58,7 +66,7 @@ export class UpdateBasicDetailsDto {
   })
   @IsOptional()
   @IsLongitude()
-  longitude: number;
+  longitude?: number;
 
   @ApiPropertyOptional({
     description: 'The location longitude of the user',
@@ -66,7 +74,7 @@ export class UpdateBasicDetailsDto {
   })
   @IsOptional()
   @IsLatitude()
-  latitude: number;
+  latitude?: number;
 
   @ApiPropertyOptional({
     type: String,

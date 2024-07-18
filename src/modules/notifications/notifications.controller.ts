@@ -20,7 +20,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { NotAccessRestricted } from '../auth/decorators/auth.decorator';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
@@ -36,7 +35,6 @@ export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
   @Get()
-  @NotAccessRestricted()
   @UseGuards(AuthGuard)
   @ApiOperation({ summary: "Get user's in-app notifications" })
   @ApiOkResponse({
@@ -52,7 +50,6 @@ export class NotificationsController {
   }
 
   @Get(':id')
-  @NotAccessRestricted()
   @UseGuards(AuthGuard)
   @ApiOkResponse({
     type: NotificationEntity,
@@ -78,7 +75,6 @@ export class NotificationsController {
 
   @Post('subscribe')
   @UseGuards(AuthGuard)
-  @NotAccessRestricted()
   @ApiOperation({ summary: 'Subscribe to notifications' })
   @ApiCreatedResponse({
     schema: {
@@ -108,7 +104,6 @@ export class NotificationsController {
 
   @Patch('unsubscribe')
   @UseGuards(AuthGuard)
-  @NotAccessRestricted()
   @ApiOperation({ summary: 'Unsubscribe from notifications' })
   @ApiOkResponse({
     schema: {
@@ -129,7 +124,6 @@ export class NotificationsController {
   }
 
   @Patch('/id/:id')
-  @NotAccessRestricted()
   @UseGuards(AuthGuard)
   @ApiOperation({ summary: 'View notification' })
   @ApiOkResponse({

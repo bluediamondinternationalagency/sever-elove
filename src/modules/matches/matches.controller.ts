@@ -6,7 +6,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { AuthGuard } from '../auth/guards/auth.guard';
+import { AccessRestrictionGuard, AuthGuard } from '../auth/guards/auth.guard';
 import { InternalServerErrorResponseEntity } from '../core/core.entity';
 import { MatchEntity } from './matches.entity';
 import { MatchesService } from './matches.service';
@@ -66,7 +66,7 @@ export class MatchesController {
   }
 
   @Patch('dissolve/:id')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @ApiOperation({
     summary: 'Dissolve match request',
     parameters: [
@@ -94,7 +94,7 @@ export class MatchesController {
   }
 
   @Patch('requests/reject/:senderId')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @ApiOperation({
     summary: 'Reject match request',
   })

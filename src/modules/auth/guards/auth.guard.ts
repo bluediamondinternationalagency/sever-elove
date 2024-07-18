@@ -9,6 +9,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaClient, Role, UserMaterialPoint } from '@prisma/client';
 import { Request } from 'express';
+import { UserMaterialPointBreakdown } from 'src/modules/material_points/material_points.service';
 import constants from 'src/utils/constants';
 import { inTouringMode } from 'src/utils/misc';
 
@@ -90,18 +91,11 @@ export class AuthGuard implements CanActivate {
 
 @Injectable()
 export class AccessRestrictionGuard implements CanActivate {
-  constructor(private reflector: Reflector) {}
-
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const notAccessRestricted = this.reflector.get<undefined | boolean>(
-      'notAccessRestricted',
-      context.getHandler(),
-    );
-
-    if (notAccessRestricted) return true;
-
     const { user }: Request = context.switchToHttp().getRequest();
-    if (!user) return true;
+    if (!user) return false;
+
+    if (user.role !== Role.USER) return true;
 
     const { createdAt } = await prisma.user.findUnique({
       where: { id: user.id },
@@ -110,16 +104,25 @@ export class AccessRestrictionGuard implements CanActivate {
       },
     });
 
-    if (user.role === Role.USER) return false;
+    const userWithMaterialPoints = user as {
+      materialPoints: UserMaterialPoint;
+    };
+
+    const materialPointsFromCompletingProfile =
+      userWithMaterialPoints.materialPoints.total -
+      (
+        userWithMaterialPoints.materialPoints
+          .breakdown as UserMaterialPointBreakdown
+      ).reduce((a, b) => a + b.points, 0);
 
     // If user is not in touring mode and user material point is less than minimum material points required, prevent access.
     if (
       !(await inTouringMode(createdAt)) &&
-      (user as { materialPoints: UserMaterialPoint }).materialPoints.total <
+      materialPointsFromCompletingProfile <
         constants.MIN_MATERIAL_POINTS_TO_ACCESS_FULL_FEATURES
     )
       throw new UnauthorizedException(
-        'You do not have enough material points to access this resource',
+        `You are no longer in touring mode and need to complete your basic and advanced profiles to at least ${constants.MIN_MATERIAL_POINTS_TO_ACCESS_FULL_FEATURES}% each to access this resource`,
       );
 
     return true;

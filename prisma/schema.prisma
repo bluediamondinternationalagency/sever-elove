@@ -283,12 +283,12 @@ model Challenge {
   id                  String        @id @default(cuid()) @db.VarChar()
   title               String
   action              String?       @unique
-  requiredActionCount Int           @default(1)
+  requiredActionCount Int?          @map("required_action_count")
   active              Boolean       @default(true)
   type                ChallengeType
-  endsBy              DateTime
+  endsBy              DateTime      @map("ends_by")
 
-  materialPointCategoryId String?
+  materialPointCategoryId String? @map("material_point_category_id")
   reward                  String?
 
   createdAt DateTime  @default(now()) @map("created_at")
@@ -301,13 +301,20 @@ model Challenge {
 }
 
 model UserChallenge {
-  id          String   @id @default(cuid()) @db.VarChar()
-  userId      String
-  challengeId String
-  actionCount Int      @default(0)
-  completed   Boolean  @default(false)
-  claimed     Boolean  @default(false)
-  createdAt   DateTime @default(now())
+  id          String @id @default(cuid()) @db.VarChar()
+  userId      String @map("user_id")
+  challengeId String @map("challenge_id")
+
+  // For daily challenges
+  actionCount Int?     @default(0) @map("action_count")
+  completed   Boolean? @default(false)
+  claimed     Boolean? @default(false)
+
+  // For leaderboard challenges
+  votes Int? @default(0)
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
 
   user      User      @relation(fields: [userId], references: [id])
   challenge Challenge @relation(fields: [challengeId], references: [id])

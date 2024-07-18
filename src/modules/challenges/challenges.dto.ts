@@ -1,10 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsDate,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
   Min,
+  MinDate,
+  MinLength,
 } from 'class-validator';
 
 export class CreateDailyChallengeDto {
@@ -49,6 +52,33 @@ export class CreateDailyChallengeDto {
   @IsNotEmpty()
   @IsString()
   materialPointCategoryId: string;
+}
+
+export class CreateLeaderboardChallengeDto {
+  @ApiProperty({
+    example: 'Challenge title',
+  })
+  @IsNotEmpty()
+  @IsString()
+  title: string;
+
+  @ApiProperty({
+    example: 'A fancy spa',
+    description: 'The reward the gets for winning this challenge',
+  })
+  @IsNotEmpty()
+  @IsString()
+  @MinLength(1)
+  reward: string;
+
+  @ApiProperty({
+    example: new Date(),
+    description: 'When the challenge is supposed to end',
+  })
+  @IsNotEmpty()
+  @IsDate()
+  @MinDate(new Date(), { message: 'Challenge end date must be in the future' })
+  endsBy: Date;
 }
 
 export class EditDailyChallengeDto {
@@ -101,4 +131,54 @@ export class EditDailyChallengeDto {
   @IsOptional()
   @IsString()
   materialPointCategoryId?: string;
+}
+
+export class EditLeaderboardChallengeDto {
+  @ApiProperty({
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
+  @IsNotEmpty()
+  @IsString()
+  challengeId: string;
+
+  @ApiPropertyOptional({
+    example: 'Challenge title',
+  })
+  @IsOptional()
+  @IsString()
+  title?: string;
+
+  @ApiPropertyOptional({
+    example: 'A fancy spa',
+    description: 'The reward the gets for winning this challenge',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  reward?: string;
+
+  @ApiPropertyOptional({
+    example: new Date(),
+    description: 'When the challenge is supposed to end',
+  })
+  @IsOptional()
+  @IsDate()
+  @MinDate(new Date(), { message: 'Challenge end date must be in the future' })
+  endsBy?: Date;
+}
+
+export class VoteForUserDto {
+  @ApiProperty({
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
+  @IsNotEmpty()
+  @IsString()
+  userId: string;
+
+  @ApiProperty({
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
+  @IsNotEmpty()
+  @IsString()
+  challengeId: string;
 }

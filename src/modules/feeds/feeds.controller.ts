@@ -26,7 +26,7 @@ import { Role } from '@prisma/client';
 import { Request } from 'express';
 import constants from 'src/utils/constants';
 import { AllowAllRoles, AllowedRoles } from '../auth/decorators/auth.decorator';
-import { AuthGuard } from '../auth/guards/auth.guard';
+import { AccessRestrictionGuard, AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
   NotFoundResponseEntity,
@@ -48,7 +48,7 @@ export class FeedsController {
   @Get()
   @UseGuards(AuthGuard)
   @AllowAllRoles()
-  @ApiOperation({ summary: 'Get feed for user' })
+  @ApiOperation({ summary: 'Get feed' })
   @ApiOkResponse({ type: [QuestionEntity] })
   async getFeed(
     @Req() req: Request,
@@ -132,7 +132,7 @@ export class FeedsController {
   }
 
   @Post('questions')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @AllowedRoles(Role.USER, Role.ADMIN)
   @ApiOperation({ summary: 'Create question' })
   @ApiCreatedResponse({ type: QuestionEntity })
@@ -147,7 +147,7 @@ export class FeedsController {
   }
 
   @Post('answers')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @AllowedRoles(Role.USER)
   @ApiOperation({ summary: 'Add answer to a question' })
   @ApiCreatedResponse({ type: QuestionEntity })
@@ -166,7 +166,7 @@ export class FeedsController {
   }
 
   @Patch('questions')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @AllowedRoles(Role.USER, Role.ADMIN)
   @ApiOperation({ summary: 'Edit question' })
   @ApiOkResponse({ type: QuestionEntity })
@@ -181,7 +181,7 @@ export class FeedsController {
   }
 
   @Patch('answers')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @AllowedRoles(Role.USER)
   @ApiOperation({ summary: 'Edit answer' })
   @ApiCreatedResponse({ type: QuestionEntity })
@@ -197,7 +197,7 @@ export class FeedsController {
 
   @Delete('questions/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @AllowedRoles(Role.USER, Role.MODERATOR, Role.ADMIN)
   @ApiOperation({ summary: 'Delete question' })
   @ApiNoContentResponse({
@@ -213,7 +213,7 @@ export class FeedsController {
 
   @Delete('answers/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @AllowedRoles(Role.USER, Role.MODERATOR)
   @ApiOperation({ summary: 'Delete answer' })
   @ApiNoContentResponse({

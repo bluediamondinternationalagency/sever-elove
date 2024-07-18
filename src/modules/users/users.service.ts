@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { UserAdvancedDetail, UserBasicDetail } from '@prisma/client';
 import { BaseService } from '../core/base.service';
 import { EmailService } from '../email/email.service';
+import { UserMaterialPointBreakdown } from '../material_points/material_points.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAdvancedDetailsDto, UpdateBasicDetailsDto } from './users.dto';
 
@@ -133,62 +134,89 @@ export class UsersService extends BaseService {
 
     const { name, ...basicDetailsDto } = dto;
 
-    // Calculate how complete the user's advanced details will be with the new changes
+    // Calculate how complete the user's basic details will be with the new changes
     const completion = await this.calculateDetailsCompletion(
       user.basicDetails
         ? { ...user.basicDetails, ...basicDetailsDto }
         : basicDetailsDto,
     );
 
-    let basicDetails = user.basicDetails;
+    const basicDetails = user.basicDetails;
 
-    if (!basicDetails)
-      basicDetails = await this.prismaService.userBasicDetail.create({
-        data: {
+    // Award/Deduct material points to the user based on completion levels
+    const userEarnedMaterialPoints = user.materialPoints
+      ? (user.materialPoints.breakdown as UserMaterialPointBreakdown).reduce(
+          (a, b) => a + b.points,
+          0,
+        )
+      : 0;
+    const difference = completion - basicDetails.completion;
+    const materialPointsToReward = (5 * difference) / 10;
+
+    let userNewMaterialPoints = 0;
+
+    if (
+      (user.materialPoints?.total || 0) + materialPointsToReward <
+      userEarnedMaterialPoints
+    )
+      userNewMaterialPoints = userEarnedMaterialPoints;
+    else {
+      userNewMaterialPoints =
+        (user.materialPoints?.total || 0) + materialPointsToReward;
+    }
+
+    [, , user] = await this.prismaService.$transaction([
+      this.prismaService.userBasicDetail.upsert({
+        where: { userId: id },
+        create: {
           ...basicDetailsDto,
           completion,
           userId: id,
         },
-      });
-    else
-      basicDetails = await this.prismaService.userBasicDetail.update({
-        where: {
+        update: { ...basicDetailsDto, completion },
+      }),
+      this.prismaService.userMaterialPoint.upsert({
+        where: { userId: id },
+        create: {
           userId: id,
+          total: userNewMaterialPoints,
         },
-        data: { ...basicDetailsDto, completion },
-      });
-
-    // Update user name (if in dto) and profile visibility
-    user = await this.prismaService.user.update({
-      where: {
-        id,
-      },
-      data: {
-        ...(name && { name }),
-        profileVisibility: await this.calculateProfileVisibility(
-          basicDetails.completion,
-          user.advancedDetails?.completion || 0,
-        ),
-      },
-      select: {
-        id: true,
-        email: true,
-        phoneNumber: true,
-        name: true,
-        gender: true,
-        profileVisibility: true,
-        plan: true,
-        deleted: true,
-        phoneNumberVerified: true,
-        emailVerified: true,
-        createdAt: true,
-        updatedAt: true,
-        basicDetails: true,
-        advancedDetails: true,
-        materialPoints: true,
-        gestureOverview: true,
-      },
-    });
+        update: {
+          total: userNewMaterialPoints,
+        },
+      }),
+      this.prismaService.user.update({
+        where: {
+          id,
+        },
+        data: {
+          // Update user name (if in dto) and profile visibility
+          ...(name && { name }),
+          profileVisibility: await this.calculateProfileVisibility(
+            completion,
+            user.advancedDetails?.completion || 0,
+          ),
+        },
+        select: {
+          id: true,
+          email: true,
+          phoneNumber: true,
+          name: true,
+          gender: true,
+          profileVisibility: true,
+          plan: true,
+          deleted: true,
+          phoneNumberVerified: true,
+          emailVerified: true,
+          createdAt: true,
+          updatedAt: true,
+          basicDetails: true,
+          advancedDetails: true,
+          materialPoints: true,
+          gestureOverview: true,
+        },
+      }),
+    ]);
 
     return user;
   }
@@ -206,54 +234,80 @@ export class UsersService extends BaseService {
       user.advancedDetails ? { ...user.advancedDetails, ...dto } : dto,
     );
 
-    let advancedDetails = user.advancedDetails;
+    const advancedDetails = user.advancedDetails;
 
-    if (!advancedDetails)
-      advancedDetails = await this.prismaService.userAdvancedDetail.create({
-        data: {
+    // Award/Deduct material points to the user based on completion levels
+    const userEarnedMaterialPoints = user.materialPoints
+      ? (user.materialPoints.breakdown as UserMaterialPointBreakdown).reduce(
+          (a, b) => a + b.points,
+          0,
+        )
+      : 0;
+    const difference = completion - advancedDetails.completion;
+    const materialPointsToReward = (5 * difference) / 10;
+
+    let userNewMaterialPoints = 0;
+
+    if (
+      (user.materialPoints?.total || 0) + materialPointsToReward <
+      userEarnedMaterialPoints
+    )
+      userNewMaterialPoints = userEarnedMaterialPoints;
+    else {
+      userNewMaterialPoints =
+        (user.materialPoints?.total || 0) + materialPointsToReward;
+    }
+
+    [, , user] = await this.prismaService.$transaction([
+      this.prismaService.userAdvancedDetail.upsert({
+        where: { userId: id },
+        create: {
           ...dto,
           completion,
           userId: id,
         },
-      });
-    else
-      advancedDetails = await this.prismaService.userAdvancedDetail.update({
-        where: {
+        update: { ...dto, completion },
+      }),
+      this.prismaService.userMaterialPoint.upsert({
+        where: { userId: id },
+        create: {
           userId: id,
+          total: userNewMaterialPoints,
         },
-        data: { ...dto, completion },
-      });
-
-    // update profile visibility
-    user = await this.prismaService.user.update({
-      where: {
-        id,
-      },
-      data: {
-        profileVisibility: await this.calculateProfileVisibility(
-          user.basicDetails?.completion || 0,
-          advancedDetails.completion,
-        ),
-      },
-      select: {
-        id: true,
-        email: true,
-        phoneNumber: true,
-        name: true,
-        gender: true,
-        profileVisibility: true,
-        plan: true,
-        deleted: true,
-        phoneNumberVerified: true,
-        emailVerified: true,
-        createdAt: true,
-        updatedAt: true,
-        basicDetails: true,
-        advancedDetails: true,
-        materialPoints: true,
-        gestureOverview: true,
-      },
-    });
+        update: {
+          total: userNewMaterialPoints,
+        },
+      }),
+      this.prismaService.user.update({
+        where: {
+          id,
+        },
+        data: {
+          profileVisibility: await this.calculateProfileVisibility(
+            user.basicDetails?.completion || 0,
+            advancedDetails.completion,
+          ),
+        },
+        select: {
+          id: true,
+          email: true,
+          phoneNumber: true,
+          name: true,
+          gender: true,
+          profileVisibility: true,
+          plan: true,
+          deleted: true,
+          phoneNumberVerified: true,
+          emailVerified: true,
+          createdAt: true,
+          updatedAt: true,
+          basicDetails: true,
+          advancedDetails: true,
+          materialPoints: true,
+          gestureOverview: true,
+        },
+      }),
+    ]);
 
     return user;
   }

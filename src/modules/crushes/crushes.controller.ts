@@ -19,7 +19,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { AuthGuard } from '../auth/guards/auth.guard';
+import { AccessRestrictionGuard, AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
@@ -50,7 +50,7 @@ export class CrushesController {
   }
 
   @Post(':crushId')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @ApiOperation({ summary: 'Add crush' })
   @ApiOkResponse({
     isArray: true,
@@ -78,7 +78,7 @@ export class CrushesController {
 
   @Delete(':crushId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @ApiOperation({ summary: 'Remove crush' })
   @ApiNoContentResponse({
     description: 'Crush removed successfully',

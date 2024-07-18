@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -22,18 +23,27 @@ import {
 } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Request } from 'express';
+import constants from 'src/utils/constants';
 import { AllowAllRoles, AllowedRoles } from '../auth/decorators/auth.decorator';
-import { AuthGuard } from '../auth/guards/auth.guard';
+import { AccessRestrictionGuard, AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
   NotFoundResponseEntity,
 } from '../core/core.entity';
 import {
   CreateDailyChallengeDto,
+  CreateLeaderboardChallengeDto,
   EditDailyChallengeDto,
+  EditLeaderboardChallengeDto,
+  VoteForUserDto,
 } from './challenges.dto';
-import { ChallengeEntity, UserChallengeEntity } from './challenges.entity';
-import { ChallengesService } from './challenges.service';
+import {
+  ChallengeEntity,
+  PaginatedLeaderboardEntity,
+  UserChallengeEntity,
+  UserChallengeEntityWithRank,
+} from './challenges.entity';
+import { ChallengesService, LeaderboardService } from './challenges.service';
 
 @ApiTags('challenges')
 @Controller('challenges')
@@ -84,6 +94,18 @@ export class ChallengesController {
     return this.challengesService.getActiveDailyChallenges();
   }
 
+  @Get('leaderboard/active')
+  @UseGuards(AuthGuard)
+  @AllowAllRoles()
+  @ApiOperation({ summary: 'Get active leaderboard challenges' })
+  @ApiOkResponse({
+    description: 'Returns an array of all active leaderboard challenges',
+    type: [ChallengeEntity],
+  })
+  async getActiveLeaderboardChallenges() {
+    return this.challengesService.getActiveLeaderboardChallenges();
+  }
+
   @Get('daily/user')
   @UseGuards(AuthGuard)
   @AllowedRoles(Role.USER)
@@ -126,9 +148,39 @@ export class ChallengesController {
     return this.challengesService.createDailyChallenge(dto);
   }
 
+  @Post('leaderboard')
+  @UseGuards(AuthGuard)
+  @AllowedRoles(Role.ADMIN)
+  @ApiOperation({ summary: 'Create leaderboard challenge' })
+  @ApiCreatedResponse({
+    description: 'Created challenge',
+    type: ChallengeEntity,
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid request body',
+  })
+  async createLeaderboardChallenge(@Body() dto: CreateLeaderboardChallengeDto) {
+    return this.challengesService.createLeaderboardChallenge(dto);
+  }
+
+  @Post('leaderboard/vote')
+  @ApiOperation({ summary: 'Vote for a user' })
+  @ApiOkResponse({
+    description: 'Successfully voted for user',
+    schema: {
+      example: {
+        message: 'Successfully voted for user',
+      },
+    },
+  })
+  async voteForUser(@Body() dto: VoteForUserDto) {
+    return this.challengesService.voteForUser(dto);
+  }
+
   @Post('daily/claim/:id')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AccessRestrictionGuard)
   @ApiOperation({ summary: 'Claim daily challenge rewards' })
   @ApiOkResponse({
     description: 'Rewards claimed successfully',
@@ -169,8 +221,48 @@ export class ChallengesController {
     type: BadRequestErrorResponseEntity,
     description: 'Invalid request body',
   })
+  async updateDailyChallenge(@Body() dto: EditDailyChallengeDto) {
+    return this.challengesService.updateDailyChallenge(dto);
+  }
+
+  @Patch('leaderboard')
+  @UseGuards(AuthGuard)
+  @AllowedRoles(Role.ADMIN)
+  @ApiOperation({ summary: 'Update leaderboard challenge' })
+  @ApiOkResponse({
+    description: 'Challenge updated successfully',
+    type: ChallengeEntity,
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'No challenge exists with this id',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid request body',
+  })
+  async updateLeaderboardChallenge(@Body() dto: EditLeaderboardChallengeDto) {
+    return this.challengesService.updateLeaderboardChallenge(dto);
+  }
+
+  @Patch('leaderboard')
+  @UseGuards(AuthGuard)
+  @AllowedRoles(Role.ADMIN)
+  @ApiOperation({ summary: 'Update daily challenge' })
+  @ApiOkResponse({
+    description: 'Challenge updated successfully',
+    type: ChallengeEntity,
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'No challenge exists with this id',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid request body',
+  })
   async updateChallenge(@Body() dto: EditDailyChallengeDto) {
-    return this.challengesService.updateChallenge(dto);
+    return this.challengesService.updateDailyChallenge(dto);
   }
 
   @Patch('deactivate/:id')
@@ -207,5 +299,55 @@ export class ChallengesController {
   })
   async deleteChallenge(@Param('id') id: string) {
     return this.challengesService.deleteChallenge(id);
+  }
+}
+
+@ApiTags('leaderboard')
+@Controller('leaderboard')
+export class LeaderboardController {
+  constructor(private readonly leaderboardService: LeaderboardService) {}
+
+  @Get('user/:challengeId')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: "Get user's rank in a challenge" })
+  @ApiOkResponse({
+    description: "The user's votes and rank in the specified challenge",
+    type: UserChallengeEntityWithRank,
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'Challenge not found',
+  })
+  async getUserRankInChallenge(
+    @Param('challengeId') challengeId: string,
+    @Req() req: Request,
+  ) {
+    return this.leaderboardService.getUserRankInChallenge(
+      req.user.id,
+      challengeId,
+    );
+  }
+
+  @Get(':id')
+  @UseGuards(AuthGuard)
+  @AllowAllRoles()
+  @ApiOperation({ summary: 'Get leaderboard for a challenge' })
+  @ApiOkResponse({
+    type: PaginatedLeaderboardEntity,
+  })
+  @ApiNotFoundResponse({
+    type: NotFoundResponseEntity,
+    description: 'Challenge not found',
+  })
+  async getChallengeLeaderboard(
+    @Param('id') id: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.leaderboardService.getChallengeLeaderboard(
+      id,
+      Number(page) || constants.DEFAULT_PAGINATION_PAGE,
+      Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
+    );
   }
 }
