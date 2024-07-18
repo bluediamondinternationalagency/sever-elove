@@ -48,7 +48,7 @@ export class FeedsController {
   @Get()
   @UseGuards(AuthGuard)
   @AllowAllRoles()
-  @ApiOperation({ summary: 'Get feed for user' })
+  @ApiOperation({ summary: 'Get feed' })
   @ApiOkResponse({ type: [QuestionEntity] })
   async getFeed(
     @Req() req: Request,

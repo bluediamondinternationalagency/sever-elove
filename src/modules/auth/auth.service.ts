@@ -619,6 +619,9 @@ export class AuthService {
       const payload = this.jwtService.verify(token, {
         secret: this.configService.getOrThrow('JWT_REFRESH_TOKEN_SECRET'),
       });
+      if (payload.role && payload.role !== Role.USER)
+        throw new BadRequestException('Invalid token');
+
       return this.generateAuthTokens(payload.id);
     } catch (error) {
       throw new UnauthorizedException('Invalid/Expired refresh token');

@@ -47,6 +47,9 @@ export class AdminsService {
       const payload = this.jwtService.verify(token, {
         secret: this.configService.getOrThrow('JWT_REFRESH_TOKEN_SECRET'),
       });
+      if (payload.role !== Role.ADMIN || payload.role !== Role.SUPERADMIN)
+        throw new BadRequestException('Invalid token');
+
       return this.generateAuthTokens(payload.id, payload.role);
     } catch (error) {
       throw new UnauthorizedException('Invalid/Expired refresh token');
