@@ -15,6 +15,139 @@ import {
 } from 'class-validator';
 import { Prospect, Religion, TakeOnReligion } from './types';
 
+export class UpdateRecommendationFilterDto {
+  @ApiPropertyOptional({
+    type: String,
+    description: "User's preferred recommendation age range",
+    example: '18-25',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{2}-\d{2}$/, {
+    message:
+      "Invalid preferred age range format. Please use the format '00-00'",
+  })
+  ageRange?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "User's preferred recommendation height range",
+    example: '160-180',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{2||3}-\d{2||3}$/, {
+    message:
+      "Invalid preferred height range format. Please use the format '000-000'",
+  })
+  heightRange?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "User's preferred recommendation weight range",
+    example: '50-100',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{2||3}-\d{2||3}$/, {
+    message:
+      "Invalid preferred weight range format. Please use the format '000-000'",
+  })
+  weightRange?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "User's preferred recommendation marital status",
+    example: 'Single',
+  })
+  @IsOptional()
+  @IsString()
+  maritalStatus?: string;
+
+  @ApiPropertyOptional({
+    type: Number,
+    description: "User's preferred recommendation number of children",
+    example: 1,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  numChildren?: number;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "User's preferred recommendation state of origin",
+    example: 'Lagos',
+  })
+  @IsOptional()
+  @IsString()
+  stateOfOrigin?: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: "User's preferred recommendation personality traits",
+    example: ['Friendly', 'Sociable'],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  personalityTraits?: string[] = [];
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "User's preferred recommendation hair color",
+    example: 'Black',
+  })
+  @IsOptional()
+  @IsString()
+  hairColor?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "User's preferred recommendation eye color",
+    example: 'Blue',
+  })
+  @IsOptional()
+  @IsString()
+  eyeColor?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "User's preferred recommendation genotype",
+    example: 'AA',
+  })
+  @IsOptional()
+  @IsString()
+  genotype?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "User's preferred recommendation body type",
+    example: 'Slim',
+  })
+  @IsOptional()
+  @IsString()
+  bodyType?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "User's preferred recommendation skin tone",
+    example: 'Light',
+  })
+  @IsOptional()
+  @IsString()
+  skinTone?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "Language user's recommendations must speak",
+    example: 'English',
+  })
+  @IsOptional()
+  @IsString()
+  mustSpeak?: string;
+}
+
 export class UpdateBasicDetailsDto {
   @ApiPropertyOptional({
     type: String,

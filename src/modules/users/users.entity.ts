@@ -203,7 +203,7 @@ class AdvancedDetailsEntity {
   localGovArea?: string;
 
   @ApiProperty({
-    description: 'Languages te user speaks',
+    description: 'Languages the user speaks',
     example: ['English', 'Hausa', 'Yoruba'],
   })
   languagesSpoken: string[];
@@ -326,6 +326,118 @@ class MaterialPointsEntity {
   updatedAt: Date;
 }
 
+class UserRecommendationFilterEntity {
+  @ApiProperty({
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
+  id: string;
+
+  @ApiProperty({
+    description: 'The ID of the user these details belongs to',
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
+  userId: string;
+
+  @ApiProperty({
+    description: "The user's top personality traits",
+    example: [
+      'Extroversion',
+      'Conscientiousness',
+      'Agreeableness',
+      'Neuroticism',
+    ],
+  })
+  personalityTraits: string[];
+
+  @ApiPropertyOptional({
+    description: 'The preferred age range of users to match with',
+    example: '18-25',
+  })
+  ageRange?: string;
+
+  @ApiPropertyOptional({
+    description: "The preferred height range of users to match with (in cm's)",
+    example: '181-256',
+  })
+  heightRange?: string;
+
+  @ApiPropertyOptional({
+    description: "The preferred weight range of users to match with (in kg's)",
+    example: '50-100',
+  })
+  weightRange?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's hair color",
+    example: 'Black',
+  })
+  hairColor?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's eye color",
+    example: 'Blue',
+  })
+  eyeColor?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's body type",
+    example: 'Slim',
+  })
+  bodyType?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's genotype",
+    example: 'AA',
+  })
+  genotype?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's blood group",
+    example: 'O+',
+  })
+  bloodGroup?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's skin tone",
+    example: 'Fair',
+  })
+  skinTone?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's state of origin",
+    example: 'Lagos',
+  })
+  stateOfOrigin?: string;
+
+  @ApiPropertyOptional({
+    description: 'Lamguage recommendations must speak',
+    example: 'English',
+  })
+  mustSpeak?: string;
+
+  @ApiPropertyOptional({
+    description: "The user's marital status",
+    example: 'Married',
+  })
+  maritalStatus?: string;
+
+  @ApiPropertyOptional({
+    description: 'Number of children the user has',
+    example: 2,
+  })
+  numChildren?: number;
+
+  @ApiProperty({
+    example: new Date(),
+  })
+  createdAt: Date;
+
+  @ApiProperty({
+    example: new Date(),
+  })
+  updatedAt: Date;
+}
+
 export class UserEntity {
   @ApiProperty({
     description: 'Auto-generated user id (cuid)',
@@ -391,4 +503,9 @@ export class UserEntity {
     description: 'Advanced details about the user',
   })
   advancedDetails?: AdvancedDetailsEntity;
+
+  @ApiPropertyOptional({
+    description: 'User recommendation filter',
+  })
+  recommendationFilter?: UserRecommendationFilterEntity;
 }

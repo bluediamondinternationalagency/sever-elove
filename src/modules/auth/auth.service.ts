@@ -292,6 +292,7 @@ export class AuthService {
           advancedDetails: true,
           materialPoints: true,
           gestureOverview: true,
+          recommendationFilter: true,
         },
       });
 
@@ -604,6 +605,7 @@ export class AuthService {
         advancedDetails: true,
         materialPoints: true,
         gestureOverview: true,
+        recommendationFilter: true,
       },
     });
 

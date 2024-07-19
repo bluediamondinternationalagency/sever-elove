@@ -5,7 +5,11 @@ import { BaseService } from '../core/base.service';
 import { EmailService } from '../email/email.service';
 import { UserMaterialPointBreakdown } from '../material_points/material_points.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { UpdateAdvancedDetailsDto, UpdateBasicDetailsDto } from './users.dto';
+import {
+  UpdateAdvancedDetailsDto,
+  UpdateBasicDetailsDto,
+  UpdateRecommendationFilterDto,
+} from './users.dto';
 
 @Injectable()
 export class UsersService extends BaseService {
@@ -76,6 +80,7 @@ export class UsersService extends BaseService {
         emailVerified: true,
         createdAt: true,
         updatedAt: true,
+        recommendationFilter: true,
         basicDetails: true,
         advancedDetails: true,
         materialPoints: true,
@@ -117,6 +122,17 @@ export class UsersService extends BaseService {
       users,
       meta: this.getPagination(users.length, total, page, limit),
     };
+  }
+
+  async updateRecommendationFilter(
+    id: string,
+    dto: UpdateRecommendationFilterDto,
+  ) {
+    return this.prismaService.userRecommendationFilter.upsert({
+      where: { userId: id },
+      create: { userId: id, ...dto },
+      update: dto,
+    });
   }
 
   async updateBasicDetails(id: string, dto: UpdateBasicDetailsDto) {
@@ -211,6 +227,7 @@ export class UsersService extends BaseService {
           createdAt: true,
           updatedAt: true,
           basicDetails: true,
+          recommendationFilter: true,
           advancedDetails: true,
           materialPoints: true,
           gestureOverview: true,
@@ -302,6 +319,7 @@ export class UsersService extends BaseService {
           createdAt: true,
           updatedAt: true,
           basicDetails: true,
+          recommendationFilter: true,
           advancedDetails: true,
           materialPoints: true,
           gestureOverview: true,

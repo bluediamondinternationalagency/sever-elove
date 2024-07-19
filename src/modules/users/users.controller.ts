@@ -27,7 +27,11 @@ import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
 } from '../core/core.entity';
-import { UpdateAdvancedDetailsDto, UpdateBasicDetailsDto } from './users.dto';
+import {
+  UpdateAdvancedDetailsDto,
+  UpdateBasicDetailsDto,
+  UpdateRecommendationFilterDto,
+} from './users.dto';
 import { UserEntity } from './users.entity';
 import { UsersService } from './users.service';
 
@@ -106,6 +110,30 @@ export class UsersController {
       Number(page) || constants.DEFAULT_PAGINATION_PAGE,
       Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
     );
+  }
+
+  @Patch('/filter')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Update user recommendation filter',
+  })
+  @ApiOkResponse({
+    type: UserEntity,
+    description: 'User recommendation filter updated successfully',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid parameter provided',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  updateRecommendationFilter(
+    @Body() dto: UpdateRecommendationFilterDto,
+    @Req() request: Request,
+  ) {
+    return this.usersService.updateRecommendationFilter(request.user.id, dto);
   }
 
   @Patch('/basic')

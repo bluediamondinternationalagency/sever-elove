@@ -47,18 +47,45 @@ model User {
   materialPoints        UserMaterialPoint?
   basicDetails          UserBasicDetail?
   advancedDetails       UserAdvancedDetail?
+  recommendationFilter  UserRecommendationFilter?
   notifications         Notification[]
   purchasedGestures     GesturePurchase[]
   crushes               Crush[]
-  matches               Match[]             @relation()
-  initiatedMatches      Match[]             @relation(name: "initiator")
-  receivedMatchRequests MatchRequest[]      @relation(name: "recipient")
-  sentMatchRequests     MatchRequest[]      @relation(name: "sender")
+  matches               Match[]                   @relation()
+  initiatedMatches      Match[]                   @relation(name: "initiator")
+  receivedMatchRequests MatchRequest[]            @relation(name: "recipient")
+  sentMatchRequests     MatchRequest[]            @relation(name: "sender")
   questions             Question[]
   answers               Answer[]
   userChallenges        UserChallenge[]
 
   @@map("users")
+}
+
+model UserRecommendationFilter {
+  id     String @id @default(cuid()) @db.VarChar()
+  userId String @unique @map("user_id") @db.VarChar()
+
+  ageRange          String?  @map("age_range") @db.VarChar()
+  heightRange       String?  @map("height_range") @db.VarChar()
+  weightRange       String?  @map("weight_range") @db.VarChar()
+  maritalStatus     String?  @map("marital_status") @db.VarChar()
+  numChildren       Int?     @map("num_children")
+  stateOfOrigin     String?  @map("state_of_origin") @db.VarChar()
+  personalityTraits String[] @map("personality_traits") @db.VarChar()
+  hairColor         String?  @map("hair_color") @db.VarChar()
+  eyeColor          String?  @map("eye_color") @db.VarChar()
+  genotype          String?  @db.VarChar()
+  bodyType          String?  @map("body_type") @db.VarChar()
+  skinTone          String?  @map("skin_tone") @db.VarChar()
+  mustSpeak         String?  @map("must_speak") @db.VarChar()
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+
+  @@map("user_recommendation_filters")
 }
 
 model UserBasicDetail {
