@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Get,
   NotFoundException,
@@ -20,12 +21,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { AllowedRoles } from '../auth/decorators/auth.decorator';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
   NotFoundResponseEntity,
 } from '../core/core.entity';
+import { BroadcastNotificationDto } from './notifications.dto';
 import { NotificationEntity } from './notifications.entity';
 import { NotificationsService } from './notifications.service';
 
@@ -71,6 +74,28 @@ export class NotificationsController {
     );
     if (!notification) throw new NotFoundException('Notification not found');
     return notification;
+  }
+
+  @Post('broadcast')
+  @UseGuards(AuthGuard)
+  @AllowedRoles('SUPERADMIN')
+  @ApiOperation({ summary: 'Broadcast notification' })
+  @ApiCreatedResponse({
+    schema: {
+      example: {
+        message: 'Notification in broadcast queue',
+      },
+    },
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async broadcastNotification(@Body() dto: BroadcastNotificationDto) {
+    return this.notificationsService.broadcastNotification(dto);
   }
 
   @Post('subscribe')
