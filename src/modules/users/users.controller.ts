@@ -22,6 +22,7 @@ import {
 import { isNotEmpty } from 'class-validator';
 import { Request } from 'express';
 import constants from 'src/utils/constants';
+import { AllowedRoles } from '../auth/decorators/auth.decorator';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
@@ -41,12 +42,14 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get('')
+  @UseGuards(AuthGuard)
+  @AllowedRoles('SUPERADMIN')
   @ApiOperation({
     summary: 'Get users',
   })
   @ApiOkResponse({
     type: [UserEntity],
-    description: 'Users retrieved successfully',
+    description: 'Paginated users',
   })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
@@ -61,6 +64,26 @@ export class UsersController {
       Number(page) || constants.DEFAULT_PAGINATION_PAGE,
       Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
     );
+  }
+
+  @Get('count')
+  @UseGuards(AuthGuard)
+  @AllowedRoles('SUPERADMIN')
+  @ApiOperation({
+    summary: 'Get user count',
+  })
+  @ApiOkResponse({
+    schema: {
+      example: { total: 10, male: 5, female: 5 },
+    },
+    description: 'Total number of users, and gender distribution',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  getUserCount() {
+    return this.usersService.getUserCount();
   }
 
   @Get('id/:id')

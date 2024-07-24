@@ -61,6 +61,30 @@ export class UsersService extends BaseService {
     };
   }
 
+  async getUserCount() {
+    const [total, male, female] = await this.prismaService.$transaction([
+      this.prismaService.user.count({
+        where: {
+          deleted: false,
+        },
+      }),
+      this.prismaService.user.count({
+        where: {
+          deleted: false,
+          gender: 'MALE',
+        },
+      }),
+      this.prismaService.user.count({
+        where: {
+          deleted: false,
+          gender: 'FEMALE',
+        },
+      }),
+    ]);
+
+    return { total, male, female };
+  }
+
   async getUser(id: string) {
     return this.prismaService.user.findUnique({
       where: {
