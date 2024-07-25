@@ -22,12 +22,17 @@ import {
 import { isNotEmpty } from 'class-validator';
 import { Request } from 'express';
 import constants from 'src/utils/constants';
+import { AllowedRoles } from '../auth/decorators/auth.decorator';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import {
   BadRequestErrorResponseEntity,
   InternalServerErrorResponseEntity,
 } from '../core/core.entity';
-import { UpdateAdvancedDetailsDto, UpdateBasicDetailsDto } from './users.dto';
+import {
+  UpdateAdvancedDetailsDto,
+  UpdateBasicDetailsDto,
+  UpdateRecommendationFilterDto,
+} from './users.dto';
 import { UserEntity } from './users.entity';
 import { UsersService } from './users.service';
 
@@ -37,12 +42,14 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get('')
+  @UseGuards(AuthGuard)
+  @AllowedRoles('SUPERADMIN')
   @ApiOperation({
     summary: 'Get users',
   })
   @ApiOkResponse({
     type: [UserEntity],
-    description: 'Users retrieved successfully',
+    description: 'Paginated users',
   })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
@@ -57,6 +64,26 @@ export class UsersController {
       Number(page) || constants.DEFAULT_PAGINATION_PAGE,
       Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
     );
+  }
+
+  @Get('count')
+  @UseGuards(AuthGuard)
+  @AllowedRoles('SUPERADMIN')
+  @ApiOperation({
+    summary: 'Get user count',
+  })
+  @ApiOkResponse({
+    schema: {
+      example: { total: 10, male: 5, female: 5 },
+    },
+    description: 'Total number of users, and gender distribution',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  getUserCount() {
+    return this.usersService.getUserCount();
   }
 
   @Get('id/:id')
@@ -106,6 +133,30 @@ export class UsersController {
       Number(page) || constants.DEFAULT_PAGINATION_PAGE,
       Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,
     );
+  }
+
+  @Patch('/filter')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Update user recommendation filter',
+  })
+  @ApiOkResponse({
+    type: UserEntity,
+    description: 'User recommendation filter updated successfully',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid parameter provided',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  updateRecommendationFilter(
+    @Body() dto: UpdateRecommendationFilterDto,
+    @Req() request: Request,
+  ) {
+    return this.usersService.updateRecommendationFilter(request.user.id, dto);
   }
 
   @Patch('/basic')

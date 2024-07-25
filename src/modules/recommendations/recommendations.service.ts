@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma, UserRecommendationFilter } from '@prisma/client';
+import { endOfDay, startOfDay, subYears } from 'date-fns';
 import { BaseService } from '../core/base.service';
 import { MatchesService } from '../matches/matches.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -12,9 +14,10 @@ export class RecommendationsService extends BaseService {
     super();
   }
 
-  async getRecommendations(userId: string, page = 1, limit = 10) {
+  async getRecommendations(userId: string, page: number, limit: number) {
     const user = await this.prismaService.user.findUnique({
       where: { id: userId },
+      include: { recommendationFilter: true },
     });
 
     // Get matches for this user
@@ -33,25 +36,25 @@ export class RecommendationsService extends BaseService {
       ...sentMmatchRequests.map((request) => request.recipientId),
     ];
 
+    const baseWhereClause: Prisma.UserWhereInput = {
+      id: { notIn: userIds },
+      gender: { not: user.gender },
+      deleted: false,
+      basicDetails: {
+        is: { uploads: { isEmpty: false } },
+      },
+    };
+
+    const filterWhereClause = this.buildFilterWhereClause(
+      user.recommendationFilter,
+    );
+
+    const whereClause = { ...baseWhereClause, ...filterWhereClause };
+
     const [recommendations, total] = await this.prismaService.$transaction([
       this.prismaService.user.findMany({
         // TODO: Use AI model to improve recommendations
-        where: {
-          id: {
-            notIn: userIds,
-          },
-          gender: {
-            not: user.gender,
-          },
-          deleted: false,
-          basicDetails: {
-            is: {
-              uploads: {
-                isEmpty: false,
-              },
-            },
-          },
-        },
+        where: whereClause,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: {
@@ -67,22 +70,7 @@ export class RecommendationsService extends BaseService {
         },
       }),
       this.prismaService.user.count({
-        where: {
-          id: {
-            notIn: userIds,
-          },
-          gender: {
-            not: user.gender,
-          },
-          deleted: false,
-          basicDetails: {
-            is: {
-              uploads: {
-                isEmpty: false,
-              },
-            },
-          },
-        },
+        where: whereClause,
       }),
     ]);
 
@@ -90,5 +78,91 @@ export class RecommendationsService extends BaseService {
       recommendations,
       meta: this.getPagination(recommendations.length, total, page, limit),
     };
+  }
+
+  /**
+   * Builds a Prisma filter clause for the recommendation filter based on the provided UserRecommendationFilter.
+   * @param filter - The UserRecommendationFilter object
+   */
+  private buildFilterWhereClause(filter?: UserRecommendationFilter): any {
+    if (!filter) return {};
+
+    const clause: any = {};
+
+    // Add age filter
+    if (filter.ageRange) {
+      const [minAge, maxAge] = filter.ageRange.split('-').map(Number);
+      const today = new Date();
+
+      const maxDate = subYears(startOfDay(today), minAge);
+      const minDate = subYears(endOfDay(today), maxAge);
+
+      clause.basicDetails = {
+        is: {
+          uploads: { isEmpty: false },
+          dob: {
+            gte: minDate,
+            lte: maxDate,
+          },
+        },
+      };
+    }
+
+    // Add height filter
+    if (filter.heightRange) {
+      const [min, max] = filter.heightRange.split('-').map(Number);
+      clause.advancedDetails = {
+        ...clause.advancedDetails,
+        height: { gte: min, lte: max },
+      };
+    }
+
+    // Add weight filter
+    if (filter.weightRange) {
+      const [min, max] = filter.weightRange.split('-').map(Number);
+      clause.advancedDetails = {
+        ...clause.advancedDetails,
+        weight: { gte: min, lte: max },
+      };
+    }
+
+    // Add simple filters
+    const simpleFilters: (keyof UserRecommendationFilter)[] = [
+      'maritalStatus',
+      'numChildren',
+      'stateOfOrigin',
+      'hairColor',
+      'eyeColor',
+      'genotype',
+      'bodyType',
+      'skinTone',
+    ];
+
+    simpleFilters.forEach((key) => {
+      if (filter[key]) {
+        clause.advancedDetails = {
+          ...clause.advancedDetails,
+          [key]: filter[key],
+        };
+      }
+    });
+
+    // Add personality traits filter
+    if (filter.personalityTraits && filter.personalityTraits.length > 0) {
+      clause.advancedDetails = {
+        ...clause.advancedDetails,
+        personalCharacteristics: { hasEvery: filter.personalityTraits },
+      };
+    }
+
+    // Add languages spoken filter
+    if (filter.mustSpeak) {
+      clause.advancedDetails = {
+        ...clause.advancedDetails,
+        languagesSpoken: { hasEvery: [filter.mustSpeak] },
+      };
+    }
+
+    return clause;
   }
 }

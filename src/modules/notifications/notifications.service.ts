@@ -1,9 +1,16 @@
 import { InjectQueue } from '@nestjs/bull';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Queue } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { SendNotificationDto } from './notifications.dto';
+import {
+  BroadcastNotificationDto,
+  SendNotificationDto,
+} from './notifications.dto';
 
 export enum NotificationType {
   SENT_GESTURE = 'sent_gesture',
@@ -16,6 +23,7 @@ export enum NotificationType {
   QUESTION_UNDER_REVIEW = 'question_in_review',
   QUESTION_APPROVED = 'question_approved',
   QUESTION_REJECTED = 'question_rejected',
+  BROADCAST = 'broadcast',
 }
 
 @Injectable()
@@ -39,7 +47,7 @@ export class NotificationsService {
     });
   }
 
-  getNotificationById(userId: string, id: string) {
+  async getNotificationById(userId: string, id: string) {
     return this.prismaService.notification.findUnique({
       where: {
         id,
@@ -48,7 +56,7 @@ export class NotificationsService {
     });
   }
 
-  getFcmToken(userId: string) {
+  async getFcmToken(userId: string) {
     return this.redisService.get(`${this.redisKeyPrefix}:${userId}`);
   }
 
@@ -90,5 +98,24 @@ export class NotificationsService {
 
   async sendNotification(dto: SendNotificationDto) {
     await this.notificationsQueue.add('sendNotification', { dto });
+  }
+
+  async broadcastNotification(dto: BroadcastNotificationDto) {
+    const notification = await this.prismaService.notification.findFirst({
+      where: {
+        type: NotificationType.BROADCAST,
+        ...dto,
+      },
+    });
+    if (notification)
+      throw new BadRequestException(
+        'Notification already broadcasted previously',
+      );
+
+    await this.notificationsQueue.add('broadcastNotification', { dto });
+
+    return {
+      message: 'Notification in broadcast queue',
+    };
   }
 }

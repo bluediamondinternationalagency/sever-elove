@@ -5,7 +5,11 @@ import { BaseService } from '../core/base.service';
 import { EmailService } from '../email/email.service';
 import { UserMaterialPointBreakdown } from '../material_points/material_points.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { UpdateAdvancedDetailsDto, UpdateBasicDetailsDto } from './users.dto';
+import {
+  UpdateAdvancedDetailsDto,
+  UpdateBasicDetailsDto,
+  UpdateRecommendationFilterDto,
+} from './users.dto';
 
 @Injectable()
 export class UsersService extends BaseService {
@@ -57,6 +61,30 @@ export class UsersService extends BaseService {
     };
   }
 
+  async getUserCount() {
+    const [total, male, female] = await this.prismaService.$transaction([
+      this.prismaService.user.count({
+        where: {
+          deleted: false,
+        },
+      }),
+      this.prismaService.user.count({
+        where: {
+          deleted: false,
+          gender: 'MALE',
+        },
+      }),
+      this.prismaService.user.count({
+        where: {
+          deleted: false,
+          gender: 'FEMALE',
+        },
+      }),
+    ]);
+
+    return { total, male, female };
+  }
+
   async getUser(id: string) {
     return this.prismaService.user.findUnique({
       where: {
@@ -76,6 +104,7 @@ export class UsersService extends BaseService {
         emailVerified: true,
         createdAt: true,
         updatedAt: true,
+        recommendationFilter: true,
         basicDetails: true,
         advancedDetails: true,
         materialPoints: true,
@@ -117,6 +146,17 @@ export class UsersService extends BaseService {
       users,
       meta: this.getPagination(users.length, total, page, limit),
     };
+  }
+
+  async updateRecommendationFilter(
+    id: string,
+    dto: UpdateRecommendationFilterDto,
+  ) {
+    return this.prismaService.userRecommendationFilter.upsert({
+      where: { userId: id },
+      create: { userId: id, ...dto },
+      update: dto,
+    });
   }
 
   async updateBasicDetails(id: string, dto: UpdateBasicDetailsDto) {
@@ -211,6 +251,7 @@ export class UsersService extends BaseService {
           createdAt: true,
           updatedAt: true,
           basicDetails: true,
+          recommendationFilter: true,
           advancedDetails: true,
           materialPoints: true,
           gestureOverview: true,
@@ -302,6 +343,7 @@ export class UsersService extends BaseService {
           createdAt: true,
           updatedAt: true,
           basicDetails: true,
+          recommendationFilter: true,
           advancedDetails: true,
           materialPoints: true,
           gestureOverview: true,
