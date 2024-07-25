@@ -625,25 +625,29 @@ export class LeaderboardService extends BaseService {
       }),
     ]);
 
-    // Get leaderboard ranks using raw SQL query
-    const rankResults = await this.prismaService.$queryRaw<
-      { user_id: string; rank: bigint }[]
-    >`WITH ranked_user_challenges AS (
-       SELECT user_id, challenge_id, RANK() OVER (ORDER BY votes DESC) as rank
-       FROM user_challenges
-       WHERE votes IS NOT NULL
-     )
-     SELECT user_id, challenge_id, rank FROM ranked_user_challenges
-     WHERE user_id IN (${Prisma.join(leaderboard.map((uc) => uc.userId))}) AND challenge_id = ${challengeId}`;
+    let rankMap: Record<string, bigint>;
 
-    // Map the rank results to a dictionary for quick lookup
-    const rankMap = rankResults.reduce(
-      (acc, cur) => {
-        acc[cur.user_id] = cur.rank;
-        return acc;
-      },
-      {} as Record<string, bigint>,
-    );
+    if (leaderboard.length > 0) {
+      // Get leaderboard ranks using raw SQL query
+      const rankResults = await this.prismaService.$queryRaw<
+        { user_id: string; rank: bigint }[]
+      >`WITH ranked_user_challenges AS (
+         SELECT user_id, challenge_id, RANK() OVER (ORDER BY votes DESC) as rank
+         FROM user_challenges
+         WHERE votes IS NOT NULL
+       )
+       SELECT user_id, challenge_id, rank FROM ranked_user_challenges
+       WHERE user_id IN (${Prisma.join(leaderboard.map((uc) => uc.userId))}) AND challenge_id = ${challengeId}`;
+
+      // Map the rank results to a dictionary for quick lookup
+      rankMap = rankResults.reduce(
+        (acc, cur) => {
+          acc[cur.user_id] = cur.rank;
+          return acc;
+        },
+        {} as Record<string, bigint>,
+      );
+    }
 
     // Add rank to the leaderboard
     const leaderBoardWithRank = leaderboard.map((uc) => ({
