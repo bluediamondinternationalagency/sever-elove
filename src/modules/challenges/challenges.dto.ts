@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUrl,
   Min,
   MinDate,
   MinLength,
@@ -70,6 +71,16 @@ export class CreateLeaderboardChallengeDto {
   @IsString()
   @MinLength(1)
   reward: string;
+
+  @ApiProperty({
+    type: String,
+    description: 'Challenge cover image',
+    example: 'https://example.com/file1.jpg',
+  })
+  @IsNotEmpty()
+  @IsString()
+  @IsUrl()
+  image: string;
 
   @ApiProperty({
     example: new Date(),
@@ -156,6 +167,16 @@ export class EditLeaderboardChallengeDto {
   @IsString()
   @MinLength(1)
   reward?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Challenge cover image',
+    example: 'https://example.com/file1.jpg',
+  })
+  @IsOptional()
+  @IsString()
+  @IsUrl()
+  image?: string;
 
   @ApiPropertyOptional({
     example: new Date(),

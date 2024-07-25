@@ -314,6 +314,7 @@ model Challenge {
   active              Boolean       @default(true)
   type                ChallengeType
   endsBy              DateTime      @map("ends_by")
+  image               String?
 
   materialPointCategoryId String? @map("material_point_category_id")
   reward                  String?
