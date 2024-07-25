@@ -12,7 +12,7 @@ import { PurchaseRosesDto as PurchaseRosePackDto } from './store.dto';
 import { StoreService } from './store.service';
 
 @ApiTags('store')
-@UseGuards(AccessRestrictionGuard)
+@UseGuards(AuthGuard, AccessRestrictionGuard)
 @Controller('store')
 export class StoreController {
   constructor(private readonly storeService: StoreService) {}
