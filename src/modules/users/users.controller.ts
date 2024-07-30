@@ -19,6 +19,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { Role } from '@prisma/client';
 import { isNotEmpty } from 'class-validator';
 import { Request } from 'express';
 import constants from 'src/utils/constants';
@@ -68,7 +69,7 @@ export class UsersController {
 
   @Get('count')
   @UseGuards(AuthGuard)
-  @AllowedRoles('SUPERADMIN')
+  @AllowedRoles(Role.ADMIN, Role.SUPERADMIN)
   @ApiOperation({
     summary: 'Get user count',
   })
