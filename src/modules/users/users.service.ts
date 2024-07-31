@@ -117,8 +117,12 @@ export class UsersService extends BaseService {
     const user = await this.getUser(userId);
     if (!user) throw new NotFoundException('User not found');
 
-    return this.prismaService.userRecommendationFilter.findUnique({
-      where: { userId: userId },
+    return this.prismaService.userRecommendationFilter.upsert({
+      where: { userId },
+      create: {
+        userId,
+      },
+      update: {},
     });
   }
 
