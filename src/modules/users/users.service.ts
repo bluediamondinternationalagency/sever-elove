@@ -113,6 +113,15 @@ export class UsersService extends BaseService {
     });
   }
 
+  async getUserRecommendationFilter(userId: string) {
+    const user = await this.getUser(userId);
+    if (!user) throw new NotFoundException('User not found');
+
+    return this.prismaService.userRecommendationFilter.findUnique({
+      where: { userId: userId },
+    });
+  }
+
   async searchUsers(query: string, page: number, limit: number) {
     const [users, total] = await this.prismaService.$transaction([
       this.prismaService.user.findMany({
