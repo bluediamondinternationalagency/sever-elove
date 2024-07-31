@@ -15,6 +15,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiInternalServerErrorResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -95,9 +96,9 @@ export class UsersController {
     type: UserEntity,
     description: 'User retrieved successfully',
   })
-  @ApiBadRequestResponse({
+  @ApiNotFoundResponse({
     type: BadRequestErrorResponseEntity,
-    description: 'Invalid parameter provided',
+    description: 'User not found',
   })
   @ApiInternalServerErrorResponse({
     type: InternalServerErrorResponseEntity,
@@ -108,6 +109,27 @@ export class UsersController {
 
     if (!user) throw new NotFoundException('User not found');
     return user;
+  }
+
+  @Get('/filter')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Get user recommendation filter',
+  })
+  @ApiOkResponse({
+    type: UserEntity,
+    description: 'User retrieved successfully',
+  })
+  @ApiNotFoundResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'User not found',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async getUserRecommendationFilter(@Req() req: Request) {
+    return this.usersService.getUserRecommendationFilter(req.user.id);
   }
 
   @Get('search')
