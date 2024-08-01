@@ -162,12 +162,17 @@ export class UsersService extends BaseService {
   }
 
   async updateRecommendationFilter(
-    id: string,
+    userId: string,
     dto: UpdateRecommendationFilterDto,
   ) {
+    const user = await this.getUser(userId);
+    if (!user) throw new NotFoundException('User not found');
+
+    if (dto.personalityTraits === null) dto.personalityTraits = [];
+
     return this.prismaService.userRecommendationFilter.upsert({
-      where: { userId: id },
-      create: { userId: id, ...dto },
+      where: { userId },
+      create: { userId, ...dto },
       update: dto,
     });
   }

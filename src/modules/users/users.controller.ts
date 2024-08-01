@@ -177,9 +177,9 @@ export class UsersController {
   })
   updateRecommendationFilter(
     @Body() dto: UpdateRecommendationFilterDto,
-    @Req() request: Request,
+    @Req() req: Request,
   ) {
-    return this.usersService.updateRecommendationFilter(request.user.id, dto);
+    return this.usersService.updateRecommendationFilter(req.user.id, dto);
   }
 
   @Patch('/basic')
@@ -199,11 +199,8 @@ export class UsersController {
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
   })
-  updateBasicDetails(
-    @Body() dto: UpdateBasicDetailsDto,
-    @Req() request: Request,
-  ) {
-    return this.usersService.updateBasicDetails(request.user.id, dto);
+  updateBasicDetails(@Body() dto: UpdateBasicDetailsDto, @Req() req: Request) {
+    return this.usersService.updateBasicDetails(req.user.id, dto);
   }
 
   @Patch('/advanced')
@@ -225,9 +222,9 @@ export class UsersController {
   })
   updateAdvancedDetails(
     @Body() dto: UpdateAdvancedDetailsDto,
-    @Req() request: Request,
+    @Req() rwq: Request,
   ) {
-    return this.usersService.updateAdvancedDetails(request.user.id, dto);
+    return this.usersService.updateAdvancedDetails(rwq.user.id, dto);
   }
 
   @Delete('me')
