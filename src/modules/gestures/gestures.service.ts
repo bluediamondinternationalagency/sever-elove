@@ -217,13 +217,32 @@ export class GesturesService {
           recipientId: senderId,
         });
 
-      if (matchRequest)
+      if (matchRequest) {
+        if (matchRequest.rejected) {
+          await this.matchesService.undoMatchRequestRejection({
+            senderId: matchRequest.senderId,
+            recipientId: matchRequest.recipientId,
+          });
+
+          const recipient = await this.usersService.getUser(recipientId);
+          await this.notificationsService.sendNotification({
+            recipientId: senderId,
+            title: 'You have successfully unrejected this match request',
+            body: `Match request from ${recipient.name} successfully unrejected`,
+            data: {
+              recipient,
+            },
+          });
+
+          return;
+        }
+
         await this.matchesService.initiateMatch({
           initiatorId: recipientId,
           matchId: senderId,
           mode: MatchInitiationMode.HEART,
         });
-      else {
+      } else {
         // If user has sent match request already, alert them
         matchRequest =
           await this.matchesService.getMatchRequestBySenderAndRecipient({
@@ -231,10 +250,15 @@ export class GesturesService {
             recipientId,
           });
 
-        if (matchRequest)
+        if (matchRequest) {
+          if (matchRequest.rejected)
+            throw new BadRequestException(
+              'This user already rejected your match request',
+            );
           throw new BadRequestException(
             'A pending match request already exists from you to this user',
           );
+        }
 
         await this.matchesService.sendMatchRequest({ senderId, recipientId });
         await this.sendGestureNotifications(senderId, {
