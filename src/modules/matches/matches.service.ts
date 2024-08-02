@@ -38,6 +38,8 @@ export class MatchesService {
             id: true,
             name: true,
             basicDetails: true,
+            advancedDetails: true,
+            materialPoints: true,
           },
         },
         initiator: {
@@ -45,6 +47,8 @@ export class MatchesService {
             id: true,
             name: true,
             basicDetails: true,
+            advancedDetails: true,
+            materialPoints: true,
           },
         },
       },
@@ -86,8 +90,11 @@ export class MatchesService {
       include: {
         recipient: {
           select: {
+            id: true,
             name: true,
             basicDetails: true,
+            advancedDetails: true,
+            materialPoints: true,
           },
         },
       },
@@ -104,8 +111,11 @@ export class MatchesService {
       include: {
         sender: {
           select: {
+            id: true,
             name: true,
             basicDetails: true,
+            advancedDetails: true,
+            materialPoints: true,
           },
         },
       },
@@ -128,7 +138,7 @@ export class MatchesService {
     });
   }
 
-  getMatchRequestByPair(user1ID: string, user2ID: string) {
+  async getMatchRequestByPair(user1ID: string, user2ID: string) {
     return this.prismaService.matchRequest.findFirst({
       where: {
         OR: [
@@ -224,7 +234,7 @@ export class MatchesService {
 
     const rejectedMatchRequest = await this.prismaService.matchRequest.update({
       where: {
-        id: senderId,
+        id: matchRequest.id,
       },
       data: {
         rejected: true,
