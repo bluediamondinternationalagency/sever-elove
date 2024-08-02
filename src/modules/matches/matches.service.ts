@@ -163,20 +163,26 @@ export class MatchesService {
       throw new BadRequestException('This pair is already matched');
 
     // Ensure match request does not already exist
-    if (
-      await this.getMatchRequestBySenderAndRecipient({ senderId, recipientId })
-    )
+    if (await this.getMatchRequestByPair(senderId, recipientId))
       throw new BadRequestException(
-        'A match request already exists from this sender to this receiver',
+        'A match request already exists for this pair',
       );
 
     const sender = await this.usersService.getUser(senderId);
-    const recipient = await this.usersService.getUser(senderId);
+    const recipient = await this.usersService.getUser(recipientId);
+
+    // Create the match request
+    const matchRequest = await this.prismaService.matchRequest.create({
+      data: {
+        senderId,
+        recipientId,
+      },
+    });
 
     // Send notifications to each party
     this.notificationsService.sendNotification({
       title: `You have sent a match request to ${recipient.name}`,
-      body: '',
+      body: `You have sent a match request to ${recipient.name}`,
       recipientId: senderId,
       type: NotificationType.SENT_MATCH_REQUEST,
       data: {
@@ -185,7 +191,7 @@ export class MatchesService {
     });
     this.notificationsService.sendNotification({
       title: `${sender.name} sent you a match request`,
-      body: '',
+      body: `${sender.name} sent you a match request`,
       recipientId,
       type: NotificationType.RECEIVED_MATCH_REQUEST,
       data: {
@@ -193,12 +199,7 @@ export class MatchesService {
       },
     });
 
-    return this.prismaService.matchRequest.create({
-      data: {
-        senderId,
-        recipientId,
-      },
-    });
+    return matchRequest;
   }
 
   async rejectMatchRequest({

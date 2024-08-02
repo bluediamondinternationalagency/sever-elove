@@ -203,7 +203,7 @@ export class GesturesService {
   }
 
   private async handleSendHeart(senderId: string, recipientId: string) {
-    // If both parties have matched previously, do nothing
+    // If both parties have matched previously and the match was not dissolved, do nothing
     const match = await this.matchesService.getMatchByPair(
       senderId,
       recipientId,
