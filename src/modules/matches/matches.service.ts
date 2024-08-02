@@ -78,7 +78,7 @@ export class MatchesService {
     });
   }
 
-  getSentMatchRequests(userId: string) {
+  async getSentMatchRequests(userId: string) {
     return this.prismaService.matchRequest.findMany({
       where: {
         senderId: userId,
@@ -95,7 +95,7 @@ export class MatchesService {
     });
   }
 
-  getReceivedMatchRequests(userId: string) {
+  async getReceivedMatchRequests(userId: string) {
     return this.prismaService.matchRequest.findMany({
       where: {
         recipientId: userId,
@@ -113,7 +113,7 @@ export class MatchesService {
     });
   }
 
-  getMatchRequestBySenderAndRecipient({
+  async getMatchRequestBySenderAndRecipient({
     senderId,
     recipientId,
   }: {
@@ -253,7 +253,7 @@ export class MatchesService {
       },
     });
 
-    this.notificationsService.sendNotification({
+    await this.notificationsService.sendNotification({
       title: `Your match request was rejected`,
       body: `Your match request to ${rejectedMatchRequest.recipient.name} was rejected`,
       recipientId: matchRequest.senderId,
@@ -266,6 +266,30 @@ export class MatchesService {
     return {
       message: 'Successfully rejected match request',
     };
+  }
+
+  async undoMatchRequestRejection({
+    senderId,
+    recipientId,
+  }: {
+    senderId: string;
+    recipientId: string;
+  }) {
+    const matchRequest = await this.getMatchRequestBySenderAndRecipient({
+      senderId,
+      recipientId,
+    });
+    if (!matchRequest)
+      throw new BadRequestException(
+        'No match request sent by sender to recipient',
+      );
+    if (!matchRequest.rejected)
+      throw new BadRequestException('Match request not rejected');
+
+    return this.prismaService.matchRequest.update({
+      where: { id: matchRequest.id },
+      data: { rejected: false },
+    });
   }
 
   async initiateMatch({
