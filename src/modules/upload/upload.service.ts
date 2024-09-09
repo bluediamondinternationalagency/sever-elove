@@ -64,6 +64,57 @@ export class UploadService {
     }, {});
   }
 
+  async uploadVideo(
+    video: Express.Multer.File,
+  ): Promise<{ public_url: string }> {
+    if (!video) throw new BadRequestException('Video is required');
+
+    if (!video.mimetype.includes('video'))
+      throw new BadRequestException('Invalid video provided');
+
+    const videoPath = `${Date.now()}_${video.filename}`;
+
+    const uploadResult = await cloudinary.uploader.upload(video.path, {
+      folder: constants.VIDEO_UPLOAD_PATH,
+      filename_override: videoPath,
+      resource_type: 'video',
+    });
+
+    // delete video after upload
+    await unlink(video.path).catch((err) => {
+      console.error('Unable to delete video after upload', err);
+    });
+
+    // save public_url:id pair to redis
+    await this.redisService
+      .save(
+        `${this.redisKeyPrefix}:${uploadResult.secure_url}`,
+        uploadResult.public_id,
+      )
+      .catch((err) => console.error('Unable to save public_id to redis', err));
+
+    return { public_url: uploadResult.secure_url };
+  }
+
+  async uploadVideos(
+    videos: Express.Multer.File[],
+  ): Promise<{ [index: number]: string }> {
+    if (!videos) throw new BadRequestException('Videos not provided');
+
+    const videoPromises = videos.map(async (video) => {
+      if (!video.mimetype.includes('video'))
+        throw new BadRequestException('Invalid video provided');
+
+      return this.uploadVideo(video);
+    });
+
+    const results = await Promise.all(videoPromises);
+    return results.reduce((acc, result, index) => {
+      acc[index] = result.public_url;
+      return acc;
+    }, {});
+  }
+
   async uploadAudio(audio: Express.Multer.File) {
     if (!audio) throw new BadRequestException('Audio is required');
 

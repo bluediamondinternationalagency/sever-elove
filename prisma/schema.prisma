@@ -43,21 +43,22 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
 
-  gestureOverview       UserGesture?
-  materialPoints        UserMaterialPoint?
-  basicDetails          UserBasicDetail?
-  advancedDetails       UserAdvancedDetail?
-  recommendationFilter  UserRecommendationFilter?
-  notifications         Notification[]
-  purchasedGestures     GesturePurchase[]
-  crushes               Crush[]
-  matches               Match[]                   @relation()
-  initiatedMatches      Match[]                   @relation(name: "initiator")
-  receivedMatchRequests MatchRequest[]            @relation(name: "recipient")
-  sentMatchRequests     MatchRequest[]            @relation(name: "sender")
-  questions             Question[]
-  answers               Answer[]
-  userChallenges        UserChallenge[]
+  gestureOverview            UserGesture?
+  materialPoints             UserMaterialPoint?
+  basicDetails               UserBasicDetail?
+  advancedDetails            UserAdvancedDetail?
+  recommendationFilter       UserRecommendationFilter?
+  notifications              Notification[]
+  purchasedGestures          GesturePurchase[]
+  crushes                    Crush[]
+  matches                    Match[]                   @relation()
+  initiatedMatches           Match[]                   @relation(name: "initiator")
+  receivedMatchRequests      MatchRequest[]            @relation(name: "recipient")
+  sentMatchRequests          MatchRequest[]            @relation(name: "sender")
+  questions                  Question[]
+  answers                    Answer[]
+  userChallengesAsContestant UserChallenge[]           @relation(name: "contestant")
+  userChallengesAsPartner    UserChallenge[]           @relation(name: "partner")
 
   @@map("users")
 }
@@ -309,15 +310,20 @@ model Answer {
 model Challenge {
   id                  String        @id @default(cuid()) @db.VarChar()
   title               String
+  description         String?       @db.Text()
   action              String?       @unique
-  requiredActionCount Int?          @map("required_action_count")
   active              Boolean       @default(true)
   type                ChallengeType
   endsBy              DateTime      @map("ends_by")
   image               String?
+  isDuoChallenge      Boolean       @default(false) @map("is_duo_challenge")
+  minMaterialPoints   Int?          @map("min_material_points")
+  requiredActionCount Int?          @map("required_action_count")
+  frequency           String?
 
   materialPointCategoryId String? @map("material_point_category_id")
   reward                  String?
+  rewardMaterialPoints    Boolean @default(true) @map("reward_material_points")
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
@@ -339,12 +345,15 @@ model UserChallenge {
   claimed     Boolean? @default(false)
 
   // For leaderboard challenges
-  votes Int? @default(0)
+  pair      Boolean? @default(false)
+  votes     Int?     @default(0)
+  partnerId String?
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
 
-  user      User      @relation(fields: [userId], references: [id])
+  user      User      @relation(name: "contestant", fields: [userId], references: [id])
+  partner   User?     @relation(name: "partner", fields: [partnerId], references: [id])
   challenge Challenge @relation(fields: [challengeId], references: [id])
 
   @@unique([userId, challengeId])
@@ -382,5 +391,7 @@ enum QuestionState {
 
 enum ChallengeType {
   DAILY_CHALLENGE       @map("daily_challenge")
+  WEEKLY_CHALLENGE      @map("weekly_challenge")
   LEADERBOARD_CHALLENGE @map("leaderboard_challenge")
+  SPECIAL_CHALLENGE     @map("special_challenge")
 }
