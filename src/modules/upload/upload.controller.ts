@@ -85,16 +85,16 @@ export class UploadController {
     schema: {
       type: 'object',
       example: {
-        1: 'https://res.cloudinary.com/.../image.jpeg',
-        2: 'https://res.cloudinary.com/.../image.jpeg',
-        3: 'https://res.cloudinary.com/.../image.jpeg',
+        1: 'https://res.cloudinary.com/.../image1.jpeg',
+        2: 'https://res.cloudinary.com/.../image2.jpeg',
+        3: 'https://res.cloudinary.com/.../image3.jpeg',
       },
     },
     description: 'Images uploaded successfully',
   })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
-    description: 'Images not provided or invalid images provided',
+    description: 'Images not provided or invalid image(s) provided',
   })
   @ApiInternalServerErrorResponse({
     type: InternalServerErrorResponseEntity,
@@ -111,6 +111,86 @@ export class UploadController {
     images: Array<Express.Multer.File>,
   ) {
     return this.uploadService.uploadImages(images);
+  }
+
+  @Post('video')
+  @ApiOperation({ summary: 'Upload single video' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    required: true,
+    description: 'The video to be uploaded',
+    type: File,
+  })
+  @ApiCreatedResponse({
+    schema: {
+      example: {
+        public_url: 'https://res.cloudinary.com/.../video.mp4',
+      },
+    },
+    description: 'Video uploaded successfully',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Video not provided or invalid video provided',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  @UseInterceptors(FileInterceptor('video'))
+  uploadVideo(
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [new FileTypeValidator({ fileType: /video\// })],
+        fileIsRequired: true,
+      }),
+    )
+    video: Express.Multer.File,
+  ) {
+    return this.uploadService.uploadVideo(video);
+  }
+
+  @Post('videos')
+  @ApiOperation({
+    summary: 'Upload multiple videos',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    isArray: true,
+    required: true,
+    description: 'An array of videos to be uploaded',
+    type: File,
+  })
+  @ApiCreatedResponse({
+    schema: {
+      type: 'object',
+      example: {
+        1: 'https://res.cloudinary.com/.../video1.mp4',
+        2: 'https://res.cloudinary.com/.../video2.mp4',
+        3: 'https://res.cloudinary.com/.../video3.mp4',
+      },
+    },
+    description: 'Videos uploaded successfully',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Videos not provided or invalid videos provided',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  @UseInterceptors(FilesInterceptor('videos'))
+  uploadVideos(
+    @UploadedFiles(
+      new ParseFilePipe({
+        validators: [new FileTypeValidator({ fileType: /video\// })],
+        fileIsRequired: true,
+      }),
+    )
+    videos: Array<Express.Multer.File>,
+  ) {
+    return this.uploadService.uploadVideos(videos);
   }
 
   @Post('audio')
