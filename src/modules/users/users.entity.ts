@@ -484,6 +484,16 @@ export class UserEntity {
   })
   plan: Plan;
 
+  @ApiPropertyOptional({
+    description: 'Users this user has blocked',
+  })
+  blockedUsers?: UserEntity[];
+
+  @ApiPropertyOptional({
+    description: 'Users that have blocked this user',
+  })
+  blockedBy?: UserEntity[];
+
   @ApiProperty({
     description: 'Overview of gesture points the user has',
   })
