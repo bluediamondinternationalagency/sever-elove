@@ -56,7 +56,7 @@ export class ChallengesService {
     const user = await this.prismaService.user.findUnique({
       where: { id: userId },
       include: {
-        userChallenges: {
+        userChallengesAsContestant: {
           where: {
             challenge: {
               type: ChallengeType.DAILY_CHALLENGE,
@@ -75,7 +75,7 @@ export class ChallengesService {
     });
     if (!user) throw new NotFoundException('User not found');
 
-    return user.userChallenges;
+    return user.userChallengesAsContestant;
   }
 
   async getDailyChallengeActions(): Promise<ChallengeActions[]> {

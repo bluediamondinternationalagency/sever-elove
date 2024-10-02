@@ -8,6 +8,7 @@ import {
   NotFoundException,
   Param,
   Patch,
+  Post,
   Query,
   Req,
   UseGuards,
@@ -239,5 +240,21 @@ export class UsersController {
   })
   deleteUserAccount(@Req() req: Request) {
     return this.usersService.deleteUser(req.user.id);
+  }
+
+  @Post(':id/block')
+  async blockUser(
+    @Param('id') userId: string,
+    @Body('blockUserId') blockUserId: string,
+  ) {
+    return this.usersService.blockUser(userId, blockUserId);
+  }
+
+  @Post(':id/unblock')
+  async unblockUser(
+    @Param('id') userId: string,
+    @Body('unblockUserId') unblockUserId: string,
+  ) {
+    return this.usersService.unblockUser(userId, unblockUserId);
   }
 }

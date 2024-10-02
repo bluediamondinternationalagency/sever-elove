@@ -49,6 +49,8 @@ model User {
   advancedDetails            UserAdvancedDetail?
   recommendationFilter       UserRecommendationFilter?
   notifications              Notification[]
+  blockedUsers               User[]                    @relation(name: "blockedUsers")
+  blockedBy                  User[]                    @relation(name: "blockedUsers")
   purchasedGestures          GesturePurchase[]
   crushes                    Crush[]
   matches                    Match[]                   @relation()

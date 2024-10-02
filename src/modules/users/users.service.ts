@@ -268,6 +268,8 @@ export class UsersService extends BaseService {
           emailVerified: true,
           createdAt: true,
           updatedAt: true,
+          blockedUsers: true,
+          blockedBy: true,
           basicDetails: true,
           recommendationFilter: true,
           advancedDetails: true,
@@ -360,6 +362,8 @@ export class UsersService extends BaseService {
           emailVerified: true,
           createdAt: true,
           updatedAt: true,
+          blockedUsers: true,
+          blockedBy: true,
           basicDetails: true,
           recommendationFilter: true,
           advancedDetails: true,
@@ -399,6 +403,16 @@ export class UsersService extends BaseService {
         deleted: true,
       },
     });
+  }
+
+  // TODO: Implement this
+  async blockUser(id: string, userId: string) {
+    console.log(id, userId);
+  }
+
+  // TODO: Implement this
+  async unblockUser(id: string, userId: string) {
+    console.log(id, userId);
   }
 
   private async calculateDetailsCompletion(

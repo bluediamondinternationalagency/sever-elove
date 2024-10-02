@@ -271,6 +271,8 @@ export class AuthService {
           phoneNumber: dto.phoneNumber,
         },
         include: {
+          blockedUsers: true,
+          blockedBy: true,
           basicDetails: true,
           advancedDetails: true,
           materialPoints: true,
@@ -288,6 +290,8 @@ export class AuthService {
           email: dto.email,
         },
         include: {
+          blockedUsers: true,
+          blockedBy: true,
           basicDetails: true,
           advancedDetails: true,
           materialPoints: true,
@@ -601,6 +605,8 @@ export class AuthService {
         id: userId,
       },
       include: {
+        blockedUsers: true,
+        blockedBy: true,
         basicDetails: true,
         advancedDetails: true,
         materialPoints: true,
