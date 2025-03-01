@@ -7,8 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
-import { compare } from 'bcrypt';
-import { hash } from 'src/lib/bcrypt';
+import { compare, hash } from 'src/lib/bcrypt';
 import { AuthTokensEntity } from '../auth/auth.entity';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminLoginDto, CreateAdminDto } from './admins.dto';
