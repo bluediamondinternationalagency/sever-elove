@@ -43,24 +43,26 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
 
-  gestureOverview            UserGesture?
-  materialPoints             UserMaterialPoint?
-  basicDetails               UserBasicDetail?
-  advancedDetails            UserAdvancedDetail?
-  recommendationFilter       UserRecommendationFilter?
-  notifications              Notification[]
-  blockedUsers               User[]                    @relation(name: "blockedUsers")
-  blockedBy                  User[]                    @relation(name: "blockedUsers")
-  purchasedGestures          GesturePurchase[]
-  crushes                    Crush[]
-  matches                    Match[]                   @relation()
-  initiatedMatches           Match[]                   @relation(name: "initiator")
-  receivedMatchRequests      MatchRequest[]            @relation(name: "recipient")
-  sentMatchRequests          MatchRequest[]            @relation(name: "sender")
-  questions                  Question[]
-  answers                    Answer[]
-  userChallengesAsContestant UserChallenge[]           @relation(name: "contestant")
-  userChallengesAsPartner    UserChallenge[]           @relation(name: "partner")
+  gestureOverview                      UserGesture?
+  materialPoints                       UserMaterialPoint?
+  basicDetails                         UserBasicDetail?
+  advancedDetails                      UserAdvancedDetail?
+  recommendationFilter                 UserRecommendationFilter?
+  notifications                        Notification[]
+  blockedUsers                         User[]                        @relation(name: "blockedUsers")
+  blockedBy                            User[]                        @relation(name: "blockedUsers")
+  purchasedGestures                    GesturePurchase[]
+  crushes                              Crush[]
+  matches                              Match[]                       @relation()
+  initiatedMatches                     Match[]                       @relation(name: "initiator")
+  receivedMatchRequests                MatchRequest[]                @relation(name: "recipient")
+  sentMatchRequests                    MatchRequest[]                @relation(name: "sender")
+  questions                            Question[]
+  answers                              Answer[]
+  userChallengesAsContestant           UserChallenge[]               @relation(name: "contestant")
+  userChallengesAsPartner              UserChallenge[]               @relation(name: "partner")
+  sentChallengePartnershipRequests     ChallengePartnershipRequest[] @relation("sender")
+  receivedChallengePartnershipRequests ChallengePartnershipRequest[] @relation("recipient")
 
   @@map("users")
 }
@@ -331,7 +333,8 @@ model Challenge {
   updatedAt DateTime? @updatedAt() @map("updated_at")
 
   userChallenges        UserChallenge[]
-  materialPointCategory MaterialPointCategory? @relation(fields: [materialPointCategoryId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  materialPointCategory MaterialPointCategory?        @relation(fields: [materialPointCategoryId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  partnershipRequests   ChallengePartnershipRequest[]
 
   @@map("challenges")
 }
@@ -360,6 +363,24 @@ model UserChallenge {
 
   @@unique([userId, challengeId])
   @@map("user_challenges")
+}
+
+model ChallengePartnershipRequest {
+  id          String  @id @default(cuid()) @db.VarChar()
+  senderId    String  @map("sender_id") @db.VarChar()
+  recipientId String  @map("recipient_id") @db.VarChar()
+  challengeId String  @map("challenge_id") @db.VarChar()
+  rejected    Boolean @default(false)
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt() @map("updated_at")
+
+  sender    User      @relation("sender", fields: [senderId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  recipient User      @relation("recipient", fields: [recipientId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  challenge Challenge @relation(fields: [challengeId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+
+  @@unique([senderId, recipientId, challengeId])
+  @@map("challenge_partnership_requests")
 }
 
 enum Gender {

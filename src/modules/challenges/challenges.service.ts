@@ -7,10 +7,15 @@ import {
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { MetadataScanner, ModulesContainer, Reflector } from '@nestjs/core';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { ChallengeType, Prisma, Role } from '@prisma/client';
+import { Challenge, ChallengeType, Prisma, Role } from '@prisma/client';
 import { CronJob } from 'cron';
 import { BaseService } from '../core/base.service';
+import { MatchesService } from '../matches/matches.service';
 import { MaterialPointsService } from '../material_points/material_points.service';
+import {
+  NotificationsService,
+  NotificationType,
+} from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import {
@@ -18,6 +23,8 @@ import {
   CreateLeaderboardChallengeDto,
   EditDailyChallengeDto,
   EditLeaderboardChallengeDto,
+  RespondToChallengePartnershipRequestDto,
+  SendChallengePartnershipRequestDto,
   VoteForUserDto,
 } from './challenges.dto';
 
@@ -50,6 +57,8 @@ export class ChallengesService {
     private readonly schedulerRegistry: SchedulerRegistry,
     private readonly materialPointsService: MaterialPointsService,
     private readonly usersService: UsersService,
+    private readonly notificationsService: NotificationsService,
+    private readonly matchesService: MatchesService,
   ) {}
 
   async getUserDailyChallenges(userId: string) {
@@ -288,6 +297,12 @@ export class ChallengesService {
     // Schedule cron job to deactivate challenge by the end date
     const job = new CronJob(dto.endsBy, () => {
       this.deactivateChallenge(challenge.id);
+
+      // If duo challenge, handle completion
+      if (challenge.isDuoChallenge) {
+        this.handleChallengeCompletion(challenge);
+      }
+
       this.schedulerRegistry.deleteCronJob(
         `${this.DEACTIVATE_LEADERBOARD_CHALLENGE_PREFIX}_${challenge.id}`,
       );
@@ -332,6 +347,236 @@ export class ChallengesService {
     return {
       message: 'Successfully voted for user',
     };
+  }
+
+  async sendChallengePartnershipRequest(
+    userId: string,
+    dto: SendChallengePartnershipRequestDto,
+  ) {
+    const challenge = await this.prismaService.challenge.findUnique({
+      where: { id: dto.challengeId },
+    });
+    if (!challenge) throw new NotFoundException('Challenge not found');
+    if (!challenge.active || challenge.endsBy < new Date())
+      throw new BadRequestException('Challenge no longer active');
+    if (!challenge.isDuoChallenge)
+      throw new BadRequestException('This is not a duo challenge');
+
+    // Check if users are matched
+    const match = await this.matchesService.getMatchByPair(
+      userId,
+      dto.partnerId,
+    );
+    if (!match || match.dissolved)
+      throw new BadRequestException(
+        'You must be matched with this user to send a partnership request',
+      );
+
+    // Check if user has required material points
+    if (challenge.minMaterialPoints) {
+      const userPoints =
+        await this.materialPointsService.getUserMaterialPoints(userId);
+      if (userPoints.total < challenge.minMaterialPoints)
+        throw new BadRequestException(
+          'You do not have enough material points to participate',
+        );
+    }
+
+    // Check if user already has an active partnership for this challenge
+    const existingPartnership =
+      await this.prismaService.userChallenge.findFirst({
+        where: {
+          OR: [
+            {
+              userId,
+              challengeId: dto.challengeId,
+              pair: true,
+            },
+            {
+              partnerId: userId,
+              challengeId: dto.challengeId,
+              pair: true,
+            },
+          ],
+        },
+      });
+    if (existingPartnership)
+      throw new BadRequestException(
+        'You already have a partner for this challenge',
+      );
+
+    // Check if there's a pending request from partner
+    const pendingRequest =
+      await this.prismaService.challengePartnershipRequest.findFirst({
+        where: {
+          senderId: dto.partnerId,
+          recipientId: userId,
+          challengeId: dto.challengeId,
+          rejected: false,
+        },
+      });
+    if (pendingRequest)
+      throw new BadRequestException(
+        'This user has already sent you a partnership request',
+      );
+
+    // Create partnership request
+    const request = await this.prismaService.challengePartnershipRequest.create(
+      {
+        data: {
+          senderId: userId,
+          recipientId: dto.partnerId,
+          challengeId: dto.challengeId,
+        },
+        include: {
+          sender: true,
+          recipient: true,
+        },
+      },
+    );
+
+    // Send notifications
+    await this.notificationsService.sendNotification({
+      title: `You sent a challenge partnership request to ${request.recipient.name}`,
+      body: `You sent a challenge partnership request to ${request.recipient.name} for ${challenge.title}`,
+      recipientId: userId,
+      type: NotificationType.SENT_CHALLENGE_PARTNERSHIP_REQUEST,
+      data: {
+        challenge,
+        recipient: request.recipient,
+      },
+    });
+
+    await this.notificationsService.sendNotification({
+      title: `${request.sender.name} wants to partner with you`,
+      body: `${request.sender.name} sent you a partnership request for ${challenge.title}`,
+      recipientId: dto.partnerId,
+      type: NotificationType.RECEIVED_CHALLENGE_PARTNERSHIP_REQUEST,
+      data: {
+        challenge,
+        sender: request.sender,
+      },
+    });
+
+    return request;
+  }
+
+  async respondToChallengePartnershipRequest(
+    userId: string,
+    dto: RespondToChallengePartnershipRequestDto,
+  ) {
+    const request =
+      await this.prismaService.challengePartnershipRequest.findUnique({
+        where: { id: dto.requestId },
+        include: {
+          challenge: true,
+          sender: true,
+          recipient: true,
+        },
+      });
+    if (!request) throw new NotFoundException('Request not found');
+    if (request.recipientId !== userId)
+      throw new BadRequestException('You cannot respond to this request');
+    if (request.rejected)
+      throw new BadRequestException('Request already rejected');
+
+    if (dto.accept) {
+      // Create partnership
+      await this.prismaService.userChallenge.create({
+        data: {
+          userId: request.senderId,
+          partnerId: userId,
+          challengeId: request.challengeId,
+          pair: true,
+        },
+      });
+
+      // Delete all pending requests from both users for this challenge
+      await this.prismaService.challengePartnershipRequest.deleteMany({
+        where: {
+          challengeId: request.challengeId,
+          OR: [{ senderId: request.senderId }, { senderId: userId }],
+        },
+      });
+
+      // Send notifications
+      await this.notificationsService.sendNotification({
+        title: `${request.recipient.name} accepted your partnership request`,
+        body: `${request.recipient.name} accepted your partnership request for ${request.challenge.title}`,
+        recipientId: request.senderId,
+        type: NotificationType.CHALLENGE_PARTNERSHIP_REQUEST_ACCEPTED,
+        data: {
+          challenge: request.challenge,
+          partner: request.recipient,
+        },
+      });
+    } else {
+      // Mark request as rejected
+      await this.prismaService.challengePartnershipRequest.update({
+        where: { id: dto.requestId },
+        data: { rejected: true },
+      });
+
+      // Send notification
+      await this.notificationsService.sendNotification({
+        title: `${request.recipient.name} rejected your partnership request`,
+        body: `${request.recipient.name} rejected your partnership request for ${request.challenge.title}`,
+        recipientId: request.senderId,
+        type: NotificationType.REJECTED_CHALLENGE_PARTNERSHIP_REQUEST,
+        data: {
+          challenge: request.challenge,
+          recipient: request.recipient,
+        },
+      });
+    }
+
+    return {
+      message: `Successfully ${dto.accept ? 'accepted' : 'rejected'} partnership request`,
+    };
+  }
+
+  async handleChallengeCompletion(challenge: Challenge) {
+    const winners = await this.prismaService.userChallenge.findMany({
+      where: { challengeId: challenge.id },
+      orderBy: { votes: 'desc', createdAt: 'asc' },
+      take: 3,
+      include: {
+        user: true,
+        partner: true,
+      },
+    });
+
+    // Notify winners
+    for (const winner of winners) {
+      const position = winners.indexOf(winner) + 1;
+      const notification = {
+        title: `Congratulations! You placed ${position}${position === 1 ? 'st' : position === 2 ? 'nd' : 'rd'} in ${challenge.title}`,
+        body: `You ${winner.partner ? 'and your partner ' : ''}received ${challenge.reward}`,
+        type: NotificationType.CHALLENGE_WINNER,
+        data: {
+          challenge,
+          position,
+          winner: true,
+        },
+      };
+
+      await this.notificationsService.sendNotification({
+        ...notification,
+        recipientId: winner.userId,
+      });
+
+      if (winner.partner) {
+        await this.notificationsService.sendNotification({
+          ...notification,
+          recipientId: winner.partnerId,
+        });
+      }
+    }
+
+    // Delete pending partnership requests
+    await this.prismaService.challengePartnershipRequest.deleteMany({
+      where: { challengeId: challenge.id },
+    });
   }
 
   async updateUserDailyChallengeStats(userId: string, action: string) {

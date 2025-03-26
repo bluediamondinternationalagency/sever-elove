@@ -35,6 +35,8 @@ import {
   CreateLeaderboardChallengeDto,
   EditDailyChallengeDto,
   EditLeaderboardChallengeDto,
+  RespondToChallengePartnershipRequestDto,
+  SendChallengePartnershipRequestDto,
   VoteForUserDto,
 } from './challenges.dto';
 import {
@@ -203,6 +205,40 @@ export class ChallengesController {
     @Req() req: Request,
   ) {
     return this.challengesService.claimDailyChallengeRewards(req.user.id, id);
+  }
+
+  @Post('partnership/request')
+  @UseGuards(AuthGuard)
+  @AllowedRoles(Role.USER)
+  @ApiOperation({ summary: 'Send challenge partnership request' })
+  @ApiCreatedResponse({
+    description: 'Partnership request sent successfully',
+  })
+  async sendChallengePartnershipRequest(
+    @Body() dto: SendChallengePartnershipRequestDto,
+    @Req() req: Request,
+  ) {
+    return this.challengesService.sendChallengePartnershipRequest(
+      req.user.id,
+      dto,
+    );
+  }
+
+  @Post('partnership/respond')
+  @UseGuards(AuthGuard)
+  @AllowedRoles(Role.USER)
+  @ApiOperation({ summary: 'Respond to challenge partnership request' })
+  @ApiOkResponse({
+    description: 'Successfully responded to partnership request',
+  })
+  async respondToChallengePartnershipRequest(
+    @Body() dto: RespondToChallengePartnershipRequestDto,
+    @Req() req: Request,
+  ) {
+    return this.challengesService.respondToChallengePartnershipRequest(
+      req.user.id,
+      dto,
+    );
   }
 
   @Patch('daily')

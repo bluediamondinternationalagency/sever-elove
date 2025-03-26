@@ -55,6 +55,19 @@ export class ChallengeEntity {
   })
   materialPointCategoryId?: string;
 
+  @ApiPropertyOptional({
+    example: false,
+    description: 'Whether this challenge requires a partner to participate',
+  })
+  isDuoChallenge: boolean;
+
+  @ApiPropertyOptional({
+    example: 100,
+    description:
+      'Minimum material points required to participate in the challenge',
+  })
+  minMaterialPoints?: number;
+
   @ApiProperty({
     example: '2022-01-01T00:00:00.000Z',
     description: 'The date and time when the challenge ends',

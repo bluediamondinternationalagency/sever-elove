@@ -24,6 +24,11 @@ export enum NotificationType {
   QUESTION_APPROVED = 'question_approved',
   QUESTION_REJECTED = 'question_rejected',
   BROADCAST = 'broadcast',
+  SENT_CHALLENGE_PARTNERSHIP_REQUEST = 'sent_challenge_partnership_request',
+  RECEIVED_CHALLENGE_PARTNERSHIP_REQUEST = 'received_challenge_partnership_request',
+  REJECTED_CHALLENGE_PARTNERSHIP_REQUEST = 'rejected_challenge_partnership_request',
+  CHALLENGE_PARTNERSHIP_REQUEST_ACCEPTED = 'challenge_partnership_request_accepted',
+  CHALLENGE_WINNER = 'challenge_winner',
 }
 
 @Injectable()
