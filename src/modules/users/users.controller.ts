@@ -228,15 +228,59 @@ export class UsersController {
     return this.usersService.updateAdvancedDetails(rwq.user.id, dto);
   }
 
-  @Delete('me')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('me/delete-request')
   @UseGuards(AuthGuard)
   @ApiOperation({
-    summary: 'Delete user',
+    summary: 'Request account deletion',
+  })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        message: 'Deletion confirmation code sent to your email',
+      },
+    },
   })
   @ApiInternalServerErrorResponse({
     type: InternalServerErrorResponseEntity,
     description: 'Internal server error',
+  })
+  requestAccountDeletion(@Req() req: Request) {
+    return this.usersService.requestAccountDeletion(req.user.id);
+  }
+
+  @Post('me/confirm-deletion')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Confirm account deletion with OTP',
+  })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        message: 'Account deletion confirmed',
+      },
+    },
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid or expired OTP',
+  })
+  confirmAccountDeletion(@Body('otp') otp: string, @Req() req: Request) {
+    return this.usersService.confirmAccountDeletion(req.user.id, otp);
+  }
+
+  @Delete('me')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Delete user account',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Deletion not confirmed',
   })
   deleteUserAccount(@Req() req: Request) {
     return this.usersService.deleteUser(req.user.id);
