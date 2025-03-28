@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsDate,
   IsNotEmpty,
   IsNumber,
@@ -90,6 +91,23 @@ export class CreateLeaderboardChallengeDto {
   @IsDate()
   @MinDate(new Date(), { message: 'Challenge end date must be in the future' })
   endsBy: Date;
+
+  @ApiPropertyOptional({
+    example: false,
+    description: 'Whether this is a duo challenge or not',
+  })
+  @IsOptional()
+  @IsBoolean()
+  isDuoChallenge?: boolean;
+
+  @ApiPropertyOptional({
+    example: 100,
+    description: 'Minimum material points required to participate',
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  minMaterialPoints?: number;
 }
 
 export class EditDailyChallengeDto {
@@ -202,4 +220,35 @@ export class VoteForUserDto {
   @IsNotEmpty()
   @IsString()
   challengeId: string;
+}
+
+export class SendChallengePartnershipRequestDto {
+  @ApiProperty({
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
+  @IsNotEmpty()
+  @IsString()
+  partnerId: string;
+
+  @ApiProperty({
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
+  @IsNotEmpty()
+  @IsString()
+  challengeId: string;
+}
+
+export class RespondToChallengePartnershipRequestDto {
+  @ApiProperty({
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
+  @IsNotEmpty()
+  @IsString()
+  requestId: string;
+
+  @ApiProperty({
+    example: true,
+  })
+  @IsBoolean()
+  accept: boolean;
 }
