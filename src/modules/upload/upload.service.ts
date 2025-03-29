@@ -1,18 +1,70 @@
 import {
+  BlobServiceClient,
+  BlockBlobClient,
+  ContainerClient,
+} from '@azure/storage-blob';
+import {
   BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { unlink } from 'fs/promises';
-import cloudinary from 'src/lib/cloudinary';
 import constants from 'src/utils/constants';
 import { RedisService } from '../redis/redis.service';
 
 @Injectable()
 export class UploadService {
   private readonly redisKeyPrefix = 'UPLOAD';
+  private blobServiceClient: BlobServiceClient;
+  private imageContainerClient: ContainerClient;
+  private videoContainerClient: ContainerClient;
+  private audioContainerClient: ContainerClient;
+  private cdnEndpoint: string;
 
-  constructor(private readonly redisService: RedisService) {}
+  constructor(
+    private readonly redisService: RedisService,
+    private readonly configService: ConfigService,
+  ) {
+    // Initialize Azure Storage
+    this.blobServiceClient = BlobServiceClient.fromConnectionString(
+      configService.getOrThrow<string>('AZURE_STORAGE_CONNECTION_STRING'),
+    );
+
+    // Initialize container clients
+    this.imageContainerClient = this.blobServiceClient.getContainerClient(
+      constants.IMAGE_UPLOAD_PATH,
+    );
+    this.videoContainerClient = this.blobServiceClient.getContainerClient(
+      constants.VIDEO_UPLOAD_PATH,
+    );
+    this.audioContainerClient = this.blobServiceClient.getContainerClient(
+      constants.AUDIO_UPLOAD_PATH,
+    );
+
+    // CDN endpoint (if configured)
+    this.cdnEndpoint = configService.get<string>('AZURE_CDN_ENDPOINT') || '';
+  }
+
+  private getBlobClient(
+    containerClient: ContainerClient,
+    filename: string,
+  ): BlockBlobClient {
+    return containerClient.getBlockBlobClient(filename);
+  }
+
+  private getPublicUrl(containerName: string, blobName: string): string {
+    if (this.cdnEndpoint) {
+      return `${this.cdnEndpoint}/${containerName}/${blobName}`;
+    }
+
+    const azureStorageAccount = this.configService.get<string>(
+      'AZURE_STORAGE_ACCOUNT',
+    );
+
+    // If no CDN, use direct storage URL
+    return `https://${azureStorageAccount}.blob.core.windows.net/${containerName}/${blobName}`;
+  }
 
   async uploadImage(
     image: Express.Multer.File,
@@ -22,27 +74,38 @@ export class UploadService {
     if (!image.mimetype.includes('image'))
       throw new BadRequestException('Invalid image provided');
 
-    const imagePath = `${Date.now()}_${image.filename}`;
+    const blobName = `${Date.now()}_${image.filename}`;
+    const blockBlobClient = this.getBlobClient(
+      this.imageContainerClient,
+      blobName,
+    );
 
-    const uploadResult = await cloudinary.uploader.upload(image.path, {
-      folder: constants.IMAGE_UPLOAD_PATH,
-      filename_override: imagePath,
-    });
+    // Set content type
+    const options = {
+      blobHTTPHeaders: {
+        blobContentType: image.mimetype,
+      },
+    };
 
-    // delete image after upload
+    // Upload file from local path
+    await blockBlobClient.uploadFile(image.path, options);
+
+    const public_url = this.getPublicUrl(constants.IMAGE_UPLOAD_PATH, blobName);
+
+    // Delete image after upload
     await unlink(image.path).catch((err) => {
       console.error('Unable to delete image after upload', err);
     });
 
-    // save public_url:id pair to redis
+    // Save public_url:blobName pair to redis
     await this.redisService
       .save(
-        `${this.redisKeyPrefix}:${uploadResult.secure_url}`,
-        uploadResult.public_id,
+        `${this.redisKeyPrefix}:${public_url}`,
+        `${constants.IMAGE_UPLOAD_PATH}/${blobName}`,
       )
-      .catch((err) => console.error('Unable to save public_id to redis', err));
+      .catch((err) => console.error('Unable to save blob info to redis', err));
 
-    return { public_url: uploadResult.secure_url };
+    return { public_url };
   }
 
   async uploadImages(
@@ -72,28 +135,38 @@ export class UploadService {
     if (!video.mimetype.includes('video'))
       throw new BadRequestException('Invalid video provided');
 
-    const videoPath = `${Date.now()}_${video.filename}`;
+    const blobName = `${Date.now()}_${video.filename}`;
+    const blockBlobClient = this.getBlobClient(
+      this.videoContainerClient,
+      blobName,
+    );
 
-    const uploadResult = await cloudinary.uploader.upload(video.path, {
-      folder: constants.VIDEO_UPLOAD_PATH,
-      filename_override: videoPath,
-      resource_type: 'video',
-    });
+    // Set content type
+    const options = {
+      blobHTTPHeaders: {
+        blobContentType: video.mimetype,
+      },
+    };
 
-    // delete video after upload
+    // Upload file from local path
+    await blockBlobClient.uploadFile(video.path, options);
+
+    const public_url = this.getPublicUrl(constants.VIDEO_UPLOAD_PATH, blobName);
+
+    // Delete video after upload
     await unlink(video.path).catch((err) => {
       console.error('Unable to delete video after upload', err);
     });
 
-    // save public_url:id pair to redis
+    // Save public_url:blobName pair to redis
     await this.redisService
       .save(
-        `${this.redisKeyPrefix}:${uploadResult.secure_url}`,
-        uploadResult.public_id,
+        `${this.redisKeyPrefix}:${public_url}`,
+        `${constants.VIDEO_UPLOAD_PATH}/${blobName}`,
       )
-      .catch((err) => console.error('Unable to save public_id to redis', err));
+      .catch((err) => console.error('Unable to save blob info to redis', err));
 
-    return { public_url: uploadResult.secure_url };
+    return { public_url };
   }
 
   async uploadVideos(
@@ -121,50 +194,78 @@ export class UploadService {
     if (!audio.mimetype.includes('audio'))
       throw new BadRequestException('Invalid audio provided');
 
-    const imagePath = `${Date.now()}_${audio.filename}`;
+    const blobName = `${Date.now()}_${audio.filename}`;
+    const blockBlobClient = this.getBlobClient(
+      this.audioContainerClient,
+      blobName,
+    );
 
-    const uploadResult = await cloudinary.uploader.upload(audio.path, {
-      folder: constants.AUDIO_UPLOAD_PATH,
-      filename_override: imagePath,
-      resource_type: 'auto',
-    });
+    // Set content type
+    const options = {
+      blobHTTPHeaders: {
+        blobContentType: audio.mimetype,
+      },
+    };
 
-    // delete audio after upload
+    // Upload file from local path
+    await blockBlobClient.uploadFile(audio.path, options);
+
+    const public_url = this.getPublicUrl(constants.AUDIO_UPLOAD_PATH, blobName);
+
+    // Delete audio after upload
     await unlink(audio.path).catch((err) => {
       console.error('Unable to delete audio after upload', err);
     });
 
-    // save public_url:id pair to redis
+    // Save public_url:blobName pair to redis
     await this.redisService.save(
-      `${this.redisKeyPrefix}:${uploadResult.secure_url}`,
-      uploadResult.public_id,
+      `${this.redisKeyPrefix}:${public_url}`,
+      `${constants.AUDIO_UPLOAD_PATH}/${blobName}`,
     );
 
     return {
-      public_url: uploadResult.secure_url,
+      public_url,
     };
   }
 
   async delete(public_url: string): Promise<any> {
-    // fetch image_id from redis
-    const public_id = await this.redisService.get(
+    // Fetch blob_path from redis
+    const blobPath = await this.redisService.get(
       `${this.redisKeyPrefix}:${public_url}`,
     );
-    if (!public_id) return;
 
-    if (typeof public_id !== 'string')
-      throw new BadRequestException('Invalid public id');
+    if (!blobPath) return;
 
-    const response = await cloudinary.uploader.destroy(public_id, {
-      invalidate: true,
-    });
-    if (response && response.result === 'not found') {
-      throw new NotFoundException('Resource not found');
+    if (typeof blobPath !== 'string')
+      throw new BadRequestException('Invalid blob path');
+
+    // Extract container and blob name from path
+    const [containerName, blobName] = blobPath.split('/', 2);
+
+    // Get container client
+    const containerClient =
+      this.blobServiceClient.getContainerClient(containerName);
+    const blockBlobClient = containerClient.getBlockBlobClient(blobName);
+
+    try {
+      // Check if blob exists
+      const exists = await blockBlobClient.exists();
+      if (!exists) {
+        throw new NotFoundException('Resource not found');
+      }
+
+      // Delete the blob
+      await blockBlobClient.delete();
+
+      // Delete public_url:blobPath pair from redis
+      await this.redisService.delete(`${this.redisKeyPrefix}:${public_url}`);
+
+      return { result: 'ok' };
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new BadRequestException('Failed to delete resource');
     }
-
-    // delete public_url:id pair from redis
-    await this.redisService.delete(public_id);
-
-    return response;
   }
 }
