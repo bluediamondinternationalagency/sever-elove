@@ -466,6 +466,7 @@ export class UsersService extends BaseService {
       },
       data: {
         deleted: true,
+        deletedAt: new Date(),
       },
     });
 
