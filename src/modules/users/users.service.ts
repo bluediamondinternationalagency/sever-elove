@@ -1,10 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UserAdvancedDetail, UserBasicDetail } from '@prisma/client';
+import { generateRandomNumString } from 'src/utils/misc';
 import { BaseService } from '../core/base.service';
 import { EmailService } from '../email/email.service';
 import { UserMaterialPointBreakdown } from '../material_points/material_points.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
 import {
   UpdateAdvancedDetailsDto,
   UpdateBasicDetailsDto,
@@ -13,8 +19,11 @@ import {
 
 @Injectable()
 export class UsersService extends BaseService {
+  private readonly deleteAccountPrefix = 'DELETE_ACCOUNT';
+
   constructor(
     private readonly prismaService: PrismaService,
+    private readonly redisService: RedisService,
     private readonly emailService: EmailService,
     private readonly configService: ConfigService,
   ) {
@@ -376,7 +385,62 @@ export class UsersService extends BaseService {
     return user;
   }
 
+  async requestAccountDeletion(userId: string) {
+    const user = await this.prismaService.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    });
+
+    const otp = generateRandomNumString(6);
+
+    await this.redisService.save(
+      `${this.deleteAccountPrefix}:${userId}`,
+      otp,
+      600, // 10 minutes expiration
+    );
+
+    await this.emailService.sendEmail({
+      recipient: user.email,
+      subject: 'Account Deletion Request',
+      htmlPart: `
+        <p>Hello ${user.name},</p>
+        <p>We received a request to delete your R4M account.</p>
+        <p>Your confirmation code is: <strong>${otp}</strong></p>
+        <p>This code will expire in 10 minutes.</p>
+        <p>If you did not request this deletion, please ignore this email and ensure your account is secure.</p>
+      `,
+    });
+
+    return { message: 'Deletion confirmation code sent to your email' };
+  }
+
+  async confirmAccountDeletion(userId: string, otp: string) {
+    const storedOtp = await this.redisService.get(
+      `${this.deleteAccountPrefix}:${userId}`,
+    );
+
+    if (!storedOtp || storedOtp !== otp) {
+      throw new BadRequestException('Invalid or expired confirmation code');
+    }
+
+    await this.redisService.save(
+      `${this.deleteAccountPrefix}:${userId}:confirmed`,
+      'true',
+      300, // 5 minutes to complete deletion
+    );
+
+    return { message: 'Account deletion confirmed' };
+  }
+
   async deleteUser(id: string) {
+    const confirmed = await this.redisService.checkExists(
+      `${this.deleteAccountPrefix}:${id}:confirmed`,
+    );
+
+    if (!confirmed) {
+      throw new BadRequestException('Account deletion must be confirmed first');
+    }
+
     const user = await this.getUser(id);
     if (!user) throw new NotFoundException('User not found');
 
@@ -394,6 +458,10 @@ export class UsersService extends BaseService {
       .catch((err) =>
         console.error('Error sending account deletion email', err),
       );
+
+    await this.redisService.delete(
+      `${this.deleteAccountPrefix}:${id}:confirmed`,
+    );
 
     return this.prismaService.user.update({
       where: {
