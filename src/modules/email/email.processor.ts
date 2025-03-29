@@ -20,17 +20,22 @@ export class EmailProcessor extends BaseProcessor {
   async sendEmail(job: Job<{ dto: SendEmailDto }>) {
     const { dto } = job.data;
 
-    await this.seamailer.sendMail({
-      from: {
-        email: 'readyy4marriage@gmail.com',
-        name: 'R4M',
-      },
-      to: [{ email: dto.recipient }],
-      textPart: dto.message,
-      subject: dto.subject,
-      htmlPart: dto.htmlPart,
-      templateId: dto.templateId,
-      variables: dto.variables,
-    });
+    try {
+      await this.seamailer.sendMail({
+        from: {
+          email: 'readyy4marriage@gmail.com',
+          name: 'R4M',
+        },
+        to: [{ email: dto.recipient }],
+        textPart: dto.message,
+        subject: dto.subject,
+        htmlPart: dto.htmlPart,
+        templateId: dto.templateId,
+        variables: dto.variables,
+      });
+    } catch (err) {
+      console.error('Error sending email', err);
+      throw err;
+    }
   }
 }
