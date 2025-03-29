@@ -385,16 +385,20 @@ export class UsersService extends BaseService {
     return user;
   }
 
-  async requestAccountDeletion(userId: string) {
+  async requestAccountDeletion(email: string) {
     const user = await this.prismaService.user.findUnique({
-      where: { id: userId },
+      where: { email },
       select: { email: true, name: true },
     });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
 
     const otp = generateRandomNumString(6);
 
     await this.redisService.save(
-      `${this.deleteAccountPrefix}:${userId}`,
+      `${this.deleteAccountPrefix}:${email}`,
       otp,
       600, // 10 minutes expiration
     );
@@ -414,9 +418,9 @@ export class UsersService extends BaseService {
     return { message: 'Deletion confirmation code sent to your email' };
   }
 
-  async confirmAccountDeletion(userId: string, otp: string) {
+  async confirmAccountDeletion(email: string, otp: string) {
     const storedOtp = await this.redisService.get(
-      `${this.deleteAccountPrefix}:${userId}`,
+      `${this.deleteAccountPrefix}:${email}`,
     );
 
     if (!storedOtp || storedOtp !== otp) {
@@ -424,7 +428,7 @@ export class UsersService extends BaseService {
     }
 
     await this.redisService.save(
-      `${this.deleteAccountPrefix}:${userId}:confirmed`,
+      `${this.deleteAccountPrefix}:${email}:confirmed`,
       'true',
       300, // 5 minutes to complete deletion
     );
@@ -432,16 +436,24 @@ export class UsersService extends BaseService {
     return { message: 'Account deletion confirmed' };
   }
 
-  async deleteUser(id: string) {
+  async deleteUser(email: string) {
     const confirmed = await this.redisService.checkExists(
-      `${this.deleteAccountPrefix}:${id}:confirmed`,
+      `${this.deleteAccountPrefix}:${email}:confirmed`,
     );
 
     if (!confirmed) {
       throw new BadRequestException('Account deletion must be confirmed first');
     }
 
-    const user = await this.getUser(id);
+    const user = await this.prismaService.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+      },
+    });
+
     if (!user) throw new NotFoundException('User not found');
 
     await this.emailService
@@ -460,12 +472,12 @@ export class UsersService extends BaseService {
       );
 
     await this.redisService.delete(
-      `${this.deleteAccountPrefix}:${id}:confirmed`,
+      `${this.deleteAccountPrefix}:${email}:confirmed`,
     );
 
     return this.prismaService.user.update({
       where: {
-        id,
+        id: user.id,
       },
       data: {
         deleted: true,
