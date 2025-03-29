@@ -28,17 +28,18 @@ model Admin {
 model User {
   id String @id @default(cuid()) @db.VarChar()
 
-  email               String  @unique @db.VarChar()
-  phoneNumber         String  @unique @map("phone_number") @db.VarChar()
-  name                String  @db.VarChar()
+  email               String    @unique @db.VarChar()
+  phoneNumber         String    @unique @map("phone_number") @db.VarChar()
+  name                String    @db.VarChar()
   gender              Gender
   pin                 String?
-  profileVisibility   Int     @default(10) @map("profile_visibility")
-  plan                Plan    @default(FREE)
-  password            String? @db.VarChar()
-  deleted             Boolean @default(false)
-  phoneNumberVerified Boolean @default(false) @map("phone_number_verified")
-  emailVerified       Boolean @default(false) @map("email_verified")
+  profileVisibility   Int       @default(10) @map("profile_visibility")
+  plan                Plan      @default(FREE)
+  password            String?   @db.VarChar()
+  phoneNumberVerified Boolean   @default(false) @map("phone_number_verified")
+  emailVerified       Boolean   @default(false) @map("email_verified")
+  deleted             Boolean   @default(false)
+  deletedAt           DateTime? @map("deleted_at")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
@@ -52,7 +53,8 @@ model User {
   blockedUsers                         User[]                        @relation(name: "blockedUsers")
   blockedBy                            User[]                        @relation(name: "blockedUsers")
   purchasedGestures                    GesturePurchase[]
-  crushes                              Crush[]
+  crushes                              Crush[]                       @relation(name: "user")
+  crushesOf                            Crush[]                       @relation(name: "crush")
   matches                              Match[]                       @relation()
   initiatedMatches                     Match[]                       @relation(name: "initiator")
   receivedMatchRequests                MatchRequest[]                @relation(name: "recipient")
@@ -199,49 +201,50 @@ model UserGesture {
 }
 
 model Crush {
-  id      String @unique @default(cuid()) @db.VarChar()
-  userId  String
-  crushId String
+  id      String  @id @default(cuid()) @db.VarChar()
+  userId  String  @map("user_id") @db.VarChar()
+  crushId String? @map("crush_id") @db.VarChar()
 
-  crush User @relation(fields: [crushId], references: [id], onUpdate: Cascade, onDelete: NoAction)
+  user  User  @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade, name: "user")
+  crush User? @relation(fields: [crushId], references: [id], onUpdate: Cascade, onDelete: SetNull, name: "crush")
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
 
-  @@id([userId, crushId])
+  @@unique([userId, crushId])
   @@map("crushes")
 }
 
 model Match {
   id               String              @unique @default(cuid()) @db.VarChar()
-  initiatorId      String              @map("initiator_id") @db.VarChar()
-  matchId          String              @map("match_id") @db.VarChar()
+  initiatorId      String?             @map("initiator_id") @db.VarChar()
+  matchId          String?             @map("match_id") @db.VarChar()
   modeOfInitiation MatchInitiationMode @default(HEART) @map("mode_of_initiation")
   dissolved        Boolean             @default(false)
 
-  initiator User @relation(fields: [initiatorId], references: [id], name: "initiator", onUpdate: Cascade, onDelete: NoAction)
-  match     User @relation(fields: [matchId], references: [id], onUpdate: Cascade, onDelete: NoAction)
+  initiator User? @relation(fields: [initiatorId], references: [id], name: "initiator", onUpdate: Cascade, onDelete: SetNull)
+  match     User? @relation(fields: [matchId], references: [id], onUpdate: Cascade, onDelete: SetNull)
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
 
-  @@id([initiatorId, matchId])
+  @@unique([initiatorId, matchId])
   @@map("matches")
 }
 
 model MatchRequest {
-  id          String  @unique @default(cuid()) @db.VarChar()
-  recipientId String  @map("recipient_id") @db.VarChar()
-  senderId    String  @map("sender_id") @db.VarChar()
+  id          String  @id @default(cuid()) @db.VarChar()
+  recipientId String? @map("recipient_id") @db.VarChar()
+  senderId    String? @map("sender_id") @db.VarChar()
   rejected    Boolean @default(false)
 
-  recipient User @relation(fields: [recipientId], references: [id], name: "recipient", onUpdate: Cascade, onDelete: NoAction)
-  sender    User @relation(fields: [senderId], references: [id], name: "sender", onUpdate: Cascade, onDelete: NoAction)
+  recipient User? @relation(fields: [recipientId], references: [id], name: "recipient", onUpdate: Cascade, onDelete: SetNull)
+  sender    User? @relation(fields: [senderId], references: [id], name: "sender", onUpdate: Cascade, onDelete: SetNull)
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
 
-  @@id([recipientId, senderId])
+  @@unique([recipientId, senderId])
   @@map("match_requests")
 }
 
@@ -357,8 +360,8 @@ model UserChallenge {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt() @map("updated_at")
 
-  user      User      @relation(name: "contestant", fields: [userId], references: [id])
-  partner   User?     @relation(name: "partner", fields: [partnerId], references: [id])
+  user      User      @relation(name: "contestant", fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  partner   User?     @relation(name: "partner", fields: [partnerId], references: [id], onUpdate: Cascade, onDelete: SetNull)
   challenge Challenge @relation(fields: [challengeId], references: [id])
 
   @@unique([userId, challengeId])

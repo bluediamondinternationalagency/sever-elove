@@ -4,7 +4,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { SchedulerRegistry } from '@nestjs/schedule';
 import { UserAdvancedDetail, UserBasicDetail } from '@prisma/client';
+import { CronJob } from 'cron';
 import { generateRandomNumString } from 'src/utils/misc';
 import { BaseService } from '../core/base.service';
 import { EmailService } from '../email/email.service';
@@ -20,12 +22,14 @@ import {
 @Injectable()
 export class UsersService extends BaseService {
   private readonly deleteAccountPrefix = 'DELETE_ACCOUNT';
+  private readonly permanentDeleteUserPrefix = 'PERMANENT_DELETE_USER';
 
   constructor(
     private readonly prismaService: PrismaService,
     private readonly redisService: RedisService,
     private readonly emailService: EmailService,
     private readonly configService: ConfigService,
+    private readonly schedulerRegistry: SchedulerRegistry,
   ) {
     super();
   }
@@ -445,7 +449,7 @@ export class UsersService extends BaseService {
       throw new BadRequestException('Account deletion must be confirmed first');
     }
 
-    const user = await this.prismaService.user.findUnique({
+    let user = await this.prismaService.user.findUnique({
       where: { email },
       select: {
         id: true,
@@ -455,6 +459,16 @@ export class UsersService extends BaseService {
     });
 
     if (!user) throw new NotFoundException('User not found');
+
+    user = await this.prismaService.user.update({
+      where: {
+        id: user.id,
+      },
+      data: {
+        deleted: true,
+        deletedAt: new Date(),
+      },
+    });
 
     await this.emailService
       .sendEmail({
@@ -475,14 +489,33 @@ export class UsersService extends BaseService {
       `${this.deleteAccountPrefix}:${email}:confirmed`,
     );
 
-    return this.prismaService.user.update({
-      where: {
-        id: user.id,
-      },
-      data: {
-        deleted: true,
-      },
+    // Schedule permanent deletion after 30 days
+    const permanentDeletionDate = new Date();
+    permanentDeletionDate.setDate(permanentDeletionDate.getDate() + 30);
+
+    const job = new CronJob(permanentDeletionDate, async () => {
+      // Check if user is still marked as deleted (hasn't recovered account)
+      const userStatus = await this.prismaService.user.findUnique({
+        where: { id: user.id },
+        select: { deleted: true },
+      });
+
+      if (userStatus?.deleted) {
+        await this.prismaService.user.delete({ where: { id: user.id } });
+      }
+
+      this.schedulerRegistry.deleteCronJob(
+        `${this.permanentDeleteUserPrefix}_${user.id}`,
+      );
     });
+
+    this.schedulerRegistry.addCronJob(
+      `${this.permanentDeleteUserPrefix}_${user.id}`,
+      job,
+    );
+    job.start();
+
+    return user;
   }
 
   // TODO: Implement this
