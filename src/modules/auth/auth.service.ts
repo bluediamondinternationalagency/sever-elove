@@ -300,7 +300,8 @@ export class AuthService {
         },
       });
 
-      if (!user) throw new BadRequestException('Invalid email address');
+      if (!user)
+        throw new BadRequestException('No account exists for this email');
 
       if (!user.password || !(await compare(dto.password, user.password)))
         throw new BadRequestException('Invalid email or password');
