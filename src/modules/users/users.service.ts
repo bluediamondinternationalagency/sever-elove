@@ -474,7 +474,7 @@ export class UsersService extends BaseService {
       .sendEmail({
         subject: "We're Sorry to See You Go!",
         templateId: this.configService.getOrThrow(
-          'ACCOUNT_DELETION_TEMPLATE_ID',
+          'ACCOUNT_DEACTIVATION_TEMPLATE_ID',
         ),
         variables: {
           name: user.name,
@@ -502,6 +502,21 @@ export class UsersService extends BaseService {
 
       if (userStatus?.deleted) {
         await this.prismaService.user.delete({ where: { id: user.id } });
+
+        await this.emailService
+          .sendEmail({
+            subject: 'Account Permanently Deleted',
+            templateId: this.configService.getOrThrow(
+              'ACCOUNT_DELETION_TEMPLATE_ID',
+            ),
+            variables: {
+              name: user.name,
+            },
+            recipient: user.email,
+          })
+          .catch((err) =>
+            console.error('Error sending account deletion email', err),
+          );
       }
 
       this.schedulerRegistry.deleteCronJob(
