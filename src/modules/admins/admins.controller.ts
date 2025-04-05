@@ -20,7 +20,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
-import { AuthTokensEntity } from '../auth/auth.entity';
+import { AdminAuthResponseEntity, AuthTokensEntity } from '../auth/auth.entity';
 import { AllowedRoles } from '../auth/decorators/auth.decorator';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import {
@@ -28,7 +28,7 @@ import {
   NotFoundResponseEntity,
 } from '../core/core.entity';
 import { AdminLoginDto, CreateAdminDto } from './admins.dto';
-import { AdminsEntity, AuthResponseEntity } from './admins.entity';
+import { AdminEntity } from './admins.entity';
 import { AdminsService } from './admins.service';
 
 @ApiTags('admins')
@@ -39,7 +39,10 @@ export class AdminsController {
   @Post('auth/login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login as admin' })
-  @ApiOkResponse({ description: 'Login successful', type: AuthResponseEntity })
+  @ApiOkResponse({
+    description: 'Login successful',
+    type: AdminAuthResponseEntity,
+  })
   @ApiBadRequestResponse({
     description: 'Invalid credentials',
     type: BadRequestErrorResponseEntity,
@@ -69,7 +72,7 @@ export class AdminsController {
   @ApiOperation({ summary: 'Get all admins' })
   @ApiOkResponse({
     description: 'Admins retrieved successfully',
-    type: [AdminsEntity],
+    type: [AdminEntity],
   })
   getAdmins() {
     return this.adminsService.getAdmins();
@@ -81,7 +84,7 @@ export class AdminsController {
   @ApiOperation({ summary: 'Create new admin' })
   @ApiCreatedResponse({
     description: 'Admin created successfully',
-    type: AdminsEntity,
+    type: AdminEntity,
   })
   @ApiBadRequestResponse({
     description: 'Invalid refresh token',

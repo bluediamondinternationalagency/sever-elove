@@ -307,6 +307,10 @@ export class AuthService {
         throw new BadRequestException('Invalid email or password');
     }
 
+    if (user.suspended) {
+      throw new BadRequestException('Your account has been suspended');
+    }
+
     if (user.deleted) {
       await this.prismaService.user.update({
         where: {

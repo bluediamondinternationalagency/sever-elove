@@ -50,8 +50,12 @@ export class AuthGuard implements CanActivate {
       if (!payload.role || payload.role === Role.USER) {
         const user = await prisma.user.findUniqueOrThrow({
           where: { id: payload.id },
-          select: { id: true, materialPoints: true },
+          select: { id: true, suspended: true, materialPoints: true },
         });
+
+        if (user.suspended) {
+          throw new UnauthorizedException('This account has been suspended');
+        }
 
         request['user'] = { ...user, role: Role.USER };
       } else {

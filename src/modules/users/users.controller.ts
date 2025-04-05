@@ -19,6 +19,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
@@ -32,6 +33,7 @@ import {
   InternalServerErrorResponseEntity,
 } from '../core/core.entity';
 import {
+  SuspendUserDto,
   UpdateAdvancedDetailsDto,
   UpdateBasicDetailsDto,
   UpdateRecommendationFilterDto,
@@ -278,31 +280,87 @@ export class UsersController {
   @ApiOperation({
     summary: 'Delete user account',
   })
-  @ApiInternalServerErrorResponse({
-    type: InternalServerErrorResponseEntity,
-    description: 'Internal server error',
-  })
   @ApiBadRequestResponse({
     type: BadRequestErrorResponseEntity,
     description: 'Deletion not confirmed',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
   })
   deleteUserAccount(@Body('email') email: string) {
     return this.usersService.deleteUser(email);
   }
 
   @Post(':id/block')
-  async blockUser(
-    @Param('id') userId: string,
-    @Body('blockUserId') blockUserId: string,
-  ) {
-    return this.usersService.blockUser(userId, blockUserId);
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Block user',
+  })
+  @ApiOkResponse({
+    type: UserEntity,
+    description: 'User blocked successfully',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid parameter provided',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async blockUser(@Req() req: Request, @Param('id') userId: string) {
+    return this.usersService.blockUser(req.user!.id, userId);
   }
 
   @Post(':id/unblock')
-  async unblockUser(
+  @ApiOkResponse({
+    type: UserEntity,
+    description: 'User unblocked successfully',
+  })
+  @ApiBadRequestResponse({
+    type: BadRequestErrorResponseEntity,
+    description: 'Invalid parameter provided',
+  })
+  @ApiInternalServerErrorResponse({
+    type: InternalServerErrorResponseEntity,
+    description: 'Internal server error',
+  })
+  async unblockUser(@Req() req: Request, @Param('id') userId: string) {
+    return this.usersService.unblockUser(req.user!.id, userId);
+  }
+
+  @Post(':id/suspend')
+  @UseGuards(AuthGuard)
+  @AllowedRoles('ADMIN', 'MODERATOR')
+  @ApiOperation({
+    summary: 'Suspend a user',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'User suspended successfully',
+    type: UserEntity,
+  })
+  async suspendUser(
+    @Req() req: Request,
     @Param('id') userId: string,
-    @Body('unblockUserId') unblockUserId: string,
+    @Body() dto: SuspendUserDto,
   ) {
-    return this.usersService.unblockUser(userId, unblockUserId);
+    return this.usersService.suspendUser(userId, req.user.id, dto);
+  }
+
+  @Post(':id/unsuspend')
+  @UseGuards(AuthGuard)
+  @AllowedRoles('ADMIN', 'MODERATOR')
+  @ApiOperation({
+    summary: 'Unsuspend a user',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'User unsuspended successfully',
+    type: UserEntity,
+  })
+  async unsuspendUser(@Req() req: Request, @Param('id') userId: string) {
+    return this.usersService.unsuspendUser(userId);
   }
 }

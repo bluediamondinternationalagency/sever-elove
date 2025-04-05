@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { AdminEntity } from '../admins/admins.entity';
 import { UserEntity } from '../users/users.entity';
 
 export class AuthTokensEntity {
@@ -17,7 +18,12 @@ export class AuthTokensEntity {
   refreshToken: string;
 }
 
-export class AuthResponseEntity extends AuthTokensEntity {
+export class UserAuthResponseEntity extends AuthTokensEntity {
   @ApiProperty({ description: "User's data" })
   user: UserEntity;
+}
+
+export class AdminAuthResponseEntity extends AuthTokensEntity {
+  @ApiProperty({ description: "Admin's data" })
+  admin: AdminEntity;
 }

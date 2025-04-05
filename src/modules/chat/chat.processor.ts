@@ -123,16 +123,13 @@ export class ChatProcessor extends BaseProcessor {
       message,
     });
 
-    await this.chatService.markMessageReceived(
-      message.recipientId,
-      message._id,
-    );
+    await this.chatService.markMessageReceived(message.recipientId, message.id);
 
     await this.chatGateway.queue.add('messageDelivered', {
       senderId,
       payload: {
         matchId: message.matchId,
-        messageId: message._id,
+        messageId: message.id,
       },
     });
   }

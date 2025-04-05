@@ -39,10 +39,27 @@ export class FeedsService extends BaseService {
     page: number;
     limit: number;
   }) {
+    // Get blocked users first
+    const user = await this.prismaService.user.findUnique({
+      where: { id: userId },
+      include: {
+        blockedUsers: true,
+        blockedBy: true,
+      },
+    });
+
+    const blockedUserIds = [
+      ...user.blockedUsers.map((b) => b.id),
+      ...user.blockedBy.map((b) => b.id),
+    ];
+
     const questions = await this.prismaService.question.findMany({
       where: {
         state: {
           not: QuestionState.REJECTED,
+        },
+        authorId: {
+          notIn: blockedUserIds, // Exclude questions from blocked users
         },
       },
       orderBy: {
@@ -190,14 +207,39 @@ export class FeedsService extends BaseService {
   }
 
   async getAnswersByQuestionId(
+    userId: string,
     questionId: string,
     page: number,
     limit: number,
   ) {
+    // Get blocked users first
+    const user = await this.prismaService.user.findUnique({
+      where: { id: userId },
+      include: {
+        blockedUsers: true,
+        blockedBy: true,
+      },
+    });
+
+    let blockedUserIds = [];
+
+    // User may be undefined if it's an admin
+    if (user) {
+      blockedUserIds = [
+        ...user.blockedUsers.map((b) => b.id),
+        ...user.blockedBy.map((b) => b.id),
+      ];
+    }
+
     const question = await this.prismaService.question.findUnique({
       where: { id: questionId },
       include: {
         answers: {
+          where: {
+            authorId: {
+              notIn: blockedUserIds, // Exclude answers from blocked users
+            },
+          },
           orderBy: { createdAt: 'desc' },
           include: {
             author: {

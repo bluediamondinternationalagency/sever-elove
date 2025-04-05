@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Gender, Plan } from '@prisma/client';
+import { AdminEntity } from '../admins/admins.entity';
+import { ReportEntity } from '../reports/reports.entity';
 import { Prospect, Religion, TakeOnReligion } from './types';
 
 class BasicDetailsEntity {
@@ -518,4 +520,38 @@ export class UserEntity {
     description: 'User recommendation filter',
   })
   recommendationFilter?: UserRecommendationFilterEntity;
+
+  @ApiPropertyOptional({
+    description: 'Reports submitted by this user',
+  })
+  reportsSubmitted?: ReportEntity[];
+
+  @ApiPropertyOptional({
+    description: 'Reports received against this user',
+  })
+  reportsReceived?: ReportEntity[];
+
+  @ApiProperty({
+    description: 'Whether the user is suspended',
+    example: false,
+  })
+  suspended: boolean;
+
+  @ApiPropertyOptional({
+    description: 'ID of admin who suspended the user',
+    example: 'ck2d44c5e0v730752c2r3bq0i',
+  })
+  suspendedById?: string;
+
+  @ApiPropertyOptional({
+    description: 'When the user was suspended',
+    example: '2023-01-01T00:00:00.000Z',
+  })
+  suspendedAt?: Date;
+
+  @ApiPropertyOptional({
+    description: 'Admin who suspended the user',
+    type: () => AdminEntity,
+  })
+  suspendedBy?: AdminEntity;
 }

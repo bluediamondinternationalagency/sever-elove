@@ -17,7 +17,11 @@ export class RecommendationsService extends BaseService {
   async getRecommendations(userId: string, page: number, limit: number) {
     const user = await this.prismaService.user.findUnique({
       where: { id: userId },
-      include: { recommendationFilter: true },
+      include: {
+        recommendationFilter: true,
+        blockedUsers: true, // Include users this user has blocked
+        blockedBy: true, // Include users who have blocked this user
+      },
     });
 
     // Get matches for this user
@@ -29,6 +33,12 @@ export class RecommendationsService extends BaseService {
     const sentMmatchRequests =
       await this.matchesService.getSentMatchRequests(userId);
 
+    // Get blocked user IDs (both ways)
+    const blockedUserIds = [
+      ...user.blockedUsers.map((b) => b.id),
+      ...user.blockedBy.map((b) => b.id),
+    ];
+
     // Loop through matches, received match requests and sent match requests and make an array of sender/recipient user ids
     const userIds = [
       ...matches.map((match) => match.matchId),
@@ -36,8 +46,10 @@ export class RecommendationsService extends BaseService {
       ...sentMmatchRequests.map((request) => request.recipientId),
     ];
 
+    const excludedUserIds = [...userIds, ...blockedUserIds];
+
     const baseWhereClause: Prisma.UserWhereInput = {
-      id: { notIn: userIds },
+      id: { notIn: excludedUserIds },
       gender: { not: user.gender },
       deleted: false,
       basicDetails: {

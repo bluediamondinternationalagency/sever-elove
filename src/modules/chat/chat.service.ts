@@ -11,6 +11,7 @@ import { UsersService } from '../users/users.service';
 import { MessageDto } from './dto/message.dto';
 import { Chat } from './schema/chat.schema';
 import { Message } from './schema/message.schema';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class ChatService {
@@ -19,7 +20,12 @@ export class ChatService {
     @InjectModel(Message.name) private readonly messageModel: Model<Message>,
     private readonly usersService: UsersService,
     private readonly matchesService: MatchesService,
+    private readonly prismaService: PrismaService,
   ) {}
+
+  async getChatById(id: string): Promise<Chat | null> {
+    return this.chatModel.findOne({ _id: id });
+  }
 
   async getMessagesByMatch(
     matchId: string,
@@ -67,6 +73,32 @@ export class ChatService {
     messageDto: MessageDto,
   ): Promise<Message> {
     const { recipientId, ...messageData } = messageDto;
+
+    // Check if either user has blocked the other
+    const blockExists = await this.prismaService.user.findFirst({
+      where: {
+        OR: [
+          // Check if sender has blocked recipient
+          {
+            id: senderId,
+            blockedUsers: {
+              some: { id: recipientId },
+            },
+          },
+          // Check if recipient has blocked sender
+          {
+            id: recipientId,
+            blockedUsers: {
+              some: { id: senderId },
+            },
+          },
+        ],
+      },
+    });
+
+    if (blockExists) {
+      throw new WsException('Cannot send messages to blocked users');
+    }
 
     // ensure recipient exists
     const recipient = await this.usersService.getUser(recipientId);
