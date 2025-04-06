@@ -14,6 +14,7 @@ import { UserMaterialPointBreakdown } from '../material_points/material_points.s
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import {
+  SuspendUserDto,
   UpdateAdvancedDetailsDto,
   UpdateBasicDetailsDto,
   UpdateRecommendationFilterDto,
@@ -23,6 +24,7 @@ import {
 export class UsersService extends BaseService {
   private readonly deleteAccountPrefix = 'DELETE_ACCOUNT';
   private readonly permanentDeleteUserPrefix = 'PERMANENT_DELETE_USER';
+  private readonly userSuspensionPrefix = 'USER_SUSPENSION';
 
   constructor(
     private readonly prismaService: PrismaService,
@@ -371,6 +373,7 @@ export class UsersService extends BaseService {
           profileVisibility: true,
           plan: true,
           deleted: true,
+          suspended: true,
           phoneNumberVerified: true,
           emailVerified: true,
           createdAt: true,
@@ -533,14 +536,168 @@ export class UsersService extends BaseService {
     return user;
   }
 
-  // TODO: Implement this
-  async blockUser(id: string, userId: string) {
-    console.log(id, userId);
+  async getBlockedUsers(userId: string) {
+    return this.prismaService.user.findMany({
+      where: { blockedBy: { some: { id: userId } } },
+    });
   }
 
-  // TODO: Implement this
+  async blockUser(id: string, userId: string) {
+    const user = await this.prismaService.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        blockedUsers: true,
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.blockedUsers.some((blockedUser) => blockedUser.id === id))
+      throw new BadRequestException('User already blocked');
+
+    return this.prismaService.user.update({
+      where: { id: userId },
+      data: {
+        blockedUsers: {
+          connect: { id },
+        },
+      },
+    });
+  }
+
   async unblockUser(id: string, userId: string) {
-    console.log(id, userId);
+    const user = await this.prismaService.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        blockedUsers: true,
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    if (!user.blockedUsers.some((blockedUser) => blockedUser.id === id))
+      throw new BadRequestException('User not blocked');
+
+    return this.prismaService.user.update({
+      where: { id: userId },
+      data: {
+        blockedUsers: {
+          disconnect: { id },
+        },
+      },
+    });
+  }
+
+  async suspendUser(userId: string, adminId: string, dto: SuspendUserDto) {
+    const user = await this.prismaService.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, name: true, suspended: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (user.suspended) {
+      throw new BadRequestException('User is already suspended');
+    }
+
+    const suspensionEndDate = dto.durationDays
+      ? new Date(Date.now() + dto.durationDays * 24 * 60 * 60 * 1000)
+      : null;
+
+    const updatedUser = await this.prismaService.user.update({
+      where: { id: userId },
+      data: {
+        suspended: true,
+        suspendedById: adminId,
+        suspendedAt: new Date(),
+      },
+      include: {
+        suspendedBy: true,
+      },
+    });
+
+    // Send suspension email
+    await this.emailService.sendEmail({
+      recipient: user.email,
+      subject: 'Account Suspended',
+      htmlPart: `
+        <p>Hello ${user.name},</p>
+        <p>Your account has been suspended ${
+          dto.durationDays ? `for ${dto.durationDays} days` : 'permanently'
+        }.</p>
+        <p>Reason: ${dto.reason}</p>
+        ${
+          dto.durationDays
+            ? `<p>Your account will be automatically unsuspended on ${suspensionEndDate.toLocaleDateString()}</p>`
+            : ''
+        }
+        <p>If you believe this was done in error, please contact support.</p>
+      `,
+    });
+
+    // If temporary suspension, schedule unsuspension
+    if (suspensionEndDate) {
+      const job = new CronJob(suspensionEndDate, async () => {
+        await this.unsuspendUser(userId);
+        this.schedulerRegistry.deleteCronJob(
+          `${this.userSuspensionPrefix}_${userId}`,
+        );
+      });
+
+      this.schedulerRegistry.addCronJob(
+        `${this.userSuspensionPrefix}_${userId}`,
+        job,
+      );
+      job.start();
+    }
+
+    return updatedUser;
+  }
+
+  async unsuspendUser(userId: string) {
+    const user = await this.prismaService.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, name: true, suspended: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (!user.suspended) {
+      throw new BadRequestException('User is not suspended');
+    }
+
+    const updatedUser = await this.prismaService.user.update({
+      where: { id: userId },
+      data: {
+        suspended: false,
+        suspendedById: null,
+        suspendedAt: null,
+      },
+    });
+
+    // Send unsuspension email
+    await this.emailService.sendEmail({
+      recipient: user.email,
+      subject: 'Account Unsuspended',
+      htmlPart: `
+        <p>Hello ${user.name},</p>
+        <p>Your account has been unsuspended. You can now access all features of the platform.</p>
+        <p>Thank you for your patience.</p>
+      `,
+    });
+
+    // Remove any existing unsuspension job
+    try {
+      this.schedulerRegistry.deleteCronJob(
+        `${this.userSuspensionPrefix}_${userId}`,
+      );
+    } catch (error) {
+      // Job might not exist if it was a permanent suspension
+    }
+
+    return updatedUser;
   }
 
   private async calculateDetailsCompletion(

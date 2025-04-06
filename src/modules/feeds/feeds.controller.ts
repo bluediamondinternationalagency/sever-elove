@@ -120,11 +120,13 @@ export class FeedsController {
     description: 'Question not found',
   })
   getAnswersByQuestionId(
+    @Req() req: Request,
     @Param('id') id: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
     return this.feedsService.getAnswersByQuestionId(
+      req.user!.id,
       id,
       Number(page) || constants.DEFAULT_PAGINATION_PAGE,
       Number(limit) || constants.DEFAULT_PAGINATION_LIMIT,

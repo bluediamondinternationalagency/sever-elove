@@ -2,6 +2,7 @@ import { BullModule } from '@nestjs/bull';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MatchesModule } from '../matches/matches.module';
+import { PrismaModule } from '../prisma/prisma.module';
 import { UsersModule } from '../users/users.module';
 import { ChatController } from './chat.controller';
 import { ChatGateway } from './chat.gateway';
@@ -16,6 +17,7 @@ import { Message, MessageSchema } from './schema/message.schema';
   imports: [
     UsersModule,
     MatchesModule,
+    PrismaModule,
     BullModule.registerQueue({
       name: 'chat',
       defaultJobOptions: {
@@ -32,5 +34,6 @@ import { Message, MessageSchema } from './schema/message.schema';
       { name: Chat.name, schema: ChatSchema },
     ]),
   ],
+  exports: [ChatService],
 })
 export class ChatModule {}

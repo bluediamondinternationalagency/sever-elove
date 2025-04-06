@@ -21,6 +21,9 @@ model Admin {
   updatedAt DateTime @updatedAt() @map("updated_at")
 
   approvedQuestions Question[]
+  reportsReviewed   Report[]   @relation(name: "reviewed")
+  reportsResolved   Report[]   @relation(name: "resolved")
+  usersSuspended    User[]
 
   @@map("admins")
 }
@@ -38,6 +41,9 @@ model User {
   password            String?   @db.VarChar()
   phoneNumberVerified Boolean   @default(false) @map("phone_number_verified")
   emailVerified       Boolean   @default(false) @map("email_verified")
+  suspended           Boolean   @default(false)
+  suspendedById       String?   @map("suspended_by_id") @db.VarChar()
+  suspendedAt         DateTime? @map("suspended_at")
   deleted             Boolean   @default(false)
   deletedAt           DateTime? @map("deleted_at")
 
@@ -49,6 +55,7 @@ model User {
   basicDetails                         UserBasicDetail?
   advancedDetails                      UserAdvancedDetail?
   recommendationFilter                 UserRecommendationFilter?
+  suspendedBy                          Admin?                        @relation(fields: [suspendedById], references: [id], onUpdate: Cascade, onDelete: SetNull)
   notifications                        Notification[]
   blockedUsers                         User[]                        @relation(name: "blockedUsers")
   blockedBy                            User[]                        @relation(name: "blockedUsers")
@@ -65,7 +72,12 @@ model User {
   userChallengesAsPartner              UserChallenge[]               @relation(name: "partner")
   sentChallengePartnershipRequests     ChallengePartnershipRequest[] @relation("sender")
   receivedChallengePartnershipRequests ChallengePartnershipRequest[] @relation("recipient")
+  reportsSubmitted                     Report[]                      @relation("userReports")
+  reportsReceived                      Report[]                      @relation("userReported")
 
+  @@index([email])
+  @@index([phoneNumber])
+  @@index([deleted])
   @@map("users")
 }
 
@@ -120,6 +132,9 @@ model UserBasicDetail {
 
   user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
+  @@index([profession])
+  @@index([state])
+  @@index([country])
   @@map("user_basic_details")
 }
 
@@ -156,6 +171,8 @@ model UserAdvancedDetail {
 
   user User @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
 
+  @@index([stateOfOrigin])
+  @@index([maritalStatus])
   @@map("user_advanced_details")
 }
 
@@ -296,6 +313,8 @@ model Question {
   reviewer Admin?   @relation(fields: [reviewerId], references: [id], onUpdate: Cascade, onDelete: SetNull)
   answers  Answer[]
 
+  @@index([state])
+  @@index([authorId])
   @@map("questions")
 }
 
@@ -339,6 +358,9 @@ model Challenge {
   materialPointCategory MaterialPointCategory?        @relation(fields: [materialPointCategoryId], references: [id], onUpdate: Cascade, onDelete: Cascade)
   partnershipRequests   ChallengePartnershipRequest[]
 
+  @@index([active])
+  @@index([type])
+  @@index([endsBy])
   @@map("challenges")
 }
 
@@ -365,6 +387,9 @@ model UserChallenge {
   challenge Challenge @relation(fields: [challengeId], references: [id])
 
   @@unique([userId, challengeId])
+  @@index([completed])
+  @@index([claimed])
+  @@index([votes])
   @@map("user_challenges")
 }
 
@@ -384,6 +409,49 @@ model ChallengePartnershipRequest {
 
   @@unique([senderId, recipientId, challengeId])
   @@map("challenge_partnership_requests")
+}
+
+model Report {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Who reported
+  reporterId String
+  reporter   User   @relation("userReports", fields: [reporterId], references: [id])
+
+  // Who was reported
+  reportedId String
+  reported   User   @relation("userReported", fields: [reportedId], references: [id])
+
+  // What was reported
+  entityType ReportEntityType
+  entityId   String
+
+  // Report details
+  reason      ReportReason
+  description String?
+  status      ReportStatus @default(PENDING)
+
+  // Admin who processed the report (if any)
+  reviewedById String?
+  reviewedBy   Admin?    @relation("reviewed", fields: [reviewedById], references: [id])
+  reviewedAt   DateTime?
+  resolvedById String?
+  resolvedBy   Admin?    @relation("resolved", fields: [resolvedById], references: [id])
+  resolvedAt   DateTime?
+
+  // Optimistic locking for concurrent updates
+  version Int @default(0)
+
+  @@index([reporterId])
+  @@index([reportedId])
+  @@index([entityType, entityId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([resolvedAt])
+  @@index([resolvedById])
+  @@map("reports")
 }
 
 enum Gender {
@@ -420,4 +488,27 @@ enum ChallengeType {
   WEEKLY_CHALLENGE      @map("weekly_challenge")
   LEADERBOARD_CHALLENGE @map("leaderboard_challenge")
   SPECIAL_CHALLENGE     @map("special_challenge")
+}
+
+enum ReportEntityType {
+  CHAT     @map("chat")
+  QUESTION @map("question")
+  ANSWER   @map("answer")
+  PROFILE  @map("profile")
+}
+
+enum ReportReason {
+  HARASSMENT            @map("harassment")
+  INAPPROPRIATE_CONTENT @map("inappropriate_content")
+  SPAM                  @map("spam")
+  FAKE_PROFILE          @map("fake_profile")
+  SCAM                  @map("scam")
+  OTHER                 @map("other")
+}
+
+enum ReportStatus {
+  PENDING   @map("pending")
+  REVIEWED  @map("reviewed")
+  RESOLVED  @map("resolved")
+  DISMISSED @map("dismissed")
 }

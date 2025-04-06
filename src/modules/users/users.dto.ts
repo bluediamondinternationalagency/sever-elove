@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
 import {
   IsArray,
   IsDate,
@@ -12,6 +12,7 @@ import {
   IsUrl,
   Matches,
   Min,
+  IsNotEmpty,
 } from 'class-validator';
 import { Prospect, Religion, TakeOnReligion } from './types';
 
@@ -428,4 +429,25 @@ export class UpdateAdvancedDetailsDto {
   @IsNumber()
   @Min(0)
   numChildren?: number;
+}
+
+export class SuspendUserDto {
+  @ApiProperty({
+    description:
+      'Duration of suspension in days (leave empty for permanent suspension)',
+    required: false,
+    example: 30,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  durationDays?: number;
+
+  @ApiProperty({
+    description: 'Reason for suspension',
+    example: 'Violation of community guidelines',
+  })
+  @IsString()
+  @IsNotEmpty()
+  reason: string;
 }
